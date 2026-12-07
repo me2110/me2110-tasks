@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ME2110 Logic Sandbox</title>
+<title>ME2110 Mechatronics Trainer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,300..800&family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -976,7 +976,7 @@ header.appbar .btn, .segb, .srcb, header.appbar .tbtn { white-space: nowrap; }
 .runbar { margin-left: 2px; }
 @media (max-width: 1600px) { .libver { display: none; } }
 @media (max-width: 1440px) { .brand .ver { display: none; } }
-@media (max-width: 1520px) and (min-width: 761px) { .brand h1 { font-size: 0; } .brand h1::after { content: 'ME2110'; font-size: 15px; } }
+@media (max-width: 1520px) and (min-width: 761px) { .brand h1 { font-size: 0; } .brand h1::after { content: 'ME2110 Trainer'; font-size: 15px; } }
 @media (max-width: 1360px) and (min-width: 761px) { #learnbtn, #boardbtn, #tourbtn { font-size: 0; gap: 0; padding: 0 7px; } }
 
 /* v0.4 guided tour */
@@ -1098,15 +1098,17 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
 .bctl .ana2 input[type=range] { height: 22px; }
 .bctl .trackchip { font-size: 12.5px; min-height: 36px; border-radius: 999px; }
 .bwin.bsmall .swc .tog .pn { display: inline; }
+/*__TRAINER_CSS__*/
 </style>
 </head>
 <body>
 <div id="app">
 <header class="appbar">
   <svg class="logo" viewBox="82 134 448 389" role="img" aria-label="ME2110 logo"><polygon fill="#fff" points="414.98 137.92 197.14 137.92 88.22 326.58 197.14 515.24 414.98 515.24 523.91 326.58 414.98 137.92"/><path fill="#231f20" d="M414.98,519.24h-217.85c-1.43,0-2.75-.76-3.46-2l-108.92-188.66c-.71-1.24-.71-2.76,0-4l108.92-188.66c.71-1.24,2.03-2,3.46-2h217.85c1.43,0,2.75.76,3.46,2l108.92,188.66c.71,1.24.71,2.76,0,4l-108.92,188.66c-.71,1.24-2.04,2-3.46,2ZM199.45,511.24h213.23l106.61-184.66-106.61-184.66h-213.23l-106.61,184.66,106.61,184.66Z"/><polygon fill="#3e57a7" points="306.06 326.58 306.06 198.28 267.79 236.55 216.03 184.79 164.28 236.55 216.03 288.31 177.76 326.58 306.06 326.58"/><path fill="#231f20" d="M306.06,329.58h-128.3c-1.21,0-2.31-.73-2.77-1.85s-.21-2.41.65-3.27l36.15-36.15-49.64-49.64c-1.17-1.17-1.17-3.07,0-4.24l51.76-51.76c1.17-1.17,3.07-1.17,4.24,0l49.64,49.64,36.15-36.15c.86-.86,2.15-1.12,3.27-.65,1.12.46,1.85,1.56,1.85,2.77v128.3c0,1.66-1.34,3-3,3ZM185,323.58h118.06v-118.06l-33.15,33.15c-1.13,1.13-3.12,1.13-4.24,0l-49.64-49.64-47.51,47.51,49.64,49.64c1.17,1.17,1.17,3.07,0,4.24l-33.15,33.15Z"/><polygon fill="#fff" points="306.06 326.58 177.76 326.58 216.03 364.85 164.28 416.61 216.03 468.36 267.79 416.61 306.06 454.88 306.06 326.58"/><path fill="#231f20" d="M216.03,471.36c-.77,0-1.54-.29-2.12-.88l-51.76-51.76c-1.17-1.17-1.17-3.07,0-4.24l49.64-49.64-36.15-36.15c-.86-.86-1.11-2.15-.65-3.27s1.56-1.85,2.77-1.85h128.3c1.66,0,3,1.34,3,3v128.3c0,1.21-.73,2.31-1.85,2.77-1.12.47-2.41.21-3.27-.65l-36.15-36.15-49.64,49.64c-.59.59-1.35.88-2.12.88ZM168.52,416.61l47.51,47.52,49.64-49.64c1.17-1.17,3.07-1.17,4.24,0l33.15,33.15v-118.06h-118.06l33.15,33.15c1.17,1.17,1.17,3.07,0,4.24l-49.64,49.64Z"/><polygon fill="#cec46e" points="306.06 326.58 306.06 454.88 344.33 416.61 396.09 468.36 447.85 416.61 396.09 364.85 434.36 326.58 306.06 326.58"/><path fill="#231f20" d="M396.09,471.36c-.8,0-1.56-.32-2.12-.88l-49.64-49.64-36.15,36.15c-.86.86-2.15,1.12-3.27.65-1.12-.46-1.85-1.56-1.85-2.77v-128.3c0-1.66,1.34-3,3-3h128.3c1.21,0,2.31.73,2.77,1.85.46,1.12.21,2.41-.65,3.27l-36.15,36.15,49.64,49.64c.56.56.88,1.33.88,2.12s-.32,1.56-.88,2.12l-51.76,51.76c-.56.56-1.33.88-2.12.88ZM344.33,413.61c.77,0,1.54.29,2.12.88l49.64,49.64,47.52-47.52-49.64-49.64c-.56-.56-.88-1.33-.88-2.12s.32-1.56.88-2.12l33.15-33.15h-118.06v118.06l33.15-33.15c.59-.59,1.35-.88,2.12-.88Z"/><polygon fill="#231f20" points="306.06 326.58 434.36 326.58 396.09 288.31 447.85 236.55 396.09 184.79 344.33 236.55 306.06 198.28 306.06 326.58"/><path fill="#231f20" d="M434.36,329.58h-128.3c-1.66,0-3-1.34-3-3v-128.3c0-1.21.73-2.31,1.85-2.77,1.12-.47,2.41-.21,3.27.65l36.15,36.15,49.64-49.64c1.12-1.13,3.12-1.13,4.24,0l51.76,51.76c1.17,1.17,1.17,3.07,0,4.24l-49.64,49.64,36.15,36.15c.86.86,1.12,2.15.65,3.27-.46,1.12-1.56,1.85-2.77,1.85ZM309.06,323.58h118.06l-33.15-33.15c-1.17-1.17-1.17-3.07,0-4.24l49.64-49.64-47.51-47.51-49.64,49.64c-1.17,1.17-3.07,1.17-4.24,0l-33.15-33.15v118.06Z"/></svg>
-  <div class="brand"><h1>ME2110 Logic Sandbox</h1><span class="ver">v0.5 preview</span></div>
+  <div class="brand"><h1>ME2110 Mechatronics Trainer</h1><span class="ver">v0.1 preview</span></div>
   <nav class="seg" role="tablist" aria-label="Pages">
-    <button class="segb on" id="tab-builder" role="tab" aria-selected="true" aria-controls="builder">State Builder</button>
+    <button class="segb on" id="tab-train" role="tab" aria-selected="true" aria-controls="trainview">Training</button>
+    <button class="segb" id="tab-builder" role="tab" aria-selected="false" aria-controls="builder" tabindex="-1">State Builder</button>
     <button class="segb" id="tab-code" role="tab" aria-selected="false" aria-controls="codeview" tabindex="-1">Code</button>
     <button class="segb" id="tab-sim" role="tab" aria-selected="false" aria-controls="dock" tabindex="-1">Analysis</button>
   </nav>
@@ -1123,6 +1125,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
   <span class="libver" title="Simulated library and controller">me2110 v1.2.0 · Teensy 4.1</span>
   <button id="helpbtn" class="iconbtn" title="How it works" aria-label="How it works"><svg class="ic" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 17h-2v-2h2zm2.1-7.8-.9.9c-.7.7-1.2 1.3-1.2 2.9h-2v-.5c0-1.1.4-2.1 1.2-2.8l1.2-1.3c.4-.4.6-.9.6-1.4a2 2 0 0 0-4 0H8a4 4 0 0 1 8 0c0 .9-.4 1.7-.9 2.2z"/></svg></button>
 </header>
+<section id="trainview" role="tabpanel" aria-labelledby="tab-train"></section>
 <main class="work" id="main">
   <section class="pane srcpane">
     <div id="codeview" class="srcview" role="tabpanel" aria-labelledby="tab-code">

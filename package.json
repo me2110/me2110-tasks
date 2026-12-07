@@ -1,12 +1,12 @@
 {
-  "name": "me2110-logic-sandbox",
-  "version": "0.5.0-preview",
-  "description": "Browser simulator for ME2110 Teensy 4.1 sketches and the State Builder",
+  "name": "me2110-mechatronics-trainer",
+  "version": "0.1.0-preview",
+  "description": "Guided mechatronics training for ME2110, built on the Logic Sandbox",
   "license": "MIT",
   "private": true,
   "scripts": {
     "build": "node build.js",
-    "test": "node tests/test_compile.js && node tests/test_builder.js && node tests/test_learn.js && node tests/test_proto.js",
+    "test": "node tests/test_compile.js && node tests/test_builder.js && node tests/test_learn.js && node tests/test_proto.js && node tests/test_trainer.js",
     "report": "node tests/test_checks.js"
   }
 }

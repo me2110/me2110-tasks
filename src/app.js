@@ -9,8 +9,8 @@
   const LH = 18; // editor line height (px)
   const END_US = 45 * S;
   const store = {
-    get(k, d) { try { const v = localStorage.getItem('me2110sandbox:' + k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } },
-    set(k, v) { try { localStorage.setItem('me2110sandbox:' + k, JSON.stringify(v)); } catch (_) { } },
+    get(k, d) { try { const v = localStorage.getItem('me2110trainer:' + k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } },
+    set(k, v) { try { localStorage.setItem('me2110trainer:' + k, JSON.stringify(v)); } catch (_) { } },
   };
 
   // ------------------------------------------------------------------ state
@@ -1427,9 +1427,10 @@
   }
   function setPage(pg) {
     app.page = pg;
-    document.body.classList.remove('page-builder', 'page-code', 'page-sim');
+    document.body.classList.remove('page-builder', 'page-code', 'page-sim', 'page-train');
     document.body.classList.add('page-' + pg);
-    for (const t of ['builder', 'code', 'sim']) { const e = $('#tab-' + t), on = t === pg; e.classList.toggle('on', on); e.setAttribute('aria-selected', on ? 'true' : 'false'); e.tabIndex = on ? 0 : -1; }
+    if (pg === 'train') { if (window.SandboxTrainer.shown) window.SandboxTrainer.shown(); setStatus('Training: work through each step. Connect a Teensy, or paste Serial Monitor text, and the checks tick themselves.'); }
+    for (const t of ['train', 'builder', 'code', 'sim']) { const e = $('#tab-' + t), on = t === pg; e.classList.toggle('on', on); e.setAttribute('aria-selected', on ? 'true' : 'false'); e.tabIndex = on ? 0 : -1; }
     store.set('page', pg);
     if (pg === 'builder') { SB.show(); if (isB() && app.sel.lines.length) SB.showLines(app.sel.lines); }
     renderFsum();
@@ -1439,6 +1440,7 @@
       draw();
     });
   }
+  $('#tab-train').addEventListener('click', () => setPage('train'));
   $('#tab-builder').addEventListener('click', () => setPage('builder'));
   $('#tab-code').addEventListener('click', () => setPage('code'));
   $('#tab-sim').addEventListener('click', () => setPage('sim'));
@@ -1548,7 +1550,8 @@
   // Hardware view is followed, app.sim is that session and the board, timeline, Serial Monitor
   // and diagram show the robot. A Quick Match or A simulation takes the display back; "Show live data" returns to it.
   const TMX = window.SandboxTelemetry;
-  const hw = { link: null, session: null, follow: false, status: 'idle', detail: '', names: null, info: null, lastDraw: 0, raf: 0 };
+  const hw = { link: null, session: null, follow: false, status: 'idle', detail: '', names: null, info: null, lastDraw: 0, raf: 0, subs: [] };
+  const hwEmit = (k, ...a) => { for (const s of hw.subs) if (s[k]) try { s[k](...a); } catch (e) { console.error(e); } };
   const isHw = () => !!(app.sim && app.sim.hw);
   // names for a state value: the sketch's enum, typed names, or the number
   function stName(name, v) {
@@ -1605,14 +1608,14 @@
   function hwLink() {
     if (hw.link) return hw.link;
     hw.link = new TMX.Link({
-      status: (st, detail) => { hw.status = st; hw.detail = detail; hwRender(); },
+      status: (st, detail) => { hw.status = st; hw.detail = detail; hwRender(); hwEmit('status', st, detail); },
       session: (sess, why) => {
         const wasShown = hw.follow || !hw.session;
         hw.session = sess;
         if (wasShown) { hwFollow(true); setStatus(sess.textOnly ? 'Teensy connected. Telemetry is off in this sketch, so the Serial Monitor shows its text only.' : `Teensy streaming: sketch built ${fmtBuild(sess.hello.built)}.`, 'good'); }
         else hwRender();
       },
-      text: () => { if (isHw()) draw(); },
+      text: s => { if (isHw()) draw(); hwEmit('text', s); },
       frame: () => { },
     });
     return hw.link;
@@ -1621,11 +1624,13 @@
     const d = new Date(String(b).replace(/\s+/g, ' '));
     return Number.isNaN(+d) ? (b || 'unknown') : d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ', ' + d.toLocaleDateString([], { month: 'short', day: 'numeric' });
   }
+  async function hwDisconnect() { const L = hwLink(); await L.disconnect(); hwFollow(false); setStatus('Teensy disconnected. The recorded data stays on the timeline until the next run.'); }
+  // follow: show the Teensy on the board and timeline when it connects (the Training page connects without taking the display)
+  async function hwConnect(follow = true) { const L = hwLink(); hw.follow = follow; await L.connect(); }
   $('#hwconnect').addEventListener('click', async () => {
     const L = hwLink();
-    if (['opening', 'waiting', 'nohello', 'streaming', 'lost'].includes(hw.status) || L.state !== 'idle') { await L.disconnect(); hwFollow(false); setStatus('Teensy disconnected. The recorded data stays on the timeline until the next run.'); return; }
-    hw.follow = true;
-    await L.connect();
+    if (['opening', 'waiting', 'nohello', 'streaming', 'lost'].includes(hw.status) || L.state !== 'idle') { await hwDisconnect(); return; }
+    await hwConnect(true);
   });
   $('#hwshow').addEventListener('click', () => { hwFollow(true); setPage('sim'); });
   $('#hwraw').addEventListener('click', () => {
@@ -1803,6 +1808,26 @@
   });
   $('#tourbtn').addEventListener('click', () => { if (TOUR.active()) TOUR.close(); else TOUR.resume(); });
 
+  // ------------------------------------------------------------------ Mechatronics Trainer (Training page)
+  window.SandboxTrainer.mount({
+    store, highlight, setPage,
+    status: (m, k) => setStatus(m, k),
+    codeText: () => ta.value,
+    openSketch(src, title) {
+      go('code');
+      if (ta.value.trim() && ta.value !== src) { app.undo = { src: ta.value, script: JSON.parse(JSON.stringify(app.script || [])) }; $('#restore').style.display = ''; }
+      loadSketch(src, []);
+      setStatus(`Loaded "${title}" from the Training page. Press Quick Match, or Simulate to press switches by hand. Restore previous brings back the code that was replaced.`, 'good');
+    },
+    hw: {
+      supported: () => TMX.supported(),
+      status: () => hw.status,
+      connect: () => hwConnect(false),
+      disconnect: () => hwDisconnect(),
+      subscribe: s => hw.subs.push(s),
+    },
+  });
+
   // ------------------------------------------------------------------ init
   const saved = store.get('src', null);
   const first = EX[0];
@@ -1817,11 +1842,10 @@
   setDock(['timeline', 'findings', 'stress', 'serial', 'watch', 'script', 'hw'].includes(store.get('dock', 'timeline')) ? store.get('dock', 'timeline') : 'timeline');
   // v0.3 kept the open tab under 'tab'; v0.4 stores the page and the source separately
   const oldTab = store.get('tab', null);
-  const startPage = store.get('page', null) || (oldTab === 'code' ? 'code' : 'builder');
+  const startPage = store.get('page', null) || 'train';
   const startSrc = store.get('src2', null) || (startPage === 'code' ? 'code' : startPage === 'builder' ? 'builder' : (oldTab || 'builder'));
   app.tab = startSrc;
   setSource(startSrc);
   setPage(startPage);
-  setTimeout(() => TOUR.boot(), 400);
-  setStatus(startSrc === 'builder' ? 'Build the robot logic as a state diagram, then press Quick Match to run it on the virtual board.' : 'Paste a sketch or pick an example, then press Quick Match (Ctrl+Enter).');
+  if (startPage !== 'train') setStatus(startSrc === 'builder' ? 'Build the robot logic as a state diagram, then press Quick Match to run it on the virtual board.' : 'Paste a sketch or pick an example, then press Quick Match (Ctrl+Enter).');
 })();

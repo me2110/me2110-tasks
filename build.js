@@ -1,4 +1,4 @@
-// Build dist/logic-sandbox.html: one self-contained file.
+// Build dist/mechatronics-trainer.html: one self-contained file.
 const fs = require('fs');
 const path = require('path');
 const R = p => fs.readFileSync(path.join(__dirname, p), 'utf8');
@@ -21,9 +21,16 @@ const ex = [
 ];
 const examples = ex.map(e => ({ name: e.name, title: e.title, script: e.script, src: fs.readFileSync(path.isAbsolute(e.file) ? e.file : path.join(__dirname, e.file), 'utf8').replace(/\r\n?/g, '\n') }));
 const exJs = `window.SandboxExamples = ${JSON.stringify(examples).replace(/<\//g, '<\\/')};`;
-const scripts = [R('src/compiler.js'), R('src/runtime.js'), R('src/checks.js'), R('src/board.js'), R('src/autocomplete.js'), R('src/buildergen.js'), R('src/builder.js'), exJs, R('src/learn.js'), R('src/learn_lib.js'), R('src/learn_concepts.js'), R('src/tour.js'), R('src/telemetry.js'), R('src/app.js')]
+// Mechatronics Trainer: sketches as text, manual figures as data URLs
+const skDir = path.join(__dirname, 'trainer/sketches'), figDir = path.join(__dirname, 'trainer/figures');
+const sketches = {};
+for (const f of fs.readdirSync(skDir)) if (f.endsWith('.ino') && !/_Reference\.ino$/.test(f)) sketches[f.replace(/\.ino$/, '')] = fs.readFileSync(path.join(skDir, f), 'utf8').replace(/\r\n?/g, '\n');
+const figures = {};
+for (const f of fs.readdirSync(figDir)) if (/\.(webp|png|jpg)$/.test(f)) figures[f.replace(/\.\w+$/, '')] = `data:image/${f.endsWith('.jpg') ? 'jpeg' : f.split('.').pop()};base64,` + fs.readFileSync(path.join(figDir, f)).toString('base64');
+const trJs = `window.TrainerSketches = ${JSON.stringify(sketches).replace(/<\//g, '<\\/')};\nwindow.TrainerFigures = ${JSON.stringify(figures)};`;
+const scripts = [R('src/compiler.js'), R('src/runtime.js'), R('src/checks.js'), R('src/board.js'), R('src/autocomplete.js'), R('src/buildergen.js'), R('src/builder.js'), exJs, R('src/learn.js'), R('src/learn_lib.js'), R('src/learn_concepts.js'), R('src/tour.js'), R('src/telemetry.js'), trJs, R('src/trainer_content.js'), R('src/trainer_tests.js'), R('src/trainer.js'), R('src/app.js')]
   .map(s => '(function(){\n' + s.replace(/<\/script/gi, '<\\/script') + '\n})();').join('\n');
-const html = R('src/template.html').replace('/*__SCRIPTS__*/', () => scripts);
+const html = R('src/template.html').replace('/*__TRAINER_CSS__*/', () => R('src/trainer.css')).replace('/*__SCRIPTS__*/', () => scripts);
 fs.mkdirSync(path.join(__dirname, 'dist'), { recursive: true });
-fs.writeFileSync(path.join(__dirname, 'dist/logic-sandbox.html'), html);
+fs.writeFileSync(path.join(__dirname, 'dist/mechatronics-trainer.html'), html);
 console.log('built', (html.length / 1024).toFixed(0), 'KB');

@@ -1,5 +1,22 @@
 # Changelog
 
+## Mechatronics Trainer v0.1 preview (December 2026)
+
+Forked from Logic Sandbox v0.5 preview.
+
+- **Training page**, first in the top bar and the page the app opens on. Mechatronics Tasks 0 to 2 step by step, Tasks 3 and 4 as assignments built in the Logic Sandbox pages.
+- Content rewritten for the Teensy 4.1 driver board and me2110 v1.2.0 from the Canvas Mechatronics Task pages.
+- Fading scaffolding: Guided, Coached and Independent steps.
+- Wiring figures from the Teensy Mechatronics Manual, embedded Learn demos, sketches with Copy, Download and Try in the simulator.
+- Checks that tick themselves from the Teensy's serial text, over the sandbox's Web Serial link or from pasted Serial Monitor text.
+- Panels: press-count trials, contact bounce measurement with a suggested debounce window, live LIDAR raw and average traces with a spread table, distance-hold and encoder motor traces.
+- Simulator checks for the hand-written debounce and the encoder motor controller.
+- Mechatronics Log fields and Copy log notes.
+- The guided tour no longer starts on its own. The Tour button still opens it.
+- Browser storage key changed so the Trainer and the Logic Sandbox keep separate saved work.
+
+# Logic Sandbox history
+
 ## v0.5 preview (December 2026)
 
 ### Hardware: a real Teensy, live
