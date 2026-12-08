@@ -1,4 +1,4 @@
 node_modules/
-sketches/
+/sketches/
 *.log
 .DS_Store

@@ -2,7 +2,7 @@
 
 A guided introduction to the ME2110 mechatronics kit, built on the [ME2110 Logic Sandbox](https://github.com/me2110/me2110-logic-sandbox). It adds a **Training** page that walks students through the Mechatronics Training Tasks one step at a time, then hands them off to the full Logic Sandbox (State Builder, Code and Analysis) for the open-ended tasks.
 
-Current version: **v0.1 preview**, built on Logic Sandbox v0.5. See [docs/CHANGELOG.md](docs/CHANGELOG.md).
+Current version: **v0.2 preview**, built on Logic Sandbox v0.5. See [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ## Use it
 
@@ -17,13 +17,13 @@ Help fades as the tasks go on: **Guided** shows every wire, line of code and obs
 
 | Task | Where | Level | What students do |
 |---|---|---|---|
-| 0 Kit check | Training page | Guided | Wire and confirm every part of the kit: track circuit, switches 2 to 9, potentiometer, encoder, ultrasonic, LIDAR, motors, MOSFET outputs, pneumatics, status LEDs and fuses. One Kit Check sketch covers it all. |
-| 1 Switches and bounce | Training page | Guided to Coached | Count presses with no debouncing, measure the contact bounce in microseconds, choose a debounce window from the data, debounce with the library, then by hand without `delay()`. |
-| 2 Sensors, smoothing and control | Training page | Coached to Independent | Moving average on the LIDAR, the noise and lag tradeoff for N = 3, 10, 30, proportional distance hold with safety stops, then an encoder motor controller from requirements alone. |
-| 3 Staged outputs with a kill switch | Logic Sandbox | Independent | Assignment, requirements, Learn links and deliverables. Built and tested in the sandbox. |
-| 4 Competition-ready state machine | Logic Sandbox | Independent | Assignment, shakedown test checklist, deliverables. Rehearsed with Stress tests in the sandbox. |
+| 0 Teensy board familiarization | Training page | Guided | Install the IDE, Teensyduino, me2110 and VL53L0X. Wire and confirm every part with the course test sketches: all 9 inputs and the three switch types, LIDAR, ultrasonic, encoder, potentiometer, motors, solenoids, digital outputs, pneumatics, then status LEDs and fuses. |
+| 1 Switch bounce and debouncing | Training page | Guided to Coached | Activity 1: toggle DO1 and count presses on the track input with no debouncing. Activity 2: add `robot.debounceInputs(15)`. Optional: measure the bounce in microseconds, and debounce by hand. |
+| 2 Sensor filtering and motor control | Training page | Guided to Independent | Run the ultrasonic moving-average motor sketch with trend detection and safety stops. Optional: tune the window. Activity: rework it so the encoder drives the motor, with the Canvas approach hints. |
+| 3 Timed outputs with a kill switch | Logic Sandbox | Independent | Four outputs, each with its own 10 s timer started on a rising edge of a potentiometer threshold, with the track input as kill switch. Assignment, requirements, how to think about it, deliverables. |
+| 4 Competition-ready controller | Logic Sandbox | Independent | Sprint 1 controller: state machine, debounced inputs, safety features, shakedown test checklist, deliverables. |
 
-The tasks follow the Canvas Mechatronics Task pages, rewritten for the Teensy 4.1 driver board and me2110 library v1.2.0: the pushbutton moves from DI1 (now the track circuit) to switch 4, and the LIDAR replaces the retired Sharp IR sensor.
+The tasks follow the Canvas Mechatronics Training Task pages (December 2026 export). The Canvas sketches are used unchanged, apart from a header line added to the Activity 2 sketch so the Trainer can tell it from Activity 1. Steps marked **Optional** are Trainer extensions and do not count toward progress. The overview page carries the Canvas submission requirements (log, video, contribution statement, code) and the root cause analysis guidance.
 
 Each step has:
 - **Wiring figures** from the Teensy Mechatronics Manual, with page references. Click to enlarge.
@@ -37,9 +37,9 @@ Progress is kept in the browser.
 
 ## How the checks work
 
-Every training sketch prints short, fixed lines (`KIT CHECK v1`, `SW4 CLOSED`, `POT 512 | ENC 30 | US 22 | LIDAR 140`, `BOUNCE CLOSE flips=5 us=1840`, `RAW 203 AVG 199`, and so on). The Trainer reads them from the Teensy through the Logic Sandbox's Web Serial link, or from text pasted out of the Arduino IDE Serial Monitor. The rules live in `src/trainer.js` (`feedLine`).
+The Trainer reads the lines the course sketches already print (`DI4 ON`, `Outputs Active, Motor Direction 2`, `Ultrasound Distance Value: 23 cm`, `Encoder Count: 30`, `State: ON  | Counter: 3`, `FORWARD  | Reading: 42 cm | Average: 40 cm | ...`, and so on). The Trainer reads them from the Teensy through the Logic Sandbox's Web Serial link, or from text pasted out of the Arduino IDE Serial Monitor. The rules live in `src/trainer.js` (`feedLine`).
 
-For the two steps where students write code (Task 1 hand debounce, Task 2 encoder controller), **Check the Code page sketch** runs their sketch on the sandbox simulator under a fixed input script, with contact bounce on, and reports what passed in plain words (`src/trainer_tests.js`).
+For the two steps where students write code (the optional Task 1 hand debounce and the Task 2 encoder activity), **Check the Code page sketch** runs their sketch on the sandbox simulator under a fixed input script, with contact bounce on, and reports what passed in plain words (`src/trainer_tests.js`).
 
 ## Build from source
 

@@ -145,3 +145,14 @@ body.page-train #main, body.page-train #dock, body.page-train #simbar, body.page
   .trstrip { padding: 8px 12px; }
 }
 .trdoc > .lcodebar { background: transparent; padding: 4px 0; }
+.trlvl.opt { background: #eef0f3; color: #4a515c; }
+.trlast { margin-left: 8px; font-size: 13px; color: var(--text2); } .trlast b { font: 600 13px var(--mono); color: var(--accent); }
+.trnotebox { background: var(--accent-weak); border-color: #c9d6e6; font-size: 13.5px; line-height: 1.5; }
+.trmore summary { cursor: pointer; font-weight: 600; color: var(--accent); margin-top: 6px; }
+.trmore[open] summary { margin-bottom: 6px; }
+.trrca { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.trrca > div { border-radius: 10px; padding: 10px 12px; font-size: 13.5px; }
+.trrca .bad { background: #fdecea; } .trrca .good { background: #e2f3e7; }
+.trrca b { font: 700 11.5px var(--sans); letter-spacing: .06em; text-transform: uppercase; }
+.trrca p { margin: 4px 0 0; }
+@media (max-width: 760px) { .trrca { grid-template-columns: 1fr; } }

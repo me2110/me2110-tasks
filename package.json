@@ -1,6 +1,6 @@
 {
   "name": "me2110-mechatronics-trainer",
-  "version": "0.1.0-preview",
+  "version": "0.2.0-preview",
   "description": "Guided mechatronics training for ME2110, built on the Logic Sandbox",
   "license": "MIT",
   "private": true,

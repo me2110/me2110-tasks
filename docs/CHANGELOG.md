@@ -1,5 +1,17 @@
 # Changelog
 
+## Mechatronics Trainer v0.2 preview (December 2026)
+
+Matched to the December 2026 Canvas export of the Mechatronics Training Tasks.
+
+- Task 0 follows Mechatronics Task Prep: software installation (Teensyduino board URL, me2110 and VL53L0X libraries, macOS steps), then each part tested with the course sketches (ME2110_Actuator_and_Inputs, LIDAR, Ultrasonic, Encoder and Potentiometer tests) instead of a Trainer-only sketch. New steps for the three switch types and a 12 V check of every digital output. Encoder wiring now shows GND at the top.
+- Task 1 uses the Canvas Activity 1 and 2 sketches with the pushbutton on the track input (#1, D37) and DO1 toggling. Activity 2 is `debounceInputs(15)`. Bounce measurement and the hand-written debounce are optional extensions.
+- Task 2 uses the Canvas ultrasonic moving-average sketch with trend detection, hysteresis and timeout handling, then the encoder activity with the Canvas approach hints and indicator outputs. The LIDAR smoothing and distance-hold steps are gone.
+- Task 3 has independent 10 s timers per output, rising-edge triggering and the "how to think about this problem" guidance. Task 4 is the Sprint 1 controller with the two-switch warning.
+- Overview page: submission requirements, video guidance and root cause analysis examples.
+- Optional steps are labeled and left out of progress counts.
+- Fixed: the training sketches were left out of the repository by an ignore rule.
+
 ## Mechatronics Trainer v0.1 preview (December 2026)
 
 Forked from Logic Sandbox v0.5 preview.
