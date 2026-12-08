@@ -14218,11 +14218,13 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
   });
   function allOff() { Object.keys(F.out).forEach(k => F.out[k] = 0); paintOut(); }
 
-  // the firmware's periodic reports and its watchdog
+  // the firmware's periodic reports and its watchdog. A real ultrasonic sensor reads a few cm
+  // either way even when nothing moves, so the stand-in does too.
+  const usNow = () => Math.max(3, Math.round(F.us + (Math.random() * 2 - 1) * 4));
   setInterval(() => {
     if (!F.reply) return;
-    if (F.mode === 'KIT') F.reply(`S ${F.pot} ${F.enc} ${F.sens[0] ? F.us : '-'} ${F.sens[1] ? F.li : '-'}`);
-    if (F.mode === 'BRIDGE') F.reply(`F ${F.b.slice(1).join('')} ${F.pot} ${F.enc} ${F.sens[0] ? F.us : '-'} ${F.sens[1] ? F.li : '-'} ${Date.now() % 1000000}`);
+    if (F.mode === 'KIT') F.reply(`S ${F.pot} ${F.enc} ${F.sens[0] ? usNow() : '-'} ${F.sens[1] ? F.li : '-'}`);
+    if (F.mode === 'BRIDGE') F.reply(`F ${F.b.slice(1).join('')} ${F.pot} ${F.enc} ${F.sens[0] ? usNow() : '-'} ${F.sens[1] ? F.li : '-'} ${Date.now() % 1000000}`);
     if (Date.now() - F.lastCmd > 600 && Object.values(F.out).some(v => v)) { allOff(); F.reply('WD'); }
   }, 50);
 
