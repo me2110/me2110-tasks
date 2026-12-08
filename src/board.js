@@ -91,15 +91,12 @@
     el('text', { x: 213, y: 38, class: 'pinlbl', 'text-anchor': 'middle' }, g, 'M1');
     el('text', { x: 253, y: 38, class: 'pinlbl', 'text-anchor': 'middle' }, g, 'M2');
     terminalBlock(g, 300, 70, 2, 'T', [{ color: '#c0392b' }, { color: '#222' }]);
-    el('text', { x: 317, y: 24, class: 'conn', 'text-anchor': 'middle' }, g, '#1');
+    el('text', { x: 317, y: 24, class: 'conn', 'text-anchor': 'middle' }, g, '#2');
     el('text', { x: 317, y: 38, class: 'pinlbl', 'text-anchor': 'middle' }, g, '12V');
     el('rect', { x: 352, y: 66, width: 46, height: 28, rx: 4, class: 'switch' }, g);
     el('rect', { x: 356, y: 70, width: 18, height: 20, rx: 2, class: 'switchon' }, g);
     el('text', { x: 375, y: 24, class: 'conn', 'text-anchor': 'middle' }, g, '#3');
     el('text', { x: 375, y: 38, class: 'pinlbl', 'text-anchor': 'middle' }, g, 'ON');
-    terminalBlock(g, 416, 70, 2, 'T', [{ color: '#222' }, { color: '#c0392b' }]);
-    el('text', { x: 433, y: 24, class: 'conn', 'text-anchor': 'middle' }, g, '#2');
-    el('text', { x: 433, y: 38, class: 'pinlbl', 'text-anchor': 'middle' }, g, '12V');
 
     // Left connectors (sensors)
     const L = [
@@ -126,10 +123,10 @@
     // Bottom: #0 track, #5 power select
     terminalBlock(g, 180, 420, 2, 'B', [{ color: '#222' }, { color: '#c0392b' }]);
     el('text', { x: 197, y: 476, class: 'pinlbl', 'text-anchor': 'middle' }, g, 'GND  D37');
-    el('text', { x: 197, y: 498, class: 'conn', 'text-anchor': 'middle' }, g, '#0 TRACK');
+    el('text', { x: 197, y: 498, class: 'conn', 'text-anchor': 'middle' }, g, '#1 TRACK');
     el('rect', { x: 400, y: 418, width: 44, height: 22, rx: 3, class: 'switch' }, g);
     el('rect', { x: 404, y: 421, width: 16, height: 16, rx: 2, class: 'switchon' }, g);
-    el('text', { x: 422, y: 460, class: 'connsub', 'text-anchor': 'middle' }, g, '#5 EXT POWER');
+    el('text', { x: 422, y: 460, class: 'connsub', 'text-anchor': 'middle' }, g, '#5 SUPPLY');
 
     // LEDs (Fig. 31 mapping)
     const ledg = el('g', {}, g);

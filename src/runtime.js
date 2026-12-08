@@ -536,6 +536,12 @@ class Sim {
     if (!force && this.now - this.encRecAt < 20000) return;
     this.encRecAt = this.now; this.recInput('ENCN', this.encPos, 'enc');
   }
+  // Mirror a real encoder: jump the count to n (Mechatronics Trainer, Task 2 live bridge)
+  setEncoderCount(n) {
+    n = n | 0;
+    if (this.lib) { const d = n - this.lib.encCount; if (d) this.lib.encDir = d > 0 ? 1 : -1; this.lib.encCount = n; }
+    this.encPos = n; this.recEncPos(true);
+  }
   setEncoderRate(r) {
     r = Math.max(-5000, Math.min(5000, Number(r) || 0));
     this.inputs.enc = r;

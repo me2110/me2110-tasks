@@ -1,5 +1,15 @@
 # Changelog
 
+## Mechatronics Trainer v0.3 preview (December 2026)
+
+- Tasks 0 and 1 are setup-assistant screens: one figure, one or two sentences and one control per screen, Back and Continue, progress across the top. Continue waits until the board shows the step worked, or for a Yes to the screen's question.
+- One trainer sketch, uploaded once, replaces the per-part test sketches. The Trainer switches its modes over USB: kit check, press counting with a set debounce window, bounce timing, and a live bridge. A 600 ms watchdog turns outputs off if the browser goes quiet.
+- Task 2 builds a sketch line by line. The browser runs it on the simulator and mirrors the real board through the trainer sketch. Five parts: a motor, a switch with if and else, competition mode, distance sets speed, a moving average. Then the Canvas encoder activity, edited freely and checked in the simulator.
+- The State Builder, Code and Analysis pages, the Learn window and the board window stay hidden until Task 2 is done. Tasks 3 and 4 and log notes for Tasks 0 to 2 are on the Training page after that.
+- New wiring figures drawn on the simulator's own board, with the kit parts wired on and the connector in focus highlighted. The raster figures from the manual are gone.
+- Board drawing: track input labeled #1 and a single 12 V input #2, as in the manual's Fig. 2.
+- Style follows the ME1670 Teaching App style guide.
+
 ## Mechatronics Trainer v0.2 preview (December 2026)
 
 Matched to the December 2026 Canvas export of the Mechatronics Training Tasks.

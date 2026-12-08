@@ -1,17 +1,14 @@
 // ME2110 Mechatronics Trainer: the Training page.
-// Walks students through Mechatronics Tasks 0 to 2 step by step, with wiring figures from the
-// Teensy Mechatronics Manual, live demos from the Learn window, sketches to upload, and checks
-// that tick themselves from what the Teensy prints. Tasks 3 and 4 are assigned here and built
-// in the Logic Sandbox pages.
-//
-// Data in: window.TrainerContent (tasks), window.TrainerSketches (sketch text by name),
-// window.TrainerFigures (manual figures as data URLs), window.TrainerTests (simulator checks).
-// The Teensy connection is the app's telemetry link, shared through hooks.hw.
+// Three phases, and the rest of the app stays locked until the third:
+//   1. Tasks 0 and 1: setup-assistant screens, one thing at a time (trainer_screens.js)
+//   2. Task 2: a sketch built line by line, run in the browser and mirrored on the real board
+//      through the trainer firmware (trainer_lessons.js)
+//   3. Tasks 3 and 4: the full Logic Sandbox unlocks; this page holds their assignments
+// The Teensy runs the trainer firmware (trainer/firmware) and talks over TrainerLink.
 'use strict';
 (function () {
   const TR = window.SandboxTrainer = {};
-  const TC = window.TrainerContent, SK = window.TrainerSketches || {}, FIG = window.TrainerFigures || {};
-  const LEARN = window.SandboxLearn;
+  const SC = window.TrainerScreens, LS = window.TrainerLessons, TC = window.TrainerContent, FIG = window.TrainerFigs;
 
   function h(tag, attrs, ...kids) {
     const e = document.createElement(tag);
@@ -24,543 +21,593 @@
     return e;
   }
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const md = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
-    .replace(/\[\[([\w.]+)\|([^\]]+)\]\]/g, '<a href="#" class="tlearn" data-learn="$1">$2</a>');
-  const P_ = (tag, s, cls) => h(tag, { class: cls || null, html: md(s) });
+  const md = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+  const TASKS = ['Board familiarization', 'Switch bounce', 'Build a sketch', 'Timed outputs', 'Competition-ready controller'];
 
-  let H = null;          // hooks from app.js
-  let P = null;          // saved progress
-  const save = () => H.store.set('trainer', P);
+  let H, P, link, root, view;
+  const save = () => H.store.set('trainer2', P);
+  const fresh = () => ({ v: 2, screen: SC[0].id, res: {}, notes: {}, done: {}, lesson: 0, code: null, activity: null, actPass: false });
 
-  // every step in order, with its task
-  const STEPS = [];
-  for (const t of TC.tasks) { if (t.steps) for (const s of t.steps) STEPS.push({ task: t, step: s }); }
-  const taskOf = id => TC.tasks.find(t => t.id === id);
-  const stepOf = id => STEPS.find(x => x.step.id === id);
-
-  // ------------------------------------------------------------------ monitor: what the Teensy has shown
-  // Transient readings live here. Anything that proves a check is written into P (sticky).
-  const M = { header: '', lines: [], lastPress: null, us: [], enc: [], encMin: null, encMax: null, sensors: null };
-
-  function sticky(key, val = true) { if (!P.auto[key]) { P.auto[key] = val; save(); return true; } return false; }
-
-  function feedLine(raw) {
-    const s = String(raw).replace(/\r/g, '').trim(); if (!s) return;
-    M.lines.push(s); if (M.lines.length > 400) M.lines.splice(0, M.lines.length - 400);
-    let m, changed = false;
-    // headers: the first line each training sketch prints
-    if (/^(ME2110 Actuator|=== ME2110 LIDAR|Ultrasonic Sensor Reading|Button Toggle Exercise|Ultrasonic Moving Average|TASK\d)/.test(s)) {
-      M.header = s.replace(/^=+\s*|\s*=+$/g, ''); M.lastPress = null; M.sensors = null; changed = true;
-      if (/^ME2110 Actuator/.test(s)) sticky('kit:act');
-    }
-    // ME2110_Actuator_and_Inputs: "DI4 ON" / "DI4 OFF", "Outputs Active, Motor Direction 1"
-    if ((m = /^DI(\d) (ON|OFF)/.exec(s))) {
-      const n = m[1];
-      if (m[2] === 'ON') P.auto['swc' + n] = true;
-      else if (P.auto['swc' + n]) sticky('sw:' + n);
-      changed = true;
-    }
-    if ((m = /Motor Direction (\d)/.exec(s))) { sticky(m[1] === '2' ? 'out:rev' : 'out:fwd'); changed = true; }
-    // ME2110_LIDAR_Test: "Found device at 0x29", "123 mm"
-    if (/Found device at 0x29/.test(s)) { sticky('lidar:found'); changed = true; }
-    if ((m = /^(-?\d+) mm$/.exec(s))) { const v = +m[1]; M.sensors = { k: 'LIDAR', v: v + ' mm' }; if (v >= 0 && v < 120) sticky('lidar:near'); if (v > 400 && v < 8190) sticky('lidar:far'); changed = true; }
-    // ME2110_Ultrasonic_Test: "Ultrasound Distance Value: 23 cm"
-    if ((m = /^Ultrasound Distance Value: (-?\d+)/.exec(s))) { const v = +m[1]; M.sensors = { k: 'Ultrasonic', v: v + ' cm' }; if (v > 0 && v < 15) sticky('us:near'); if (v > 50 && v < 1000) sticky('us:far'); changed = true; }
-    // ME2110_Encoder_Test: "Encoder Count: 12\tEncoder Direction: 1"
-    if ((m = /^Encoder Count: (-?\d+)/.exec(s))) {
-      const enc = +m[1]; M.sensors = { k: 'Encoder count', v: String(enc) };
-      M.encMin = M.encMin === null ? enc : Math.min(M.encMin, enc); M.encMax = M.encMax === null ? enc : Math.max(M.encMax, enc);
-      if (enc - M.encMin >= 24) sticky('enc:up');
-      if (M.encMax - enc >= 24) sticky('enc:down');
-      changed = true;
-    }
-    // ME2110_Potentiometer_Test: "Potentiometer Value: 512"
-    if ((m = /^Potentiometer Value: (-?\d+)/.exec(s))) { const v = +m[1]; M.sensors = { k: 'Potentiometer', v: String(v) }; if (v <= 40) sticky('pot:lo'); if (v >= 980) sticky('pot:hi'); changed = true; }
-    // Task 1 sketches: "State: ON  | Counter: 3"
-    if ((m = /Counter: (\d+)/.exec(s))) {
-      const k = +m[1];
-      const inc = k === 0 ? 0 : M.lastPress === null ? (k === 1 ? 1 : 0) : k > M.lastPress ? k - M.lastPress : (k === 1 ? 1 : 0);
-      M.lastPress = k;
-      const tr = P.activeTrial;
-      if (tr && inc) { tr.got += inc; save(); }
-      changed = true;
-    }
-    if ((m = /^BOUNCE (CLOSE|OPEN|GLITCH) flips=(\d+) us=(\d+)/.exec(s))) {
-      P.bounce.push({ kind: m[1], flips: +m[2], us: +m[3] }); if (P.bounce.length > 200) P.bounce.shift();
-      if (P.bounce.filter(b => b.kind !== 'GLITCH').length >= 10) sticky('bounce:10');
-      save(); changed = true;
-    }
-    // Task 2 ultrasonic sketch: "FORWARD  | Reading: 42 cm | Average: 40 cm | Delta: 3 | Speed: 180 | Trend: Farther"
-    if ((m = /^(FORWARD|BACKWARD)\s*\| Reading: (-?\d+) cm \| Average: (-?\d+) cm \| Delta: (-?\d+) \| Speed: (\d+)/.exec(s))) {
-      const back = m[1] === 'BACKWARD', sp = +m[5] * (back ? -1 : 1);
-      M.us.push({ t: performance.now(), raw: +m[2], avg: +m[3], sp, N: P.usN || 20 }); if (M.us.length > 600) M.us.shift();
-      sticky('us2:data'); sticky(back ? 'us2:back' : 'us2:fwd'); usMeasure(); changed = true;
-    }
-    if (/^SAFETY STOP \| Avg/.test(s)) { M.us.push({ t: performance.now(), sp: 0, stop: true }); sticky('us2:close'); changed = true; }
-    if (/^SAFETY STOP \| sustained NO ECHO/.test(s)) { M.us.push({ t: performance.now(), sp: 0, stop: true }); sticky('us2:noecho'); changed = true; }
-    if ((m = /^COUNT (-?\d+) SPEED (-?\d+)/.exec(s))) {
-      const c = +m[1], sp = +m[2];
-      M.enc.push({ t: performance.now(), c, sp }); if (M.enc.length > 600) M.enc.shift();
-      encRules(c, sp); changed = true;
-    }
-    if (changed) scheduleRender();
+  // ------------------------------------------------------------------ live state from the Teensy
+  const S = { ready: false, status: 'idle', in: [], seen: {}, pot: null, potMin: 1023, potMax: 0, enc: null, encMin: null, encMax: null, encZero: 0, us: null, lidar: null, count: 0, bounces: [], frame: null };
+  function resetSeen() {
+    S.seen = {}; S.potMin = 1023; S.potMax = 0; S.potLo = S.potHi = false; S.encMin = S.encMax = null; S.encUp = S.encDown = false;
+    S.usNear = S.usFar = S.lidarNear = S.lidarFar = false; S.bounces = []; S.count = 0;
   }
-  function encRules(c, sp) {
-    const e = P.encCtl || (P.encCtl = {});
-    if (Math.abs(c) <= 4 && sp === 0) e.home = true;
-    if (c > 10 && sp > 0) { e.fwd = true; e.fwdPts = (e.fwdPts || []).concat([[c, sp]]).slice(-50); }
-    if (c < -10 && sp < 0) e.rev = true;
-    const pts = e.fwdPts || [];
-    if (pts.some(a => pts.some(b => b[0] > a[0] + 12 && b[1] > a[1]))) e.grow = true;
-    if (e.home && e.fwd && e.rev && e.grow) sticky('enc:ctl');
-    save();
+  resetSeen();
+  function onLine(l) {
+    let m;
+    if ((m = /^E (\d) ([01])/.exec(l))) {
+      const n = +m[1], v = +m[2]; S.in[n] = v;
+      const s = S.seen[n] || (S.seen[n] = {});
+      if (v) s.closed = true; else if (s.closed) s.released = true;
+    } else if ((m = /^S (-?\d+) (-?\d+) (\S+) (\S+)/.exec(l))) sensors(+m[1], +m[2], m[3], m[4]);
+    else if ((m = /^F ([01]{9}) (-?\d+) (-?\d+) (\S+) (\S+)/.exec(l))) {
+      S.frame = { b: m[1].split('').map(Number), pot: +m[2], enc: +m[3], us: m[4] === '-' ? null : +m[4], lidar: m[5] === '-' ? null : +m[5] };
+      sensors(+m[2], +m[3], m[4], m[5]);
+    }
+    else if ((m = /^C (\d+)/.exec(l))) S.count = +m[1];
+    else if ((m = /^B (CLOSE|OPEN|GLITCH) (\d+) (\d+)/.exec(l))) { S.bounces.push({ kind: m[1], flips: +m[2], us: +m[3] }); if (S.bounces.length > 100) S.bounces.shift(); }
+    tick();
   }
-  // spread of the readings while the target is still: the steadiest 3 s window seen at this N
-  function std(a) { if (a.length < 2) return 0; const m = a.reduce((x, y) => x + y, 0) / a.length; return Math.sqrt(a.reduce((x, y) => x + (y - m) * (y - m), 0) / (a.length - 1)); }
-  function usMeasure() {
-    const now = performance.now(), N = P.usN || 20;
-    const win = M.us.filter(x => x.N === N && x.raw != null && now - x.t <= 3000);
-    if (win.length < 20) return;
-    const r = std(win.map(x => x.raw)), a = std(win.map(x => x.avg));
-    const cur = P.smooth[N];
-    if (!cur || r < cur.raw) P.smooth[N] = { raw: +r.toFixed(1), avg: +a.toFixed(1) };
-    if (P.smooth[5] && P.smooth[20] && P.smooth[40]) sticky('us2:table');
-    save();
+  function sensors(pot, enc, us, li) {
+    S.pot = pot; S.potMin = Math.min(S.potMin, pot); S.potMax = Math.max(S.potMax, pot);
+    if (pot <= 40) S.potLo = true; if (pot >= 980) S.potHi = true;
+    S.enc = enc; S.encMin = S.encMin === null ? enc : Math.min(S.encMin, enc); S.encMax = S.encMax === null ? enc : Math.max(S.encMax, enc);
+    if (enc - S.encMin >= 24) S.encUp = true; if (S.encMax - enc >= 24) S.encDown = true;
+    if (us !== '-') { S.us = +us; if (S.us > 0 && S.us < 15) S.usNear = true; if (S.us > 50 && S.us < 1000) S.usFar = true; }
+    if (li !== '-') { S.lidar = +li; if (S.lidar >= 0 && S.lidar < 120) S.lidarNear = true; if (S.lidar > 400 && S.lidar < 8190) S.lidarFar = true; }
+  }
+  function onStatus(st, detail) {
+    S.status = st; S.ready = st === 'ready';
+    if (st === 'ready') applyMode();   // a fresh HELLO: the Teensy restarted or just connected
+    tick(); renderPill();
+  }
+  const send = c => { if (link && S.ready) link.send(c); };
+
+  // ------------------------------------------------------------------ connection pill
+  let pill = null;
+  function renderPill() {
+    if (!pill) return;
+    const st = S.status, sup = window.TrainerLink.supported() || link && link.fakeSend;
+    const txt = !sup ? 'This browser cannot reach the Teensy. Use Chrome or Edge.' : { idle: 'Teensy not connected', cancelled: 'No Teensy picked', opening: 'Connecting', waiting: 'Waiting for the trainer sketch', ready: 'Teensy connected', lost: 'Connection lost', busy: 'The port is in use. Close the Serial Monitor.', unsupported: 'This browser cannot reach the Teensy' }[st] || st;
+    pill.querySelector('.tpdot').className = 'tpdot ' + (st === 'ready' ? 'on' : ['opening', 'waiting'].includes(st) ? 'wait' : 'off');
+    pill.querySelector('.tptxt').textContent = txt;
+    const b = pill.querySelector('button'); b.hidden = !sup || st === 'ready' || st === 'opening' || st === 'waiting';
+    b.textContent = st === 'lost' ? 'Reconnect' : 'Connect';
+  }
+  async function connect() { if (!link) makeLink(); if (link.state === 'lost') { try { await link.disconnect(); } catch (_) { } } await link.connect(); }
+  function makeLink(fake) { link = fake ? window.TrainerLink.fake({ status: onStatus, line: onLine }, fake) : new window.TrainerLink({ status: onStatus, line: onLine }); }
+
+  // ------------------------------------------------------------------ firmware mode for what is on screen
+  let curMode = null;
+  function applyMode() {
+    if (!S.ready) return;
+    if (phase() === 'build') { send('MODE BRIDGE'); const p = LS.parts[(LS.steps[P.lesson] || LS.steps[LS.steps.length - 1]).part] || {}; const s = buildSens(); send(`SENS ${s[0]} ${s[1]}`); return; }
+    const sc = screen(); if (!sc) return;
+    if (sc.deb != null) send('DEB ' + sc.deb);
+    send('MODE ' + (sc.mode || 'IDLE'));
+    const sn = sc.sens || [0, 0]; send(`SENS ${sn[0]} ${sn[1]}`);
+    if (sc.zero) send('ZERO');
+    curMode = sc.mode;
   }
 
-  // ------------------------------------------------------------------ check state
-  function checkKey(stepId, c) { return stepId + ':' + c.id; }
-  function autoOk(rule, step) {
-    if (!rule) return false;
-    if (rule === 'sim') return !!(P.sim[step.id] && P.sim[step.id].pass);
-    if (rule.startsWith('trials:')) {
-      const T = P.trials[step.id] || [];
-      if (rule === 'trials:3') return T.length >= 3;
-      if (rule === 'trials:match3') return T.length >= 3 && T.slice(-3).every(t => t.n > 0 && t.got === t.n);
+  // ------------------------------------------------------------------ phases
+  const phase = () => P.done.t2 ? 'open' : P.done.t1 ? 'build' : 'onboard';
+  const screen = () => SC.find(s => s.id === P.screen) || SC[0];
+  function setLocked() {
+    const locked = !P.done.t2;
+    document.body.classList.toggle('trlocked', locked);
+    if (locked) H.setPage('train');
+  }
+
+  // ================================================================== onboarding (Tasks 0 and 1)
+  let ob = null;   // { sc, widget, cont, ... }
+  function gotoScreen(id) {
+    stopWidget();
+    P.screen = id; save();
+    resetSeen();
+    if (S.ready) applyMode();
+    render();
+  }
+  function stopWidget() { if (ob && ob.widget && ob.widget.stop) try { ob.widget.stop(); } catch (_) { } }
+  function next() {
+    const sc = screen(), i = SC.indexOf(sc);
+    if (sc.id === 't0done') P.done.t0 = true;
+    if (sc.id === 't1done') { P.done.t1 = true; save(); stopWidget(); send('MODE IDLE'); render(); applyMode(); return; }
+    if (i < SC.length - 1) gotoScreen(SC[i + 1].id);
+  }
+  function back() { const i = SC.indexOf(screen()); if (i > 0) gotoScreen(SC[i - 1].id); }
+  function needMet(sc) { return !sc.need || !!P.res[sc.id] || !!sc.need(S, P); }
+
+  function onboardView() {
+    const sc = screen(), i = SC.indexOf(sc), inTask = SC.filter(s => s.task === sc.task), k = inTask.indexOf(sc);
+    const v = h('div', { class: 'ob' });
+    v.append(h('div', { class: 'obtop' },
+      h('div', { class: 'obtask' }, h('span', { class: 'obnum' }, String(sc.task)), h('span', null, `Task ${sc.task}: ${TASKS[sc.task]}`)),
+      h('div', { class: 'obbar', role: 'progressbar', 'aria-label': 'Progress through this task', 'aria-valuemin': 0, 'aria-valuemax': inTask.length, 'aria-valuenow': k + 1 }, h('i', { style: `width:${((k + 1) / inTask.length * 100).toFixed(1)}%` })),
+      pill = h('div', { class: 'tpill' }, h('span', { class: 'tpdot off', 'aria-hidden': 'true' }), h('span', { class: 'tptxt', role: 'status' }), h('button', { type: 'button', class: 'tqbtn', onclick: connect }, 'Connect'))));
+    const card = h('div', { class: 'obcard', role: 'main', 'aria-labelledby': 'obtitle' });
+    const figs = [].concat(sc.fig || []);
+    if (figs.length) card.append(h('div', { class: 'obfig' + (figs.length > 1 ? ' two' : '') }, figs.map(f => FIG.node(f))));
+    if (sc.warn) card.append(h('p', { class: 'obwarn', html: md(sc.warn) }));
+    card.append(h('h1', { id: 'obtitle', class: 'obtitle', tabindex: '-1' }, sc.title));
+    for (const p of sc.body || []) card.append(h('p', { class: 'obbody', html: md(p) }));
+    if (sc.list) card.append(h('ul', { class: 'oblist' }, sc.list.map(x => h('li', { html: md(x) }))));
+    ob = { sc };
+    if (sc.widget) { ob.widget = WIDGETS[sc.widget.type](sc.widget, sc); card.append(ob.widget.el); }
+    for (const p of sc.after || []) card.append(h('p', { class: 'obbody', html: md(p) }));
+    ob.failBox = h('div', { class: 'obfail', hidden: true });
+    card.append(ob.failBox);
+    v.append(h('div', { class: 'obscroll' }, card));
+    // footer: Back, and either Continue or a yes / no question
+    const foot = h('div', { class: 'obfoot' });
+    foot.append(i > 0 && !['t1hello'].includes(sc.id) ? h('button', { type: 'button', class: 'tqbtn', onclick: back }, 'Back') : h('span'));
+    const right = h('div', { class: 'obact' });
+    if (sc.ask) {
+      right.append(h('span', { class: 'obask' }, sc.ask),
+        h('button', { type: 'button', class: 'tqbtn', onclick: () => { P.res[sc.id] = 'no'; save(); showFail(sc); } }, 'No'),
+        ob.cont = h('button', { type: 'button', class: 'tpbtn', onclick: () => { P.res[sc.id] = true; save(); next(); } }, 'Yes'));
+    } else {
+      if (sc.need && sc.manual !== null) right.append(ob.manual = h('button', { type: 'button', class: 'tqlink', hidden: true, onclick: () => { P.res[sc.id] = 'manual'; save(); next(); } }, 'It works, continue without the Trainer'));
+      right.append(ob.cont = h('button', { type: 'button', class: 'tpbtn', onclick: () => { if (needMet(sc)) { if (sc.need && !P.res[sc.id]) P.res[sc.id] = true; save(); next(); } } }, sc.cta || 'Continue'));
     }
-    return !!P.auto[rule];
+    foot.append(right);
+    v.append(foot);
+    return v;
   }
-  function isDone(step, c) { return !!P.checks[checkKey(step.id, c)] || autoOk(c.auto, step); }
-  function stepProgress(step) {
-    const cs = step.checks || []; if (!cs.length) return { done: 0, total: 0, full: !!P.visited[step.id] };
-    const done = cs.filter(c => isDone(step, c)).length;
-    return { done, total: cs.length, full: done === cs.length };
+  function showFail(sc) {
+    const f = ob.failBox; f.hidden = false; f.innerHTML = '';
+    f.append(h('p', { class: 'obbody' }, h('b', null, 'Check these, then try again.')));
+    if (sc.fail) f.append(h('ul', { class: 'oblist' }, sc.fail.map(x => h('li', { html: md(x) }))));
+    else f.append(h('p', { class: 'obbody' }, 'Check every wire in its screw terminal, and that #3 is ON. If a part still fails, ask a TA for a replacement and note it in the log.'));
+    f.append(h('button', { type: 'button', class: 'tqlink', onclick: () => next() }, 'Continue and log it as not working'));
   }
-  function taskProgress(task) {
-    if (!task.steps) { const cl = (task.brief && task.brief.checklist) ? (task.brief.shakedown || []).length : 0; const d = (P.brief[task.id] || []).filter(Boolean).length; return { done: d, total: cl, full: cl > 0 && d === cl }; }
-    let d = 0, t = 0; for (const s of task.steps) { if (s.optional) continue; const p = stepProgress(s); d += p.done; t += p.total; }
-    return { done: d, total: t, full: t > 0 && d === t };
-  }
-
-  // ------------------------------------------------------------------ figures
-  function figure(f) {
-    const src = FIG[f.key]; if (!src) return null;
-    const img = h('img', { src, alt: f.cap, loading: 'lazy' });
-    const fig = h('figure', { class: 'trfig' },
-      h('button', { type: 'button', class: 'trfigbtn', title: 'Enlarge', 'aria-label': 'Enlarge figure: ' + f.cap, onclick: () => lightbox(src, f.cap) }, img),
-      h('figcaption', null, f.cap, f.page ? h('span', { class: 'trpage' }, ` Teensy Mechatronics Manual, p. ${f.page}.`) : null));
-    return fig;
-  }
-  function lightbox(src, cap) {
-    const close = () => { box.remove(); document.removeEventListener('keydown', key); };
-    const key = e => { if (e.key === 'Escape') close(); };
-    const box = h('div', { class: 'trlight', role: 'dialog', 'aria-label': cap, onclick: e => { if (e.target === box) close(); } },
-      h('figure', null, h('img', { src, alt: cap }), h('figcaption', null, cap)),
-      h('button', { type: 'button', class: 'btn small trlightx', onclick: close }, 'Close'));
-    document.body.append(box); document.addEventListener('keydown', key); box.querySelector('button').focus();
-  }
-
-  // ------------------------------------------------------------------ Learn demos embedded in a step
-  let demo = null, demoRaf = 0;
-  function stopDemo() { cancelAnimationFrame(demoRaf); demoRaf = 0; if (demo && demo.stop) try { demo.stop(); } catch (_) { } demo = null; }
-  function embedDemo(id) {
-    const e = (LEARN.lib || []).find(x => x.id === id) || (LEARN.con || []).find(x => x.id === id);
-    if (!e || !e.demo) return null;
-    const box = h('div', { class: 'ldemo' });
-    const wrap = h('div', { class: 'ldemowrap trdemo', role: 'group', 'aria-label': 'Live demo: ' + e.title },
-      h('div', { class: 'ldemohead' }, h('span', null, 'Live demo: ' + (e.nav || e.title)), e.demoHint ? h('span', { class: 'ldemohint' }, e.demoHint) : null),
-      box);
-    try { demo = e.demo(box, LEARN.kit) || null; } catch (err) { console.error(err); return null; }
-    box.querySelectorAll('canvas.lcv').forEach(c => c.setAttribute('aria-label', `Animated demo for ${e.nav || e.title}. The readouts below it give the same information as text.`));
-    if (demo && demo.tick) {
-      let last = performance.now();
-      const loop = ts => { demoRaf = requestAnimationFrame(loop); const dt = Math.min(50, ts - last); last = ts; if (!document.body.classList.contains('page-train')) return; try { demo.tick(dt); } catch (_) { } };
-      demoRaf = requestAnimationFrame(loop);
+  function tickOnboard() {
+    if (!ob) return;
+    if (ob.widget && ob.widget.tick) ob.widget.tick();
+    const sc = ob.sc;
+    if (!sc.ask && ob.cont) {
+      const ok = !sc.need || needMet(sc);
+      ob.cont.disabled = !ok;
+      if (ob.manual) ob.manual.hidden = ok || S.ready;
+      if (sc.need && ok && !P.res[sc.id]) { P.res[sc.id] = true; save(); }
     }
-    return wrap;
   }
 
-  // ------------------------------------------------------------------ sketches
-  function sketchText(step) {
-    let s = SK[step.sketch] || '';
-    return s;
+  // ------------------------------------------------------------------ widgets
+  const big = (v, unit) => h('div', { class: 'obbig' }, h('b', null, v), unit ? h('span', null, unit) : null);
+  const tickRow = items => h('div', { class: 'obticks' }, items.map(([ok, label]) => h('span', { class: 'obtick' + (ok ? ' ok' : '') }, label)));
+  const WIDGETS = {
+    copy(w) {
+      const b = h('button', { type: 'button', class: 'tqbtn' }, 'Copy');
+      b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(w.text); b.textContent = 'Copied'; } catch (_) { b.textContent = 'Select and copy it'; } setTimeout(() => b.textContent = 'Copy', 1600); });
+      return { el: h('div', { class: 'obcopy' }, h('code', null, w.text), b) };
+    },
+    firmware() {
+      const src = window.TrainerFirmware || '';
+      const c = h('button', { type: 'button', class: 'tpbtn' }, 'Copy the sketch');
+      c.addEventListener('click', async () => { try { await navigator.clipboard.writeText(src); c.textContent = 'Copied. Paste it into a new sketch.'; } catch (_) { c.textContent = 'Copy blocked: use Download'; } });
+      const d = h('button', { type: 'button', class: 'tqbtn', onclick: () => download('ME2110_Trainer.ino', src) }, 'Download ME2110_Trainer.ino');
+      return { el: h('div', { class: 'obrow' }, c, d) };
+    },
+    connect() {
+      const sup = window.TrainerLink.supported() || (link && link.fakeSend);
+      const b = h('button', { type: 'button', class: 'tpbtn obbigbtn', onclick: connect }, 'Connect Teensy');
+      const t = h('p', { class: 'obbody obstatus', role: 'status' });
+      return { el: h('div', { class: 'obcenter' }, sup ? b : null, t), tick() {
+        t.textContent = !sup ? 'This browser cannot open USB ports. Open the Trainer in Chrome or Edge on a computer.' : S.ready ? 'Connected. The trainer sketch answered.' : S.status === 'waiting' ? 'Connected to the port. Waiting for the trainer sketch to answer. If nothing happens, upload it again.' : S.status === 'busy' ? 'The port is in use. Close the Arduino IDE Serial Monitor and try again.' : 'Pick the Teensy in the list that opens.';
+        b.hidden = S.ready; } };
+    },
+    inputs(w) {
+      const dots = w.list.map(n => h('div', { class: 'obin' }, h('span', { class: 'obdot' }), h('span', null, w.compact ? String(n) : 'Input ' + n)));
+      return { el: h('div', { class: 'obins' + (w.compact ? ' compact' : '') }, dots), tick() {
+        w.list.forEach((n, i) => { dots[i].classList.toggle('on', !!S.in[n] && S.ready); dots[i].classList.toggle('ok', !!(S.seen[n] && S.seen[n].released)); });
+      } };
+    },
+    distance(w) {
+      const v = h('div'); const t = h('div');
+      return { el: h('div', { class: 'obcenter' }, v, t), tick() {
+        const x = S[w.key];
+        v.replaceChildren(big(x == null ? '–' : x === w.none ? 'none' : String(x), x == null || x === w.none ? '' : w.unit));
+        t.replaceChildren(tickRow([[S[w.key + 'Near'], `Closer than ${w.near} ${w.unit}`], [S[w.key + 'Far'], `Farther than ${w.far} ${w.unit}`]]));
+      } };
+    },
+    encoder() {
+      const v = h('div'), t = h('div');
+      return { el: h('div', { class: 'obcenter' }, v, t), tick() { v.replaceChildren(big(S.enc == null ? '–' : String(S.enc), 'counts')); t.replaceChildren(tickRow([[S.encUp, 'Counts up'], [S.encDown, 'Counts down']])); } };
+    },
+    turn() {
+      const v = h('div'); const inp = h('input', { type: 'number', class: 'obnumin', min: 1, value: P.notes.cpt || '', 'aria-label': 'Counts per full turn', oninput: e => { P.notes.cpt = e.target.value; save(); } });
+      return { el: h('div', { class: 'obcenter' }, v, h('div', { class: 'obrow' }, h('button', { type: 'button', class: 'tqbtn', onclick: () => { S.encZero = S.enc || 0; } }, 'Zero'), h('label', { class: 'oblbl' }, 'Counts per turn ', inp))),
+        tick() { v.replaceChildren(big(S.enc == null ? '–' : String(S.enc - S.encZero), 'since Zero')); } };
+    },
+    pot() {
+      const v = h('div'), bar = h('div', { class: 'obgauge' }, h('i'), h('em')), t = h('div');
+      return { el: h('div', { class: 'obcenter' }, v, bar, t), tick() {
+        v.replaceChildren(big(S.pot == null ? '–' : String(S.pot), 'of 1023'));
+        if (S.pot != null) { bar.querySelector('i').style.width = (S.pot / 10.23).toFixed(1) + '%'; bar.querySelector('em').style.cssText = `left:${(Math.min(S.potMin, S.potMax) / 10.23).toFixed(1)}%;width:${(Math.max(0, S.potMax - S.potMin) / 10.23).toFixed(1)}%`; }
+        t.replaceChildren(tickRow([[S.potLo, 'Near 0'], [S.potHi, 'Near 1023']]));
+      } };
+    },
+    hold(w) {
+      const btns = w.items.map(([label, on, off]) => {
+        const b = h('button', { type: 'button', class: 'obhold' }, label);
+        let down = false;
+        const start = e => { if (down) return; down = true; b.classList.add('down'); send(on); if (e && e.pointerId != null) try { b.setPointerCapture(e.pointerId); } catch (_) { } };
+        const end = () => { if (!down) return; down = false; b.classList.remove('down'); send(off); };
+        b.addEventListener('pointerdown', e => { e.preventDefault(); start(e); });
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => b.addEventListener(ev, end));
+        b.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); start(); } });
+        b.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') end(); });
+        return b;
+      });
+      const note = h('p', { class: 'obhint' });
+      return { el: h('div', { class: 'obcenter' }, h('div', { class: 'obrow' }, btns), note), tick() { note.textContent = S.ready ? 'Hold to run. Let go to stop.' : 'Connect the Teensy to run the outputs.'; btns.forEach(b => b.disabled = !S.ready); }, stop() { send('M 1 1 0'); send('M 2 1 0'); for (let i = 1; i <= 4; i++) send(`D ${i} 0`); } };
+    },
+    toggles(w) {
+      const st = {};
+      const btns = w.items.map(n => h('button', { type: 'button', class: 'obtog', 'aria-pressed': 'false', onclick: e => { st[n] = !st[n]; send(`D ${n} ${st[n] ? 1 : 0}`); e.currentTarget.setAttribute('aria-pressed', String(st[n])); e.currentTarget.classList.toggle('on', st[n]); } }, 'DO' + n));
+      return { el: h('div', { class: 'obcenter' }, h('div', { class: 'obrow' }, btns), h('p', { class: 'obhint' }, 'Each button turns its output on or off.')), tick() { btns.forEach(b => b.disabled = !S.ready); }, stop() { for (const n of w.items) send(`D ${n} 0`); } };
+    },
+    cycle() {
+      let on = false, t = 0, ph = 0;
+      const b = h('button', { type: 'button', class: 'tpbtn', onclick: () => { on = !on; b.textContent = on ? 'Stop cycling' : 'Cycle both valves'; clearInterval(t); if (on) t = setInterval(() => { ph = 1 - ph; send(`D 1 ${ph}`); send(`D 2 ${ph}`); }, 1000); else { send('D 1 0'); send('D 2 0'); } } }, 'Cycle both valves');
+      return { el: h('div', { class: 'obcenter' }, b, h('p', { class: 'obhint' }, 'One second on, one second off.')), tick() { b.disabled = !S.ready; }, stop() { clearInterval(t); send('D 1 0'); send('D 2 0'); } };
+    },
+    counter(w, sc) {
+      const v = h('div'), res = h('div'), key = sc.id;
+      const done = h('button', { type: 'button', class: 'tqbtn', onclick: () => { P.notes[key] = S.count; save(); tickOnboard(); } }, `I pressed it ${w.target} times`);
+      const again = h('button', { type: 'button', class: 'tqbtn', onclick: () => { delete P.notes[key]; delete P.res[key]; save(); send('ZERO'); S.count = 0; tickOnboard(); } }, 'Try again');
+      return { el: h('div', { class: 'obcenter' }, v, h('div', { class: 'obrow' }, done, again), res), tick() {
+        v.replaceChildren(big(String(S.count), 'counted'));
+        const n = P.notes[key];
+        done.hidden = n != null; again.hidden = n == null;
+        res.replaceChildren(n == null ? h('span') : h('p', { class: 'obresult ' + (n === w.target ? 'good' : 'bad') }, n === w.target ? `${n} counted for ${w.target} presses. Every press counted once.` : `${n} counted for ${w.target} presses.` + (w.expectExact ? ' Try again, pressing firmly and slowly.' : '')));
+      } };
+    },
+    bouncefig() {
+      const raw = 'M20 80 L120 80 L120 30 L128 30 L128 70 L134 70 L134 30 L140 30 L140 60 L145 60 L145 30 L360 30';
+      const s = `<svg viewBox="0 0 380 150" class="obsvg" role="img" aria-label="A switch signal over time. The ideal signal steps once from open to closed. The real contact flips between open and closed several times in a few milliseconds before it settles closed.">
+        <text x="20" y="18" class="t">ideal</text><path d="M20 50 L120 50 L120 20" fill="none" stroke="#1E2329" stroke-width="2.5" transform="translate(0,0)"/>
+        <path d="${raw}" fill="none" stroke="#D33A2C" stroke-width="2.5" transform="translate(0,40)"/><text x="20" y="140" class="t">real contact</text>
+        <path d="M120 128 L150 128" stroke="#5E6773" stroke-width="1.5"/><text x="156" y="132" class="t">a few ms</text></svg>`;
+      return { el: h('div', { class: 'obcenter', html: s }) };
+    },
+    bounce() {
+      const chart = h('div'), stats = h('div');
+      return { el: h('div', { class: 'obcenter' }, chart, stats), tick() {
+        const ev = S.bounces.slice(-30), good = S.bounces.filter(b => b.kind !== 'GLITCH');
+        const W = 520, Hh = 150, mx = Math.max(1500, ...ev.map(b => b.us)) * 1.1;
+        const pts = ev.map((b, i) => `<circle cx="${30 + i * (W - 40) / 29}" cy="${10 + (Hh - 30) * (1 - b.us / mx)}" r="5" fill="${b.kind === 'CLOSE' ? '#1E2329' : b.kind === 'OPEN' ? '#C98A00' : '#D33A2C'}"/>`).join('');
+        chart.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" class="obsvg" role="img" aria-label="Bounce time for each press and release"><line x1="30" x2="${W - 10}" y1="${Hh - 20}" y2="${Hh - 20}" stroke="#E3E6EA"/>${pts}<text x="30" y="${Hh - 4}" class="t">each press (dark) and release (amber), in order</text><text x="${W - 10}" y="14" class="t" text-anchor="end">${(mx / 1000).toFixed(1)} ms</text></svg>`;
+        const us = good.map(b => b.us);
+        stats.replaceChildren(us.length ? h('div', { class: 'obstats' }, h('div', null, h('span', null, 'Measured'), h('b', null, String(us.length))), h('div', null, h('span', null, 'Longest'), h('b', null, (Math.max(...us) / 1000).toFixed(2) + ' ms')), h('div', null, h('span', null, 'Typical'), h('b', null, (us.slice().sort((a, b) => a - b)[us.length >> 1] / 1000).toFixed(2) + ' ms'))) : h('p', { class: 'obhint' }, 'Waiting for the first press.'));
+      } };
+    },
+    code(w) { return { el: h('pre', { class: 'obcode' }, w.text) }; },
+    note(w) {
+      const t = h('textarea', { class: 'obnote', rows: 5, placeholder: w.placeholder || '', 'aria-label': w.placeholder || 'Note' }, P.notes[w.key] || '');
+      t.addEventListener('input', () => { P.notes[w.key] = t.value; save(); tickOnboard(); });
+      const ex = TC.rca;
+      return { el: h('div', null, t, h('div', { class: 'obrca' }, h('p', null, h('b', null, 'Weak: '), ex.bad), h('p', null, h('b', null, 'Strong: '), ex.good))) };
+    },
+    summary(w) {
+      const rows = SC.filter(s => s.task === w.task && s.log).map(s => { const r = P.res[s.id]; const extra = s.result ? s.result(S, P) : ''; return h('li', { class: r === true ? 'ok' : r === 'manual' ? 'man' : r === 'no' ? 'bad' : '' }, h('span', null, s.log), h('em', null, r === true ? (extra || 'works') : r === 'manual' ? 'confirmed by hand' : r === 'no' ? 'not working' : 'skipped')); });
+      return { el: h('div', null, h('ul', { class: 'obsum' }, rows), h('div', { class: 'obrow' }, logBtn(w.task))) };
+    },
+  };
+  function logText(task) {
+    const L = [`ME2110 Mechatronics Task ${task}: ${TASKS[task]}`, `Recorded ${new Date().toLocaleString()}`, ''];
+    if (task <= 1) for (const s of SC.filter(x => x.task === task && x.log)) {
+      const r = P.res[s.id], extra = s.result ? s.result(S, P) : '';
+      L.push(`[${r === true ? 'x' : ' '}] ${s.log}${r === true ? (extra ? ': ' + extra : '') : r === 'manual' ? ': confirmed by hand' : r === 'no' ? ': NOT WORKING' : ': skipped'}`);
+    }
+    if (task === 2) { L.push('Sketch built line by line in the Trainer:', '', buildCode(), '', `Encoder activity simulator check: ${P.actPass ? 'passed' : 'not passed'}`, '', 'Encoder activity sketch:', '', P.activity || '(not started)'); }
+    return L.join('\n');
   }
-  function sketchBlock(step) {
-    const src = sketchText(step), name = step.sketch;
-    const copyB = h('button', { type: 'button', class: 'btn small primary' }, 'Copy for Arduino IDE');
-    copyB.addEventListener('click', async () => { try { await navigator.clipboard.writeText(src); copyB.textContent = 'Copied'; } catch (_) { copyB.textContent = 'Copy blocked: select the code'; } setTimeout(() => copyB.textContent = 'Copy for Arduino IDE', 1600); });
-    const dl = h('button', { type: 'button', class: 'btn small', onclick: () => download(name + '.ino', src) }, 'Download .ino');
-    const sim = h('button', { type: 'button', class: 'btn small', title: 'Open this sketch on the Code page and run it on the virtual board', onclick: () => H.openSketch(src, step.title) }, step.editOnCodePage ? 'Open on the Code page' : 'Try it in the simulator');
-    const parts = [];
-    if (!step.hideSketch) parts.push(h('pre', { class: 'lcode trcode', tabindex: '0', 'aria-label': 'Sketch ' + name, html: H.highlight(src) }));
-    parts.push(h('div', { class: 'lcodebar' }, step.hideSketch ? null : copyB, step.hideSketch ? null : dl, sim, step.sketchNote ? h('span', { class: 'lcodenote', html: md(step.sketchNote) }) : null));
-    return h('section', { class: 'trsec' }, h('h3', null, step.hideSketch ? 'Starting sketch' : 'Sketch'), parts);
-  }
-  function copyBtn(text, label) {
-    const b = h('button', { type: 'button', class: 'btn small' }, label);
-    b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch (_) { b.textContent = 'Copy blocked: select the code'; } setTimeout(() => b.textContent = label, 1600); });
+  function logBtn(task) {
+    const b = h('button', { type: 'button', class: 'tqbtn' }, 'Copy log notes');
+    b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(logText(task)); b.textContent = 'Copied'; } catch (_) { download(`Mechatronics_Task${task}_log.txt`, logText(task)); b.textContent = 'Downloaded'; } setTimeout(() => b.textContent = 'Copy log notes', 1600); });
     return b;
   }
   function download(name, text) {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = name;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = name;
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
   }
 
-  // ------------------------------------------------------------------ Teensy strip
-  let strip = null;
-  function renderStrip() {
-    const st = H.hw.status(), live = ['streaming', 'nohello', 'connected', 'reconnected', 'waiting', 'opening'].includes(st);
-    const sup = H.hw.supported();
-    const txt = !sup ? 'This browser cannot open USB ports. Use Chrome or Edge, or paste the Serial Monitor text.'
-      : { idle: 'Teensy not connected', opening: 'Opening the port…', connected: 'Connected. Waiting for the sketch…', reconnected: 'Reconnected. Waiting for the sketch…', waiting: 'Connected. Waiting for the sketch…', nohello: 'Connected', streaming: 'Connected, telemetry streaming', cancelled: 'No Teensy picked', busy: 'The port is in use. Close the Arduino IDE Serial Monitor.', lost: 'Connection lost. Replug the USB cable.', unsupported: 'This browser cannot open USB ports' }[st] || st;
-    strip.querySelector('.trdot').className = 'trdot ' + (st === 'streaming' || st === 'nohello' ? 'on' : live ? 'wait' : 'off');
-    strip.querySelector('.trst').textContent = txt;
-    strip.querySelector('.trrun').innerHTML = (M.header ? 'Running: <code>' + esc(M.header) + '</code>' : '') + (M.sensors ? ` <span class="trlast">${esc(M.sensors.k)}: <b>${esc(M.sensors.v)}</b></span>` : '');
-    const b = strip.querySelector('.trconn'); b.hidden = !sup; b.textContent = live || st === 'lost' ? 'Disconnect' : 'Connect Teensy'; b.classList.toggle('primary', !(live || st === 'lost'));
-    const log = strip.querySelector('.trlog'); if (log && !log.hidden) { log.textContent = M.lines.slice(-12).join('\n'); log.scrollTop = log.scrollHeight; }
+  // ================================================================== Task 2: build a sketch line by line
+  // The sketch: an ordered list of { id, text } built by applying each finished step's ops.
+  function programAt(n) {
+    let lines = [];
+    const apply = op => {
+      const [kind, a, b, c] = op;
+      if (kind === 'add') { const i = a === 'top' ? -1 : lines.findIndex(l => l.id === a); lines.splice(i + 1, 0, { id: b, text: c }); }
+      else if (kind === 'replace') { const l = lines.find(x => x.id === a); if (l) l.text = b; }
+      else if (kind === 'remove') lines = lines.filter(x => x.id !== a);
+    };
+    for (let i = 0; i < n; i++) { const st = LS.steps[i]; if (st.op) apply(st.op); for (const g of st.given || []) apply(g); }
+    return lines;
   }
-  function buildStrip() {
-    const log = h('pre', { class: 'trlog', hidden: true, 'aria-live': 'off', 'aria-label': 'Latest lines from the Teensy' });
-    const paste = h('div', { class: 'trpaste', hidden: true },
-      h('label', { for: 'trpastebox' }, 'Paste text from the Arduino IDE Serial Monitor. The Trainer reads it the same way as a live connection.'),
-      h('textarea', { id: 'trpastebox', rows: 5, spellcheck: 'false' }),
-      h('div', { class: 'lcodebar' }, h('button', { type: 'button', class: 'btn small primary', onclick: () => { const ta = paste.querySelector('textarea'); ta.value.split('\n').forEach(feedLine); ta.value = ''; paste.hidden = true; H.status('Read the pasted Serial Monitor text.', 'good'); render(); } }, 'Read pasted text'),
-        h('button', { type: 'button', class: 'btn small', onclick: () => { paste.hidden = true; } }, 'Cancel')));
-    strip = h('div', { class: 'trstrip', role: 'region', 'aria-label': 'Teensy connection' },
-      h('div', { class: 'trstripl' },
-        h('span', { class: 'trdot off', 'aria-hidden': 'true' }), h('span', { class: 'trst', role: 'status' }), h('span', { class: 'trrun' })),
-      h('div', { class: 'trstripr' },
-        h('button', { type: 'button', class: 'btn small trconn primary', onclick: async () => { const st = H.hw.status(); if (['streaming', 'nohello', 'connected', 'reconnected', 'waiting', 'opening', 'lost'].includes(st)) await H.hw.disconnect(); else await H.hw.connect(); renderStrip(); } }, 'Connect Teensy'),
-        h('button', { type: 'button', class: 'btn small', 'aria-expanded': 'false', onclick: e => { log.hidden = !log.hidden; e.currentTarget.setAttribute('aria-expanded', String(!log.hidden)); renderStrip(); } }, 'Serial lines'),
-        h('button', { type: 'button', class: 'btn small', onclick: () => { paste.hidden = !paste.hidden; if (!paste.hidden) paste.querySelector('textarea').focus(); } }, 'Paste Serial Monitor text')),
-      log, paste);
-    return strip;
+  const buildCode = () => programAt(P.lesson).map(l => l.text).join('\n') + '\n';
+  const norm = s => s.trim().replace(/\s+/g, ' ').replace(/ ?([(){};,=<>+\-*/%!&|]) ?/g, '$1');
+  function buildSens() { if (P.lesson >= LS.steps.length) return [0, 0]; const st = LS.steps[P.lesson]; return (LS.parts[st.part] || {}).sens || [0, 0]; }
+
+  // ---------------------------------------------------------------- the live simulation, mirrored on the real board
+  const B = { sim: null, code: null, raf: 0, last: 0, sent: {}, manual: { b: Array(10).fill(0), us: 60, enc: 0 }, err: null };
+  function startSim(code) {
+    stopSim();
+    B.code = code; B.err = null;
+    let c;
+    try { c = window.SandboxCompiler.compile(code); } catch (e) { B.err = `Line ${e.line || '?'}: ${e.message}`; return false; }
+    const sim = new window.SandboxRuntime.Sim(c, { switchBounce: false, seed: 2110 });
+    sim.loadScript([], []); sim.tl.matches = [];
+    B.sim = sim; B.last = performance.now(); B.sent = {};
+    syncInputs(true);
+    const frame = now => {
+      if (!B.sim) return;
+      const dt = Math.min(0.1, (now - B.last) / 1000); B.last = now;
+      syncInputs(false);
+      try { sim.runUntil(sim.now + dt * 1e6); } catch (e) { B.err = e.message; }
+      if (sim.error) { B.err = `Line ${sim.error.line}: ${sim.error.message}`; drawBoard(); stopSim(); return; }
+      pushOutputs();
+      drawBoard();
+      B.raf = requestAnimationFrame(frame);
+    };
+    B.raf = requestAnimationFrame(frame);
+    return true;
+  }
+  function stopSim() { cancelAnimationFrame(B.raf); B.raf = 0; B.sim = null; ['M 1 1 0', 'M 2 1 0', 'D 1 0', 'D 2 0', 'D 3 0', 'D 4 0'].forEach(c => send(c)); B.sent = {}; }
+  const last = rec => (rec && rec.length ? rec[rec.length - 1][1] : 0);
+  function syncInputs(force) {
+    const sim = B.sim; if (!sim) return;
+    const hw = S.ready && S.frame;
+    for (let n = 1; n <= 9; n++) {
+      const v = hw ? (S.in[n] != null ? S.in[n] : S.frame.b[n - 1]) : B.manual.b[n];
+      if (force || !!sim.buttons[n] !== !!v) sim.setButton(n, !!v, 'hw');
+    }
+    if (hw) {
+      if (S.frame.pot != null && (force || sim.inputs.pot !== S.frame.pot)) sim.setAnalog('POT', S.frame.pot, 'hw');
+      if (S.us != null) { if (S.us < 0) sim.inputs.us.noTarget = true; else { sim.inputs.us.noTarget = false; if (sim.inputs.us.cm !== S.us) sim.setAnalog('US', S.us, 'hw'); } }
+      if (S.lidar != null) { if (S.lidar < 0 || S.lidar >= 8190) sim.inputs.lidar.noTarget = true; else { sim.inputs.lidar.noTarget = false; if (sim.inputs.lidar.mm !== S.lidar) sim.setAnalog('LIDAR', S.lidar, 'hw'); } }
+      if (S.enc != null && (!sim.lib || sim.lib.encCount !== S.enc)) sim.setEncoderCount(S.enc);
+    } else {
+      if (force || sim.inputs.us.cm !== B.manual.us) sim.setAnalog('US', B.manual.us, 'hw');
+      if (!sim.lib || sim.lib.encCount !== B.manual.enc) sim.setEncoderCount(B.manual.enc);
+    }
+  }
+  function outputs() {
+    const sim = B.sim; if (!sim) return { M1: 0, M2: 0, D1: 0, D2: 0, D3: 0, D4: 0 };
+    const o = {}; for (const k of ['M1', 'M2', 'D1', 'D2', 'D3', 'D4']) o[k] = last(sim.tl.sig[k]);
+    return o;
+  }
+  function pushOutputs() {
+    if (!S.ready) return;
+    const o = outputs();
+    for (const k of ['M1', 'M2']) { const v = o[k]; if (B.sent[k] !== v) { B.sent[k] = v; send(`M ${k[1]} ${v < 0 ? 2 : 1} ${Math.min(255, Math.abs(Math.round(v)))}`); } }
+    for (const k of ['D1', 'D2', 'D3', 'D4']) { const v = o[k] ? 1 : 0; if (B.sent[k] !== v) { B.sent[k] = v; send(`D ${k[1]} ${v}`); } }
+  }
+  // the live board: the simulator's board drawing with this part's kit attached
+  const LIVE_PARTS = {
+    motor: { kind: 'motor', x: 221, y: -30, wires: [['a', '#4M1.a', 'pwr', 0], ['b', '#4M1.b', 'gnd', 0]] },
+    button4: { kind: 'button', x: 640, y: 400, label: 'Input 4', opts: { face: 'L' }, wires: [['COM', '#8.SCK1', 'c', 2], ['NO', '#7.GND', 'gnd', 5]] },
+    plugs: { kind: 'plugs', x: 199, y: 540, label: 'Track #1', ly: 590, wires: [['D37', '#1.D37', 'pwr', 2], ['GND', '#1.GND', 'gnd', 1]] },
+    ultrasonic: { kind: 'ultrasonic', x: -70, y: 147, wires: [['Vcc', '#9.3.3V', 'pwr', 0], ['TRIG', '#9.TRIG', 'a', 0], ['ECHO', '#9.ECHO', 'd', 0], ['GND', '#9.GND', 'gnd', 0]] },
+    encoder: { kind: 'encoder', x: 640, y: 279, label: 'Encoder', wires: [['GND', '#7.GND', 'gnd', 0], ['ENCB', '#7.ENCB', 'b', 0], ['ENCA', '#7.ENCA', 'd', 0]] },
+    do1: { kind: 'lamp', x: 640, y: 120, label: 'DO1', lx: 676, ly: 124, wires: [['+', '#6.DO1+', 'pwr', 0], ['-', '#6.DO1-', 'gnd', 0]] },
+    do2: { kind: 'lamp', x: 640, y: 170, label: 'DO2', lx: 676, ly: 174, wires: [['+', '#6.DO2+', 'pwr', 2], ['-', '#6.DO2-', 'gnd', 1]] },
+  };
+  let boardSvg = null, boardPart = null, boardBox = null;
+  function makeBoard(part) {
+    const names = LS.parts[part].parts;
+    boardSvg = FIG.create({ parts: names.map(n => LIVE_PARTS[n]), crop: [-140, -80, 700, 600], alt: 'The driver board running the sketch. The motor, switches and sensors show what the sketch sees and does.' });
+    boardSvg._names = names; boardPart = part;
+    return boardSvg;
+  }
+  function drawBoard() {
+    if (!boardSvg || !boardSvg.isConnected) return;
+    const o = outputs(), sim = B.sim, names = boardSvg._names, st = { parts: {} };
+    names.forEach((n, i) => {
+      if (n === 'motor') st.parts[i] = { speed: Math.round(o.M1), note: o.M1 ? (o.M1 > 0 ? 'forward ' : 'reverse ') + Math.abs(Math.round(o.M1)) : 'stopped', noteColor: o.M1 ? '#1F9D55' : '#5E6773' };
+      if (n === 'button4') st.parts[i] = { closed: sim && sim.buttons[4] };
+      if (n === 'plugs') st.parts[i] = { closed: sim && sim.buttons[1], note: sim && sim.buttons[1] ? 'closed' : 'open', noteColor: sim && sim.buttons[1] ? '#1F9D55' : '#5E6773' };
+      if (n === 'encoder') st.parts[i] = { note: sim && sim.lib ? 'count ' + sim.lib.encCount : '', noteColor: '#003057' };
+      if (n === 'do1') st.parts[i] = { on: !!o.D1 };
+      if (n === 'do2') st.parts[i] = { on: !!o.D2 };
+      if (n === 'ultrasonic') st.parts[i] = { note: sim ? (sim.inputs.us.noTarget ? 'no echo' : Math.round(sim.inputs.us.cm) + ' cm') : '', noteColor: '#003057' };
+    });
+    FIG.update(boardSvg, st);
+    boardSvg.querySelectorAll('.led').forEach(l => { const id = l.dataset.led; l.classList.toggle('on', /^PWR/.test(id) || (id === 'LED23' && !!o.M1) || (id === 'LED22' && !!o.M2) || (id === 'TRACK' && sim && sim.buttons[1])); });
+    if (boardBox) boardBox.textContent = B.err ? 'Stopped: ' + B.err : S.ready ? 'Mirrored on your board' : 'Simulator only. Connect the Teensy to run the real board too.';
   }
 
-  // ------------------------------------------------------------------ panels
-  function trialsPanel(step) {
-    const T = P.trials[step.id] || (P.trials[step.id] = []);
-    const active = P.activeTrial && P.activeTrial.step === step.id ? P.activeTrial : null;
-    const wrongSketch = M.header && step.expectHeader && !M.header.startsWith(step.expectHeader);
-    const nIn = h('input', { type: 'number', min: 1, max: 99, value: active ? active.n : (P.lastN || 10), class: 'trnum', 'aria-label': 'Presses to make', disabled: active ? true : null });
-    const gotIn = h('input', { type: 'number', min: 0, max: 999, value: active ? active.got : '', class: 'trnum', 'aria-label': 'Presses counted', placeholder: '0', oninput: e => { if (P.activeTrial) { P.activeTrial.got = +e.target.value || 0; save(); } } });
-    const start = h('button', { type: 'button', class: 'btn small primary', onclick: () => { const n = Math.max(1, Math.min(99, +nIn.value || 10)); P.lastN = n; P.activeTrial = { step: step.id, n, got: 0 }; save(); render(); } }, 'Start trial');
-    const finish = h('button', { type: 'button', class: 'btn small primary', onclick: () => { const a = P.activeTrial; T.push({ n: a.n, got: a.got }); P.activeTrial = null; save(); render(); } }, 'Finish trial');
-    const cancel = h('button', { type: 'button', class: 'btn small', onclick: () => { P.activeTrial = null; save(); render(); } }, 'Cancel');
-    const rows = T.map((t, i) => h('tr', { class: t.got === t.n ? 'ok' : 'bad' }, h('td', null, String(i + 1)), h('td', null, String(t.n)), h('td', null, String(t.got)), h('td', null, t.got === t.n ? 'match' : (t.got > t.n ? '+' : '') + (t.got - t.n)),
-      h('td', null, h('button', { type: 'button', class: 'linkbtn', 'aria-label': 'Delete trial ' + (i + 1), onclick: () => { T.splice(i, 1); save(); render(); } }, 'Delete'))));
-    return h('section', { class: 'trsec trpanel' }, h('h3', null, 'Trials'),
-      wrongSketch ? h('p', { class: 'trnote warn', html: md(`The Teensy is running \`${M.header}\`. Upload the sketch for this step.`) }) : null,
-      active
-        ? h('div', { class: 'trtrial live' }, h('div', { class: 'trbig', 'aria-live': 'polite' }, h('span', null, 'Pressed'), h('b', null, String(active.n)), h('span', null, 'Counted'), h('b', { class: active.got === active.n ? 'okc' : active.got > active.n ? 'badc' : '' }, String(active.got))),
-          h('p', { class: 'trnote' }, `Press switch 4 ${active.n} times. The count fills in from the Teensy. Without a live connection, type the count from the Serial Monitor.`), h('div', { class: 'lrow' }, h('label', { class: 'trlbl' }, 'Counted ', gotIn), finish, cancel))
-        : h('div', { class: 'lrow' }, h('label', { class: 'trlbl' }, 'Presses to make ', nIn), start),
-      T.length ? h('table', { class: 'trtable' }, h('thead', null, h('tr', null, ['Trial', 'Pressed', 'Counted', 'Difference', ''].map(x => h('th', null, x)))), h('tbody', null, rows)) : null);
-  }
-  function bounceStats() {
-    const ev = P.bounce.filter(b => b.kind !== 'GLITCH');
-    if (!ev.length) return null;
-    const us = ev.map(b => b.us).sort((a, b) => a - b), max = us[us.length - 1], med = us[Math.floor(us.length / 2)];
-    const rec = Math.max(5, Math.ceil((2 * max / 1000) / 5) * 5);
-    return { n: ev.length, max, med, rec, glitch: P.bounce.length - ev.length };
-  }
-  const WIN = 15;   // the Activity 2 debounce window, ms
-  function bouncePanel() {
-    const st = bounceStats(), ev = P.bounce.slice(-60);
-    const W = 560, Hh = 150, maxUs = Math.max(1000, ...ev.map(b => b.us)) * 1.15;
-    const svg = [`<svg viewBox="0 0 ${W} ${Hh}" class="trchart" role="img" aria-label="Bounce time for each change of switch 4, in milliseconds">`];
-    for (let g = 0; g <= 4; g++) { const y = 12 + (Hh - 34) * (1 - g / 4); svg.push(`<line x1="36" x2="${W - 6}" y1="${y}" y2="${y}" class="grid"/><text x="30" y="${y + 4}" class="ax" text-anchor="end">${(maxUs * g / 4 / 1000).toFixed(1)}</text>`); }
-    { const y = 12 + (Hh - 34) * (1 - Math.min(1, WIN * 1000 / maxUs)); svg.push(`<line x1="36" x2="${W - 6}" y1="${y}" y2="${y}" class="win"/><text x="${W - 8}" y="${Math.max(10, y - 4)}" class="ax win" text-anchor="end">${WIN} ms window${WIN * 1000 > maxUs ? ' (above the chart)' : ''}</text>`); }
-    ev.forEach((b, i) => { const x = 44 + i * ((W - 56) / Math.max(1, 59)), y = 12 + (Hh - 34) * (1 - b.us / maxUs); svg.push(`<circle cx="${x}" cy="${y}" r="4.5" class="pt ${b.kind.toLowerCase()}"><title>${b.kind.toLowerCase()} ${(b.us / 1000).toFixed(2)} ms, ${b.flips} flips</title></circle>`); });
-    svg.push(`<text x="36" y="${Hh - 4}" class="ax">each change of switch 4, oldest to newest · ms of bounce</text></svg>`);
-    return h('section', { class: 'trsec trpanel' }, h('h3', null, 'Bounce measurements'),
-      h('div', { class: 'trlegend' }, h('span', { class: 'k close' }, 'press (closing)'), h('span', { class: 'k open' }, 'release (opening)')),
-      h('div', { html: svg.join('') }),
-      st ? h('div', { class: 'lstats' }, stat('Changes measured', st.n), stat('Median bounce', (st.med / 1000).toFixed(2) + ' ms'), stat('Longest bounce', (st.max / 1000).toFixed(2) + ' ms'), stat('Window with 2x margin', st.rec + ' ms'))
-        : h('p', { class: 'trnote' }, 'No measurements yet. Press and release the button on #1 with the sketch running.'),
-      st ? h('p', { class: 'trnote ' + (st.max / 1000 < WIN ? 'good' : 'warn'), html: md(st.max / 1000 < WIN ? `The longest bounce, ${(st.max / 1000).toFixed(2)} ms, fits inside the ${WIN} ms window used in Activity 2.` : `The longest bounce, ${(st.max / 1000).toFixed(2)} ms, is longer than the ${WIN} ms window. Check the wiring first: a loose terminal looks like a long bounce.`) }) : null,
-      st && st.glitch ? h('p', { class: 'trnote' }, `${st.glitch} glitch${st.glitch > 1 ? 'es' : ''}: the contacts moved and settled back. Noise like this is another reason to debounce.`) : null,
-      P.bounce.length ? h('div', { class: 'lrow' }, h('button', { type: 'button', class: 'btn small', onclick: () => { P.bounce = []; delete P.auto['bounce:10']; save(); render(); } }, 'Clear measurements')) : null);
-  }
-  function stat(l, v) { return h('div', { class: 'lstat' }, h('span', null, l), h('b', null, String(v))); }
-  // a small two-trace chart of the last 10 s; series: [{ key, cls, label }]
-  function trace(data, series, o = {}) {
-    const W = 560, Hh = 170, now = performance.now(), span = 10000;
-    const pts = data.filter(d => now - d.t <= span);
-    const vals = pts.flatMap(p => series.map(s => p[s.key])).filter(v => v != null);
-    let lo = o.min != null ? o.min : Math.min(...vals, 0), hi = o.max != null ? o.max : Math.max(...vals, 1);
-    if (hi - lo < 10) { hi += 5; lo -= 5; }
-    const X = t => 40 + (W - 50) * (1 - (now - t) / span), Y = v => 10 + (Hh - 30) * (1 - (v - lo) / (hi - lo));
-    const out = [`<svg viewBox="0 0 ${W} ${Hh}" class="trchart" role="img" aria-label="${esc(o.label || 'Live readings, last 10 seconds')}">`];
-    for (let g = 0; g <= 4; g++) { const v = lo + (hi - lo) * g / 4, y = Y(v); out.push(`<line x1="40" x2="${W - 10}" y1="${y}" y2="${y}" class="grid"/><text x="34" y="${y + 4}" class="ax" text-anchor="end">${Math.round(v)}</text>`); }
-    if (o.zero) out.push(`<line x1="40" x2="${W - 10}" y1="${Y(0)}" y2="${Y(0)}" class="zero"/>`);
-    for (const b of o.bands || []) out.push(`<rect x="40" width="${W - 50}" y="${Y(b[1])}" height="${Math.max(1, Y(b[0]) - Y(b[1]))}" class="band"/>`);
-    for (const s of series) {
-      const d = pts.filter(p => p[s.key] != null).map((p, i) => `${i ? 'L' : 'M'}${X(p.t).toFixed(1)},${Y(p[s.key]).toFixed(1)}`).join('');
-      if (d) out.push(`<path d="${d}" class="ln ${s.cls}"/>`);
-    }
-    out.push(`<text x="40" y="${Hh - 4}" class="ax">last 10 s${o.unit ? ' · ' + o.unit : ''}</text></svg>`);
-    return h('div', { class: 'trchartw' }, h('div', { class: 'trlegend' }, series.map(s => h('span', { class: 'k ' + s.cls }, s.label))), h('div', { html: out.join('') }));
-  }
-  function usPanel(step) {
-    const pts = M.us, last = [...pts].reverse().find(x => x.raw != null);
-    const parts = [h('h3', null, 'Live: ultrasonic and motor')];
-    if (step.usTable) {
-      parts.push(h('div', { class: 'lrow' }, h('span', { class: 'trlbl' }, 'numReadings in the uploaded sketch'),
-        h('div', { class: 'lseg', role: 'group', 'aria-label': 'numReadings in the uploaded sketch' }, [5, 20, 40].map(n => h('button', { type: 'button', class: (P.usN || 20) === n ? 'on' : '', 'aria-pressed': (P.usN || 20) === n ? 'true' : 'false', onclick: () => { P.usN = n; save(); render(); } }, String(n))))));
-    }
-    parts.push(pts.length ? trace(pts, [{ key: 'raw', cls: 'raw', label: 'reading (cm)' }, { key: 'avg', cls: 'avg', label: 'moving average (cm)' }], { unit: 'cm', bands: [[10, 15]], label: 'Ultrasonic reading and moving average, last 10 seconds. The shaded band is the 10 to 15 cm safety hysteresis.' })
-      : h('p', { class: 'trnote', html: md('Waiting for `FORWARD | Reading: …` lines from the Teensy. `setup()` waits for 20 good readings first.') }));
-    if (pts.length) parts.push(trace(pts, [{ key: 'sp', cls: 'spd', label: 'motor command (+ forward, - backward, 0 stopped)' }], { min: -255, max: 255, zero: true, label: 'Motor command' }));
-    if (last) parts.push(h('div', { class: 'lstats' }, stat('Reading', last.raw + ' cm'), stat('Average', last.avg + ' cm'), stat('Motor', last.sp > 0 ? 'forward ' + last.sp : last.sp < 0 ? 'backward ' + (-last.sp) : 'stopped')));
-    parts.push(h('ul', { class: 'trrules' }, [['us2:fwd', 'Forward'], ['us2:back', 'Backward'], ['us2:close', 'Too-close stop'], ['us2:noecho', 'No-echo stop (optional: point at open sky or cover the sensor)']].map(([k, l]) => h('li', { class: P.auto[k] ? 'ok' : '' }, l))));
-    if (step.usTable) {
-      const lagRec = P.rec[step.id + ':lag'] || (P.rec[step.id + ':lag'] = {});
-      parts.push(h('table', { class: 'trtable' }, h('thead', null, h('tr', null, ['numReadings', 'Reading spread (cm)', 'Average spread (cm)', 'Lag observed'].map(x => h('th', null, x)))),
-        h('tbody', null, [5, 20, 40].map(n => { const r = P.smooth[n]; return h('tr', null, h('td', null, String(n)), h('td', null, r ? String(r.raw) : 'not yet'), h('td', null, r ? String(r.avg) : 'not yet'),
-          h('td', null, h('input', { type: 'text', class: 'trin', value: lagRec[n] || '', 'aria-label': `Lag observed with ${n} readings`, oninput: e => { lagRec[n] = e.target.value; save(); } }))); }))));
-      parts.push(h('p', { class: 'trnote' }, 'Spread fills in after 3 s of readings. Hold the target still: the steadiest 3 s is kept for each setting.'));
-    }
-    return h('section', { class: 'trsec trpanel' }, parts);
-  }
-  function encPanel() {
-    return h('section', { class: 'trsec trpanel' }, h('h3', null, 'Live: encoder and motor command'),
-      M.enc.length ? trace(M.enc, [{ key: 'c', cls: 'avg', label: 'encoder count' }], { zero: true, label: 'Encoder count' }) : h('p', { class: 'trnote', html: md('Waiting for `COUNT … SPEED …` lines from the Teensy.') }),
-      M.enc.length ? trace(M.enc, [{ key: 'sp', cls: 'spd', label: 'motor speed (+ forward, - reverse)' }], { min: -255, max: 255, zero: true, label: 'Motor command' }) : null,
-      h('ul', { class: 'trrules' }, [['home', 'Stopped at home'], ['fwd', 'Forward for positive counts'], ['rev', 'Reverse for negative counts'], ['grow', 'Speed grows with the count']].map(([k, l]) => h('li', { class: (P.encCtl || {})[k] ? 'ok' : '' }, l))));
-  }
-  function simPanel(step) {
-    const r = P.sim[step.id];
-    const run = h('button', { type: 'button', class: 'btn small primary', onclick: () => {
-      const src = H.codeText();
-      const res = window.TrainerTests[step.test](src, step.testOpts || {});
-      P.sim[step.id] = { pass: res.pass, checks: res.checks, at: Date.now() }; save(); render();
-      H.status(res.pass ? 'Simulator check passed.' : 'Simulator check found problems. See the Training page.', res.pass ? 'good' : 'warn');
-    } }, 'Check the Code page sketch');
-    const open = h('button', { type: 'button', class: 'btn small', onclick: () => H.openSketch(sketchText(step), step.title) }, 'Open on the Code page');
-    const go = h('button', { type: 'button', class: 'btn small', onclick: () => H.setPage('code') }, 'Go to the Code page');
-    return h('section', { class: 'trsec trpanel' }, h('h3', null, 'Simulator check'),
-      h('p', { class: 'trnote', html: md(step.test === 'countPresses' ? 'Runs the sketch on the Code page with six bouncing presses of switch 4. Every press must count once, with no `delay()`.' : 'Runs the sketch on the Code page while the encoder turns forward and back. The Motor 1 command must follow the requirements.') }),
-      h('div', { class: 'lcodebar' }, run, open, go),
-      r ? h('ul', { class: 'trrules' }, r.checks.map(c => h('li', { class: c.ok ? 'ok' : 'bad' }, c.text))) : null);
-  }
+  function buildView() {
+    const done = P.lesson >= LS.steps.length;
+    const v = h('div', { class: 'bd' });
+    const st = LS.steps[Math.min(P.lesson, LS.steps.length - 1)];
+    v.append(h('div', { class: 'obtop' },
+      h('div', { class: 'obtask' }, h('span', { class: 'obnum' }, '2'), h('span', null, 'Task 2: ' + TASKS[2] + (done ? '' : ', ' + LS.parts[st.part].title))),
+      h('div', { class: 'obbar', role: 'progressbar', 'aria-label': 'Progress through Task 2', 'aria-valuemin': 0, 'aria-valuemax': LS.steps.length + 1, 'aria-valuenow': P.lesson }, h('i', { style: `width:${(P.lesson / (LS.steps.length + 1) * 100).toFixed(1)}%` })),
+      pill = h('div', { class: 'tpill' }, h('span', { class: 'tpdot off', 'aria-hidden': 'true' }), h('span', { class: 'tptxt', role: 'status' }), h('button', { type: 'button', class: 'tqbtn', onclick: connect }, 'Connect'))));
+    const left = h('section', { class: 'bdleft' }), right = h('section', { class: 'bdright', 'aria-label': 'The board' });
+    v.append(h('div', { class: 'bdbody' }, left, right));
+    right.append(makeBoard(done ? 'enc' : st.part), boardBox = h('p', { class: 'obhint bdstate', role: 'status' }));
+    right.append(manualControls(done ? 'enc' : st.part));
+    if (done) { left.append(...activityView()); return v; }
 
-  // ------------------------------------------------------------------ hints
-  function hintsBlock(step) {
-    const n = P.hints[step.id] || 0, hs = step.hints;
-    return h('section', { class: 'trsec' }, h('h3', null, 'Hints'),
-      h('ol', { class: 'trhints' }, hs.slice(0, n).map(x => h('li', { html: md(x) }))),
-      n < hs.length ? h('button', { type: 'button', class: 'btn small', onclick: () => { P.hints[step.id] = n + 1; save(); render(); } }, n ? `Show hint ${n + 1} of ${hs.length}` : `Show a hint (${hs.length})`) : h('p', { class: 'trnote' }, 'All hints shown.'));
-  }
-
-  // ------------------------------------------------------------------ views
-  let root = null, nav = null, main = null, cur = null;
-  function levelChip(lv) { const L = TC.levels[lv]; return h('span', { class: 'trlvl ' + lv, title: L.desc }, L.label); }
-  function renderNav() {
-    nav.innerHTML = '';
-    nav.append(h('button', { type: 'button', class: 'trni home' + (cur === 'home' ? ' on' : ''), onclick: () => go('home') }, 'Overview'));
-    for (const t of TC.tasks) {
-      const tp = taskProgress(t);
-      const tb = h('button', { type: 'button', class: 'trni task' + (cur === t.id ? ' on' : '') + (tp.full ? ' full' : ''), onclick: () => go(t.id) },
-        h('span', { class: 'trnum0' }, String(t.num)), h('span', { class: 'trnt' }, t.title), tp.total ? h('span', { class: 'trcount' }, `${tp.done}/${tp.total}`) : null);
-      nav.append(tb);
-      if (t.steps && (cur === t.id || t.steps.some(s => s.id === cur))) {
-        const ol = h('ol', { class: 'trsteps' });
-        t.steps.forEach((s, i) => { const sp = stepProgress(s); ol.append(h('li', null, h('button', { type: 'button', class: 'trni step' + (cur === s.id ? ' on' : '') + (sp.full ? ' full' : ''), 'aria-current': cur === s.id ? 'step' : null, onclick: () => go(s.id) }, h('span', { class: 'trtick', 'aria-hidden': 'true' }), h('span', { class: 'trnt' }, `${t.num}.${i + 1} ${s.title}`), sp.full ? h('span', { class: 'sr' }, ' (complete)') : null))); });
-        nav.append(ol);
+    const card = h('div', { class: 'bdcard' });
+    card.append(h('h1', { class: 'obtitle', tabindex: '-1' }, st.title));
+    for (const p of st.body || []) card.append(h('p', { class: 'obbody', html: md(p) }));
+    if (st.fig) { const f = FIG.node(st.fig); f.classList.add('bdfig'); card.append(f); }
+    left.append(card);
+    // the sketch so far, with the line to type in its place
+    const lines = programAt(P.lesson), next = programAt(P.lesson + 1);
+    const codeBox = h('div', { class: 'bdcode', role: 'group', 'aria-label': 'The sketch' });
+    let input = null, msg = h('p', { class: 'bdmsg', role: 'status' });
+    const target = st.op ? (st.op[0] === 'add' ? st.op[4 - 1] : st.op[2]) : null;
+    const targetId = st.op ? (st.op[0] === 'add' ? st.op[2] : st.op[1]) : null;
+    let n = 0;
+    for (const l of next) {
+      n++;
+      const isNew = l.id === targetId && st.op;
+      if (isNew) {
+        input = h('input', { type: 'text', class: 'bdinput', spellcheck: 'false', autocomplete: 'off', autocapitalize: 'off', 'aria-label': 'Type the line: ' + target.trim(), placeholder: '' });
+        const indent = (target.match(/^ */) || [''])[0].length;
+        codeBox.append(h('div', { class: 'bdline typing' }, h('span', { class: 'bdln' }, String(n)), h('span', { class: 'bdind' }, ' '.repeat(indent)), input));
+      } else {
+        const old = lines.find(x => x.id === l.id), fresh = !old || old.text !== l.text;
+        codeBox.append(h('div', { class: 'bdline' + (fresh && !st.op ? ' given' : fresh ? ' given' : '') }, h('span', { class: 'bdln' }, String(n)), h('span', { class: 'bdtxt', html: H.highlight(l.text) })));
       }
     }
-    const resetB = h('button', { type: 'button', class: 'linkbtn trreset', onclick: () => {
-      if (resetB.dataset.armed) { P = fresh(); save(); render(); H.status('Training progress cleared.'); return; }
-      resetB.dataset.armed = '1'; resetB.textContent = 'Press again to clear all progress'; setTimeout(() => { delete resetB.dataset.armed; resetB.textContent = 'Clear progress'; }, 3000);
-    } }, 'Clear progress');
-    nav.append(h('div', { class: 'trnavfoot' }, resetB));
-  }
-  function homeView() {
-    const v = h('article', { class: 'trdoc' });
-    v.append(h('div', { class: 'trkick' }, 'ME2110 Mechatronics Training'), h('h2', null, 'From a box of parts to a robot that cannot be disqualified'));
-    v.append(P_('p', 'Five tasks build the mechatronics skills every ME2110 robot needs. The first three run here, one step at a time, with the wiring, the code and what to look for. Help fades as skills grow. Tasks 3 and 4 are built in the **Logic Sandbox**: the State Builder, Code and Analysis pages in the top bar.', 'trlead'));
-    const grid = h('div', { class: 'trcards' });
-    for (const t of TC.tasks) {
-      const tp = taskProgress(t);
-      grid.append(h('button', { type: 'button', class: 'trcard' + (tp.full ? ' full' : ''), onclick: () => go(t.id) },
-        h('div', { class: 'trcardh' }, h('span', { class: 'trnum0' }, String(t.num)), levelChip(t.level), t.sandbox ? h('span', { class: 'trlvl sbx' }, 'In the Logic Sandbox') : null),
-        h('b', null, t.title), h('span', { html: md(t.sum) }),
-        tp.total ? h('span', { class: 'trbar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': tp.total, 'aria-valuenow': tp.done, 'aria-label': t.title + ' progress' }, h('i', { style: `width:${(100 * tp.done / tp.total).toFixed(0)}%` })) : null));
-    }
-    v.append(grid);
-    v.append(h('section', { class: 'trsec' }, h('h3', null, 'What to have ready'), h('ul', null,
-      ['The mechatronics kit, the driver board with a Teensy 4.1, and the 12 V supply.', 'A computer for the Arduino IDE, Teensyduino, and the me2110 and VL53L0X libraries (Task 0 covers the installation).', 'Chrome or Edge to connect the Trainer to the Teensy. Other browsers work with pasted Serial Monitor text.', 'The Mechatronics Log, for the notes each task asks for.'].map(x => h('li', { html: md(x) })))));
-    const S = TC.submission, R = TC.rca;
-    v.append(h('section', { class: 'trsec' }, h('h3', null, 'Submitting the training'), P_('p', S.intro),
-      h('p', null, 'Completion is verified by:'), h('ul', null, S.items.map(x => h('li', { html: md(x) }))),
-      h('details', { class: 'trmore' }, h('summary', null, 'Recording the video'), h('ul', null, S.video.map(x => h('li', { html: md(x) }))))));
-    v.append(h('section', { class: 'trsec' }, h('h3', null, 'Root cause analysis'), P_('p', R.text),
-      h('div', { class: 'trrca' }, h('div', { class: 'bad' }, h('b', null, 'Weak'), h('p', null, R.bad)), h('div', { class: 'good' }, h('b', null, 'Strong'), h('p', null, R.good)))));
-    v.append(h('section', { class: 'trsec' }, h('h3', null, 'How help fades'), h('dl', { class: 'trlv' }, Object.entries(TC.levels).flatMap(([k, L]) => [h('dt', null, levelChip(k)), h('dd', null, L.desc)]))));
+    left.append(h('div', { class: 'bdcodewrap' }, codeBox));
+    if (target) left.append(h('div', { class: 'bdtype' }, h('span', null, 'Type'), h('code', null, target.trim())));
+    if (st.watch) left.append(h('p', { class: 'bdwatch', hidden: true, html: md('**Watch:** ' + st.watch) }));
+    left.append(msg);
+    const foot = h('div', { class: 'obfoot bdfoot' });
+    foot.append(P.lesson > 0 ? h('button', { type: 'button', class: 'tqbtn', onclick: () => { P.lesson--; save(); render(); } }, 'Back') : h('span'));
+    const cont = h('button', { type: 'button', class: 'tpbtn', onclick: () => { P.lesson++; save(); render(); } }, P.lesson === LS.steps.length - 1 ? 'Start the activity' : 'Continue');
+    foot.append(h('div', { class: 'obact' }, cont));
+    left.append(foot);
+
+    // run what is on screen: before the line is typed, the sketch without it
+    const runNow = code => {
+      if (!/void\s+setup\s*\(/.test(code) || !/void\s+loop\s*\(/.test(code)) { stopSim(); msg.textContent = ''; drawBoard(); if (boardBox) boardBox.textContent = 'Nothing runs until the sketch has setup() and loop().'; return; }
+      const ok = startSim(code); if (!ok) msg.textContent = 'This sketch does not compile: ' + B.err;
+    };
+    if (input) {
+      cont.disabled = true;
+      runNow(lines.map(l => l.text).join('\n') + '\n');
+      let tries = 0;
+      const check = () => {
+        const val = input.value;
+        if (norm(val) === norm(target)) {
+          P.lesson++; save();
+          const code = buildCode();
+          input.disabled = true; input.value = target.trim();
+          const runs = /void\s+setup\s*\(/.test(code) && /void\s+loop\s*\(/.test(code);
+          msg.className = 'bdmsg good'; msg.textContent = runs ? 'Running.' : 'Correct.';
+          if (runs) startSim(code);
+          const w = left.querySelector('.bdwatch'); if (w) w.hidden = false;
+          // stay on this screen to watch; Continue goes on
+          cont.disabled = false; cont.textContent = 'Continue';
+          cont.onclick = null; cont.replaceWith(cont.cloneNode(true));
+          left.querySelector('.bdfoot .tpbtn').addEventListener('click', () => render());
+          left.querySelector('.bdfoot .tpbtn').focus();
+          return;
+        }
+        tries++;
+        const a = norm(val), b = norm(target); let k = 0; while (k < a.length && a[k] === b[k]) k++;
+        msg.className = 'bdmsg bad';
+        msg.textContent = !a ? 'Type the line shown, then press Enter.' : k >= a.length ? `So far so good. The line continues after "${a}".` : `Check what comes after "${a.slice(0, k) || 'the start'}": expected "${b.slice(k, k + 12)}".`;
+        if (tries >= 3 && !left.querySelector('.bdfill')) msg.after(h('button', { type: 'button', class: 'tqlink bdfill', onclick: () => { input.value = target.trim(); check(); } }, 'Type it for me'));
+      };
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); check(); } });
+      setTimeout(() => input.focus(), 50);
+    } else {
+      // an explain step: apply the given changes and run
+      runNow(programAt(P.lesson + 1).map(l => l.text).join('\n') + '\n');
+      }
+    applyMode();
     return v;
   }
-  function taskView(t) {
-    const v = h('article', { class: 'trdoc' });
-    v.append(h('div', { class: 'trkick' }, `Mechatronics Task ${t.num}`), h('h2', null, t.title), h('div', { class: 'trchips' }, levelChip(t.level), t.sandbox ? h('span', { class: 'trlvl sbx' }, 'In the Logic Sandbox') : null));
-    v.append(P_('p', t.sum, 'trlead'));
-    if (t.warn) v.append(h('div', { class: 'trwarn', role: 'note', html: md('**Warning:** ' + t.warn) }));
-    v.append(h('p', { class: 'trout', html: md('**Outcome:** ' + t.outcome) }));
-    if (t.steps) {
-      v.append(liveSec(() => h('ol', { class: 'trsteplist' }, t.steps.map(s => { const sp = stepProgress(s); return h('li', { class: sp.full ? 'full' : '' }, h('button', { type: 'button', class: 'linkbtn', onclick: () => go(s.id) }, s.title), ' ', levelChip(s.level), s.optional ? h('span', { class: 'trlvl opt' }, 'Optional') : null, sp.total ? h('span', { class: 'trcount' }, ` ${sp.done}/${sp.total}`) : null); }))));
-      v.append(h('div', { class: 'lcodebar' }, h('button', { type: 'button', class: 'btn primary', onclick: () => go(t.steps.find(s => !stepProgress(s).full) ? t.steps.find(s => !stepProgress(s).full).id : t.steps[0].id) }, taskProgress(t).done ? 'Continue' : 'Start'), logButton(t)));
-    } else v.append(...briefView(t));
-    return v;
+  function manualControls(part) {
+    const names = LS.parts[part].parts, box = h('div', { class: 'bdmanual' });
+    const holdBtn = (n, label) => { const b = h('button', { type: 'button', class: 'obhold small' }, label); const on = v => { B.manual.b[n] = v; b.classList.toggle('down', !!v); }; b.addEventListener('pointerdown', e => { e.preventDefault(); on(1); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, () => on(0))); return b; };
+    if (names.includes('button4')) box.append(holdBtn(4, 'Hold input 4'));
+    if (names.includes('plugs')) { const b = h('button', { type: 'button', class: 'obtog', 'aria-pressed': String(!!B.manual.b[1]), onclick: () => { B.manual.b[1] = B.manual.b[1] ? 0 : 1; b.classList.toggle('on', !!B.manual.b[1]); b.setAttribute('aria-pressed', String(!!B.manual.b[1])); } }, 'Track closed'); b.classList.toggle('on', !!B.manual.b[1]); box.append(b); }
+    if (names.includes('ultrasonic')) { const s = h('input', { type: 'range', min: 5, max: 150, value: B.manual.us, 'aria-label': 'Distance in front of the ultrasonic sensor, cm', oninput: e => { B.manual.us = +e.target.value; } }); box.append(h('label', { class: 'oblbl' }, 'Distance ', s)); }
+    if (part === 'enc') { box.append(h('button', { type: 'button', class: 'tqbtn', onclick: () => B.manual.enc -= 6 }, 'Turn back'), h('button', { type: 'button', class: 'tqbtn', onclick: () => B.manual.enc += 6 }, 'Turn forward')); }
+    const wrap = h('div', { class: 'bdmanualw' }, h('p', { class: 'obhint' }, 'Without the Teensy, try the inputs here:'), box);
+    const upd = () => { wrap.hidden = S.ready; }; upd(); wrap._upd = upd;
+    return wrap;
   }
-  function briefView(t) {
-    const b = t.brief, out = [];
-    const ul = (title, items, cls) => h('section', { class: 'trsec' }, h('h3', null, title), h(cls === 'ol' ? 'ol' : 'ul', { class: cls === 'ol' ? 'trdo' : null }, items.map(x => h('li', { html: md(x) }))));
-    out.push(ul('Hardware', b.hardware), ul('Requirements', b.requirements));
-    if (b.think) out.push(ul('How to think about this problem', b.think));
-    if (b.shakedown) {
-      const st = P.brief[t.id] || (P.brief[t.id] = []);
-      out.push(h('section', { class: 'trsec' }, h('h3', null, 'Shakedown test'), h('p', { class: 'trnote' }, 'Tick each step as it is done on the real track. Record observations in the Mechatronics Log.'),
-        h('ol', { class: 'trchecks' }, b.shakedown.map((x, i) => { const id = `${t.id}-sd${i}`; return h('li', null, h('input', { type: 'checkbox', id, checked: st[i] ? true : null, onchange: e => { st[i] = e.target.checked; save(); renderNav(); } }), h('label', { for: id, html: md(x) })); }))));
-    }
-    out.push(ul('Deliverables', b.deliverables));
-    out.push(ul('Working in the Logic Sandbox', b.tips));
-    out.push(h('section', { class: 'trsec' }, h('h3', null, 'Learn'), h('div', { class: 'lsee' }, b.learn.map(id => learnChip(id)))));
-    out.push(h('div', { class: 'lcodebar' }, b.open.map(o => h('button', { type: 'button', class: 'btn primary', onclick: () => H.setPage(o.page) }, o.label))));
+  // the encoder activity: edit the Canvas sketch freely, run it on both boards, check it
+  function activityView() {
+    const A = LS.activity, out = [];
+    out.push(h('div', { class: 'bdcard' }, h('h1', { class: 'obtitle', tabindex: '-1' }, A.title), ...A.body.map(p => h('p', { class: 'obbody', html: md(p) })),
+      h('ul', { class: 'oblist' }, A.requirements.map(r => h('li', { html: md(r) })))));
+    const src = P.activity || (window.TrainerSketches || {}).T2_Ultrasonic_Motor_Control || '';
+    const ta = h('textarea', { class: 'bdedit', spellcheck: 'false', 'aria-label': 'Sketch for the encoder activity' }, src);
+    ta.addEventListener('input', () => { P.activity = ta.value; save(); });
+    ta.addEventListener('keydown', e => { if (e.key === 'Tab') { e.preventDefault(); const s = ta.selectionStart; ta.setRangeText('  ', s, ta.selectionEnd, 'end'); } });
+    const msg = h('div', { class: 'bdmsg', role: 'status' });
+    const run = h('button', { type: 'button', class: 'tqbtn', onclick: () => { msg.className = 'bdmsg'; msg.textContent = startSim(ta.value) ? 'Running on the simulator' + (S.ready ? ' and your board.' : '.') : 'Does not compile. ' + B.err; } }, 'Run');
+    const chk = h('button', { type: 'button', class: 'tpbtn', onclick: () => {
+      const r = window.TrainerTests.encoderMotor(ta.value);
+      P.actPass = r.pass; save();
+      msg.className = 'bdmsg ' + (r.pass ? 'good' : 'bad');
+      msg.replaceChildren(h('ul', { class: 'obsum' }, r.checks.map(c => h('li', { class: c.ok ? 'ok' : 'bad' }, h('span', null, c.text)))));
+      fin.hidden = !r.pass;
+    } }, 'Check it');
+    const hints = h('details', { class: 'bdhints' }, h('summary', null, 'Hints'), h('ol', null, A.hints.map(x => h('li', { html: md(x) }))));
+    const fin = h('div', { class: 'obrow', hidden: !P.actPass }, logBtn(2), h('button', { type: 'button', class: 'tpbtn', onclick: () => { P.done.t2 = true; save(); stopSim(); send('MODE IDLE'); setLocked(); render(); } }, 'Finish Task 2 and open the Logic Sandbox'));
+    out.push(h('div', { class: 'bdcodewrap' }, ta), h('div', { class: 'obrow' }, run, chk, h('button', { type: 'button', class: 'tqlink', onclick: () => { P.lesson = LS.steps.length - 1; save(); render(); } }, 'Back to the last step')), msg, hints, fin, h('div', { style: 'height:24px' }));
+    setTimeout(() => { msg.textContent = startSim(ta.value) ? 'Running. Edit the sketch, then press Run.' : 'Does not compile. ' + B.err; }, 0);
     return out;
   }
-  function learnChip(id) {
-    const e = (LEARN.lib || []).find(x => x.id === id) || (LEARN.con || []).find(x => x.id === id); if (!e) return null;
-    return h('a', { href: '#', class: 'lchip' + (e.kind === 'lib' || (LEARN.lib || []).includes(e) ? ' fn' : ''), 'data-learn': id }, e.nav || e.title);
-  }
-  function stepView(task, step) {
-    P.visited[step.id] = true;
-    const idx = task.steps.indexOf(step);
-    const v = h('article', { class: 'trdoc' });
-    v.append(h('div', { class: 'trkick' }, `Task ${task.num} · ${task.title} · Step ${idx + 1} of ${task.steps.length}`), h('h2', null, step.title), h('div', { class: 'trchips' }, levelChip(step.level), step.optional ? h('span', { class: 'trlvl opt', title: 'A Trainer extension beyond the Canvas activities. Not counted in progress.' }, 'Optional') : null));
-    v.append(h('p', { class: 'trgoal', html: md('**Goal:** ' + step.goal) }));
-    if (step.warn) v.append(h('div', { class: 'trwarn', role: 'note', html: md('**Safety:** ' + step.warn) }));
-    const body = h('div', { class: 'trcols' }), left = h('div', { class: 'trcol' }), right = h('div', { class: 'trcol' });
-    if (step.fig) for (const f of step.fig) { const e = figure(f); if (e) left.append(e); }
-    if (step.explain) left.append(h('section', { class: 'trsec' }, h('h3', null, 'How it works'), step.explain.map(x => P_('p', x))));
-    if (step.demo) { const d = embedDemo(step.demo); if (d) left.append(d); }
-    if (step.note) left.append(h('div', { class: 'trsec trnotebox', html: md('**Note:** ' + step.note) }));
-    if (step.learn && step.learn.length) left.append(h('div', { class: 'lsee' }, h('span', null, 'Learn'), step.learn.map(learnChip)));
-    if (step.requirements) right.append(h('section', { class: 'trsec' }, h('h3', null, 'Requirements'), h('ol', { class: 'trdo' }, step.requirements.map(x => h('li', { html: md(x) })))));
-    if (step.do) right.append(h('section', { class: 'trsec' }, h('h3', null, 'Do this'), h('ol', { class: 'trdo' }, step.do.map(x => h('li', { html: md(x) })))));
-    if (step.snippet) right.append(h('section', { class: 'trsec' }, h('h3', null, step.snippet.title), h('pre', { class: 'lcode trcode', tabindex: '0', 'aria-label': step.snippet.title, html: H.highlight(step.snippet.code) }), h('div', { class: 'lcodebar' }, copyBtn(step.snippet.code, 'Copy'))));
-    if (step.sketch) right.append(sketchBlock(step));
-    if (step.observe) right.append(h('section', { class: 'trsec' }, h('h3', null, 'Look for'), step.observe.map(x => P_('p', x))));
-    if (step.panel === 'trials' || step.trials) right.append(liveSec(() => trialsPanel(step)));
-    if (step.panel === 'bounce') right.append(liveSec(() => bouncePanel()));
-    if (step.panel === 'us') right.append(liveSec(() => usPanel(step)));
-    if (step.panel === 'simcheck') right.append(simPanel(step));
-    if (step.alsoPanel === 'encoder') right.append(liveSec(() => encPanel()));
-    if (step.hints) right.append(hintsBlock(step));
-    if (step.checks) right.append(liveSec(() => h('section', { class: 'trsec trchecksec' }, h('h3', null, 'Checks'),
-      h('ul', { class: 'trchecks' }, step.checks.map(c => {
-        const id = 'trc-' + step.id + '-' + c.id, auto = autoOk(c.auto, step), done = isDone(step, c);
-        return h('li', { class: done ? 'ok' : '' }, h('input', { type: 'checkbox', id, checked: done ? true : null, disabled: auto ? true : null, onchange: e => { P.checks[checkKey(step.id, c)] = e.target.checked; save(); refreshLive(); } }),
-          h('label', { for: id }, c.text), c.auto ? h('span', { class: 'trauto', title: 'Ticks itself from the Teensy or the simulator. Tick by hand when checking without a connection.' }, auto ? 'confirmed' : 'automatic') : null);
-      })))));
-    if (step.record) right.append(h('section', { class: 'trsec' }, h('h3', null, 'For the Mechatronics Log'), step.record.map(r => {
-      const key = step.id + ':' + r.id, id = 'trr-' + key.replace(/[^\w-]/g, '-');
-      const inp = r.kind === 'number' ? h('input', { type: 'number', id, class: 'trin', value: P.rec[key] || '' }) : h('textarea', { id, rows: 2, class: 'trin' }, P.rec[key] || '');
-      inp.addEventListener('input', () => { P.rec[key] = inp.value; save(); });
-      return h('div', { class: 'trrec' }, h('label', { for: id }, r.label), inp);
-    })));
-    if (step.trouble) right.append(h('details', { class: 'trsec trtrouble' }, h('summary', null, 'Troubleshooting'), h('ul', null, step.trouble.map(x => h('li', { html: md(x) })))));
-    body.append(left, right); v.append(body);
-    const prev = STEPS[STEPS.findIndex(x => x.step === step) - 1], next = STEPS[STEPS.findIndex(x => x.step === step) + 1];
-    const last = idx === task.steps.length - 1;
-    v.append(h('div', { class: 'trpager' },
-      prev ? h('button', { type: 'button', class: 'btn', onclick: () => go(prev.step.id) }, '← ' + prev.step.title) : h('span'),
-      last ? logButton(task) : null,
-      last ? h('button', { type: 'button', class: 'btn primary', onclick: () => go(TC.tasks[TC.tasks.indexOf(task) + 1].id) }, `Task ${task.num + 1} →`)
-        : next ? h('button', { type: 'button', class: 'btn primary', onclick: () => go(next.step.id) }, next.step.title + ' →') : h('span')));
+
+  // ================================================================== Tasks 3 and 4: the sandbox is open
+  function openView() {
+    const v = h('div', { class: 'opn' });
+    const doc = h('article', { class: 'trdoc' });
+    doc.append(h('h2', null, 'Tasks 3 and 4'), h('p', { class: 'trlead', html: md('The Logic Sandbox is open: **State Builder**, **Code** and **Analysis** in the top bar. Build Tasks 3 and 4 there, test them in the simulator, then on the kit.') }));
+    for (const id of ['t3', 't4']) {
+      const t = TC.tasks.find(x => x.id === id), b = t.brief;
+      const sec = h('section', { class: 'trsec' }, h('h3', null, `Task ${t.num}: ${t.title}`), h('p', { html: md(t.sum) }));
+      if (t.warn) sec.append(h('p', { class: 'trwarn', html: md(t.warn) }));
+      const list = (title, items) => h('div', null, h('h4', null, title), h('ul', null, items.map(x => h('li', { html: md(x) }))));
+      sec.append(list('Hardware', b.hardware), list('Requirements', b.requirements));
+      if (b.think) sec.append(h('details', null, h('summary', null, 'How to think about this problem'), h('ul', null, b.think.map(x => h('li', { html: md(x) })))));
+      if (b.shakedown) sec.append(list('Shakedown test', b.shakedown));
+      sec.append(list('Deliverables', b.deliverables), list('Working in the Logic Sandbox', b.tips));
+      sec.append(h('div', { class: 'obrow' }, h('button', { type: 'button', class: 'tpbtn', onclick: () => H.setPage('builder') }, 'Open the State Builder'), h('button', { type: 'button', class: 'tqbtn', onclick: () => H.setPage('code') }, 'Open the Code page')));
+      doc.append(sec);
+    }
+    doc.append(h('section', { class: 'trsec' }, h('h3', null, 'Tasks 0 to 2'), h('p', null, 'Log notes for the Mechatronics Log:'), h('div', { class: 'obrow' }, logBtn(0), logBtn(1), logBtn(2)),
+      h('p', { class: 'obhint' }, 'To return to the trainer sketch, upload ME2110_Trainer.ino again.'), h('div', { class: 'obrow' }, WIDGETS.firmware().el)));
+    v.append(doc);
     return v;
   }
-  function logButton(task) {
-    const b = h('button', { type: 'button', class: 'btn' }, 'Copy log notes');
-    b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(logText(task)); b.textContent = 'Copied'; } catch (_) { download(`Task${task.num}_log.txt`, logText(task)); b.textContent = 'Downloaded'; } setTimeout(() => b.textContent = 'Copy log notes', 1600); });
-    return b;
-  }
-  function logText(task) {
-    const L = [`ME2110 Mechatronics Task ${task.num}: ${task.title}`, `Recorded ${new Date().toLocaleString()}`, ''];
-    for (const s of task.steps || []) {
-      L.push(`${task.num}.${task.steps.indexOf(s) + 1} ${s.title}`);
-      for (const c of s.checks || []) L.push(`  [${isDone(s, c) ? 'x' : ' '}] ${c.text}${autoOk(c.auto, s) ? ' (confirmed)' : ''}`);
-      const T = P.trials[s.id]; if (T && T.length) { L.push('  Trials (pressed / counted):'); T.forEach((t, i) => L.push(`    ${i + 1}. ${t.n} / ${t.got}${t.got === t.n ? '' : ' (' + (t.got > t.n ? '+' : '') + (t.got - t.n) + ')'}`)); }
-      if (s.panel === 'bounce') { const st = bounceStats(); if (st) L.push(`  Bounce: ${st.n} changes, median ${(st.med / 1000).toFixed(2)} ms, longest ${(st.max / 1000).toFixed(2)} ms. Compared with the 15 ms window.`); }
-      if (s.usTable) { for (const n of [5, 20, 40]) { const r = P.smooth[n], lag = (P.rec[s.id + ':lag'] || {})[n]; if (r || lag) L.push(`  numReadings = ${n}: reading spread ${r ? r.raw : '?'} cm, average spread ${r ? r.avg : '?'} cm. Lag: ${lag || 'not recorded'}`); } }
-      if (P.sim[s.id]) L.push(`  Simulator check: ${P.sim[s.id].pass ? 'passed' : 'not passed'}`);
-      for (const r of s.record || []) { const v = P.rec[s.id + ':' + r.id]; if (v) L.push(`  ${r.label}: ${v}`); }
-      L.push('');
-    }
-    return L.join('\n');
-  }
 
-  // ------------------------------------------------------------------ render
-  // Live data refreshes only the parts that show it, so demos keep running and typing keeps focus.
-  let rq = 0, live = [];
-  function liveSec(make) { const el = make(); live.push({ el, make }); return el; }
-  function refreshLive() {
-    const ae = document.activeElement;
-    for (const L of live) {
-      if (!L.el.isConnected) continue;
-      if (ae && L.el.contains(ae) && /INPUT|TEXTAREA/.test(ae.tagName)) continue;
-      const btn = ae && L.el.contains(ae) && ae.tagName === 'BUTTON' ? ae.textContent : null;
-      const n = L.make(); L.el.replaceWith(n); L.el = n;
-      if (btn) { const f = [...n.querySelectorAll('button')].find(x => x.textContent === btn); if (f) f.focus({ preventScroll: true }); }
-    }
-    if (!(ae && nav.contains(ae))) renderNav();
-  }
-  function scheduleRender() {
+  // ================================================================== render
+  let rq = 0;
+  function tick() {
     if (rq) return;
-    rq = setTimeout(() => {
-      rq = 0; renderStrip();
-      if (document.body.classList.contains('page-train')) refreshLive();
-    }, 200);
+    rq = requestAnimationFrame(() => {
+      rq = 0;
+      if (phase() === 'onboard') tickOnboard();
+      if (phase() === 'build') { const m = root.querySelector('.bdmanualw'); if (m && m._upd) m._upd(); }
+    });
   }
   function render() {
-    stopDemo(); live = [];
-    renderNav(); renderStrip();
-    const y = main.scrollTop, same = main.dataset.cur === cur;
-    main.innerHTML = '';
-    if (cur === 'home') main.append(homeView());
-    else if (taskOf(cur)) main.append(taskView(taskOf(cur)));
-    else { const x = stepOf(cur); if (x) main.append(stepView(x.task, x.step)); else { cur = 'home'; main.append(homeView()); } }
-    main.dataset.cur = cur;
-    main.scrollTop = same ? y : 0;
-    save();
+    stopWidget();
+    if (phase() !== 'build') stopSim();
+    ob = null; boardSvg = null;
+    root.innerHTML = '';
+    const ph = phase();
+    view = ph === 'onboard' ? onboardView() : ph === 'build' ? buildView() : openView();
+    root.append(view);
+    renderPill(); tickOnboard();
+    const t = root.querySelector('.obtitle, h2'); if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); }
+    if (ph === 'onboard') applyMode();
   }
-  function go(id) { cur = id; P.cur = id; render(); const hd = main.querySelector('h2'); if (hd) { hd.tabIndex = -1; hd.focus({ preventScroll: true }); } }
-
-  function fresh() { return { v: 1, cur: 'home', checks: {}, auto: {}, rec: {}, trials: {}, activeTrial: null, bounce: [], usN: 20, smooth: {}, sim: {}, hints: {}, visited: {}, brief: {}, encCtl: {} }; }
 
   TR.mount = function (hooks) {
     H = hooks;
-    P = Object.assign(fresh(), H.store.get('trainer', {}));
-    cur = P.cur || 'home';
+    P = Object.assign(fresh(), H.store.get('trainer2', {}));
     root = document.getElementById('trainview');
-    nav = h('nav', { class: 'trnav', 'aria-label': 'Training tasks' });
-    main = h('div', { class: 'trmain', tabindex: '-1' });
-    root.append(buildStrip(), h('div', { class: 'trbody' }, nav, main));
-    root.addEventListener('click', e => { const a = e.target.closest('[data-learn]'); if (!a) return; e.preventDefault(); LEARN.open(a.dataset.learn); });
-    H.hw.subscribe({ text: feedLine, status: () => renderStrip() });
+    makeLink();
+    root.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' || e.target.closest('input, textarea, button')) return;
+      const c = root.querySelector('.obfoot .tpbtn'); if (c && !c.disabled) { e.preventDefault(); c.click(); }
+    });
+    setLocked();
     render();
-    setInterval(() => { if (document.body.classList.contains('page-train') && (M.us.length || M.enc.length)) scheduleRender(); }, 500);
   };
-  TR.shown = () => { render(); };
-  TR.feed = feedLine;   // tests and the paste box
+  TR.locked = () => !P || !P.done.t2;
+  TR.shown = () => { if (P) render(); };
+  // automated tests: drive the Trainer with a JavaScript stand-in for the Teensy
+  TR.useFake = handler => { makeLink(handler); renderPill(); };
+  TR.state = () => ({ S, P });
+  TR.reset = () => { P = fresh(); save(); setLocked(); render(); };
 })();

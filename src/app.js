@@ -1426,6 +1426,7 @@
     requestAnimationFrame(() => { renderGutter(); draw(); });
   }
   function setPage(pg) {
+    if (pg !== 'train' && window.SandboxTrainer.locked && window.SandboxTrainer.locked()) pg = 'train';   // Tasks 0 to 2 first
     app.page = pg;
     document.body.classList.remove('page-builder', 'page-code', 'page-sim', 'page-train');
     document.body.classList.add('page-' + pg);

@@ -31,5 +31,20 @@ r = T.encoderMotor(rd('T2D_Encoder_Motor_Reference.ino'));
 ok(r.pass, 'encoder reference passes: ' + r.checks.map(c => c.text).join(' | ') + ' ' + JSON.stringify(r.detail));
 r = T.encoderMotor(rd('T2_Ultrasonic_Motor_Control.ino'));
 ok(!r.pass, 'ultrasonic starting sketch fails the encoder check');
+// Task 2: the sketch compiles after every lesson step, and the final one runs
+{
+  const win = {}; new Function('window', fs.readFileSync(path.join(__dirname, '../src/trainer_lessons.js'), 'utf8'))(win);
+  const LS = win.TrainerLessons;
+  let lines = [];
+  const apply = op => { const [k, a, b, c] = op; if (k === 'add') { const i = a === 'top' ? -1 : lines.findIndex(l => l.id === a); if (a !== 'top' && i < 0) throw new Error('no line ' + a); lines.splice(i + 1, 0, { id: b, text: c }); } else if (k === 'replace') { const l = lines.find(x => x.id === a); if (!l) throw new Error('no line ' + a); l.text = b; } else if (k === 'remove') lines = lines.filter(x => x.id !== a); };
+  LS.steps.forEach((st, i) => {
+    try { if (st.op) apply(st.op); for (const g of st.given || []) apply(g); } catch (e) { ok(false, `lesson step ${i + 1} ops: ${e.message}`); return; }
+    const code = lines.map(l => l.text).join('\n') + '\n';
+    if (!/void setup/.test(code) || !/void loop/.test(code)) return;
+    try { const c = compile(code); const sim = new Sim(c, {}); sim.loadScript([], []); sim.runUntil(2 * S); if (sim.error) ok(false, `lesson step ${i + 1} runs: ${sim.error.message}`); }
+    catch (e) { ok(false, `lesson step ${i + 1} (${st.title}) compiles: ${e.message} line ${e.line}\n${code}`); }
+  });
+  ok(true, `Task 2: all ${LS.steps.length} lesson steps compile and run`);
+}
 console.log(fail ? fail + ' failed' : 'all passed');
 process.exit(fail ? 1 : 0);

@@ -2,44 +2,29 @@
 
 A guided introduction to the ME2110 mechatronics kit, built on the [ME2110 Logic Sandbox](https://github.com/me2110/me2110-logic-sandbox). It adds a **Training** page that walks students through the Mechatronics Training Tasks one step at a time, then hands them off to the full Logic Sandbox (State Builder, Code and Analysis) for the open-ended tasks.
 
-Current version: **v0.2 preview**, built on Logic Sandbox v0.5. See [docs/CHANGELOG.md](docs/CHANGELOG.md).
+Current version: **v0.3 preview**, built on Logic Sandbox v0.5. See [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ## Use it
 
 1. Download [dist/mechatronics-trainer.html](dist/mechatronics-trainer.html).
-2. Open it in Chrome or Edge to connect a Teensy over USB. Any current browser works with pasted Serial Monitor text.
+2. Open it in Chrome or Edge on a computer. Tasks 0 to 2 talk to the Teensy over USB (Web Serial), which other browsers do not support.
 
-The app opens on the Training page. The Logic Sandbox pages are one click away in the top bar.
 
-## The training tasks
+## How it works
 
-Help fades as the tasks go on: **Guided** shows every wire, line of code and observation, **Coached** gives a goal, a starting point and hints on request, **Independent** gives requirements and checks only.
+The app opens on the **Training** page, and nothing else is reachable until Task 2 is done: no State Builder, Code or Analysis pages, no Learn window, no board window. There is no bypass.
 
-| Task | Where | Level | What students do |
-|---|---|---|---|
-| 0 Teensy board familiarization | Training page | Guided | Install the IDE, Teensyduino, me2110 and VL53L0X. Wire and confirm every part with the course test sketches: all 9 inputs and the three switch types, LIDAR, ultrasonic, encoder, potentiometer, motors, solenoids, digital outputs, pneumatics, then status LEDs and fuses. |
-| 1 Switch bounce and debouncing | Training page | Guided to Coached | Activity 1: toggle DO1 and count presses on the track input with no debouncing. Activity 2: add `robot.debounceInputs(15)`. Optional: measure the bounce in microseconds, and debounce by hand. |
-| 2 Sensor filtering and motor control | Training page | Guided to Independent | Run the ultrasonic moving-average motor sketch with trend detection and safety stops. Optional: tune the window. Activity: rework it so the encoder drives the motor, with the Canvas approach hints. |
-| 3 Timed outputs with a kill switch | Logic Sandbox | Independent | Four outputs, each with its own 10 s timer started on a rising edge of a potentiometer threshold, with the track input as kill switch. Assignment, requirements, how to think about it, deliverables. |
-| 4 Competition-ready controller | Logic Sandbox | Independent | Sprint 1 controller: state machine, debounced inputs, safety features, shakedown test checklist, deliverables. |
+1. **Tasks 0 and 1: one thing at a time.** Setup-assistant screens, each with one figure, one or two sentences and at most one control. The student installs the software, uploads the **trainer sketch** once, and connects. From then on the Trainer drives the board itself: it switches the sketch between modes over USB, ticks each step off when the Teensy reports it (a switch pressed and released, the potentiometer at both ends, the encoder counting both ways, a near and a far distance), and runs outputs only while a Hold button is held. Task 1 counts presses with no debouncing, measures the contact bounce in microseconds, then counts again with `debounceInputs(15)`.
+2. **Task 2: a sketch typed line by line.** The trainer sketch stays on the Teensy. The browser runs the student's sketch on the Logic Sandbox simulator and mirrors the real board through the trainer sketch: switches and sensors stream in, motor and output commands go out. Each typed line changes both boards at once, from `#include <me2110.h>` to a motor, a switch, `if`/`else`, competition mode, the ultrasonic sensor and a moving average. It ends with the Canvas encoder activity, edited freely, run on both boards and checked in the simulator.
+3. **Tasks 3 and 4: the Logic Sandbox opens.** The Training page holds their assignments, shakedown test and deliverables, and log notes for Tasks 0 to 2.
 
-The tasks follow the Canvas Mechatronics Training Task pages (December 2026 export). The Canvas sketches are used unchanged, apart from a header line added to the Activity 2 sketch so the Trainer can tell it from Activity 1. Steps marked **Optional** are Trainer extensions and do not count toward progress. The overview page carries the Canvas submission requirements (log, video, contribution statement, code) and the root cause analysis guidance.
+Outputs on the real board stop within 600 ms if the browser goes quiet (a closed tab, a pulled cable).
 
-Each step has:
-- **Wiring figures** from the Teensy Mechatronics Manual, with page references. Click to enlarge.
-- **How it works**, with the matching **live demo** from the Learn window embedded in the step.
-- **Do this** instructions and the **sketch** to upload: Copy for Arduino IDE, Download .ino, or open it in the simulator.
-- **Checks** that tick themselves from what the Teensy prints. Without a connection, they can be ticked by hand.
-- Interactive panels where the task needs them: press-count trials, a bounce-time chart with a suggested window, live raw and averaged traces, motor command traces, and simulator checks for the code students write.
-- Fields for the **Mechatronics Log**, and **Copy log notes**, which gathers checks, trials, measurements and answers into text for the log.
+The wiring figures are drawn on the simulator's own driver board (`src/board.js`), with the kit parts added and the connector in focus highlighted, cropped so the labels stay large.
 
-Progress is kept in the browser.
+## The trainer sketch
 
-## How the checks work
-
-The Trainer reads the lines the course sketches already print (`DI4 ON`, `Outputs Active, Motor Direction 2`, `Ultrasound Distance Value: 23 cm`, `Encoder Count: 30`, `State: ON  | Counter: 3`, `FORWARD  | Reading: 42 cm | Average: 40 cm | ...`, and so on). The Trainer reads them from the Teensy through the Logic Sandbox's Web Serial link, or from text pasted out of the Arduino IDE Serial Monitor. The rules live in `src/trainer.js` (`feedLine`).
-
-For the two steps where students write code (the optional Task 1 hand debounce and the Task 2 encoder activity), **Check the Code page sketch** runs their sketch on the sandbox simulator under a fixed input script, with contact bounce on, and reports what passed in plain words (`src/trainer_tests.js`).
+`trainer/firmware/ME2110_Trainer/ME2110_Trainer.ino`, built into the app (Copy or Download on the upload screen). Needs the me2110 library. Line protocol at the top of the file. Modes: `IDLE`, `KIT` (report every input change and the sensors, outputs on command), `COUNT` (count presses on Input 1 and toggle DO1, with a set debounce window), `BOUNCE` (time contact bounce on Input 1), `BRIDGE` (stream raw inputs 50 times a second, outputs on command).
 
 ## Build from source
 
@@ -53,21 +38,26 @@ npm run report    # findings and stress results for every example sketch
 
 | Path | Contents |
 |---|---|
-| `src/trainer_content.js` | The training tasks as data: steps, figures, text, checks, hints |
-| `src/trainer.js` | The Training page: navigation, step views, panels, Teensy line rules, log notes |
-| `src/trainer_tests.js` | Simulator checks for student-written sketches |
-| `src/trainer.css` | Training page styles, injected into `src/template.html` at build |
-| `trainer/sketches/` | Training sketches. `*_Reference.ino` files are solutions used by the tests only and are not built into the app |
-| `trainer/figures/` | Figures cropped from the Teensy Mechatronics Manual, inlined at build |
-| `tests/test_trainer.js` | Compiles and runs every training sketch, and checks the simulator checks against the reference and starting sketches |
+| `src/trainer.js` | The Training page: onboarding screens, the Task 2 builder with its live mirror, the unlocked page for Tasks 3 and 4, log notes |
+| `src/trainer_screens.js` | The Task 0 and Task 1 screens as data |
+| `src/trainer_lessons.js` | The Task 2 lesson steps (each typed line and what it changes) and the encoder activity |
+| `src/trainer_figs.js` | Wiring figures: kit parts and wires on the sandbox's board drawing |
+| `src/trainer_link.js` | Web Serial link to the trainer sketch, with heartbeat |
+| `src/trainer_content.js` | Tasks 3 and 4, submission requirements, root cause analysis examples |
+| `src/trainer_tests.js` | Simulator check for the encoder activity |
+| `src/trainer.css` | Training page styles (ME1670 Teaching App style), injected at build |
+| `trainer/firmware/` | The trainer sketch |
+| `trainer/sketches/` | Canvas task sketches used by the activity and the tests. `*_Reference.ino` are test solutions, not built into the app |
+| `tests/test_trainer.js` | Every sketch and every Task 2 lesson step compiles and runs; the encoder check passes the reference and fails the starting sketch |
 
-Everything else is the Logic Sandbox, unchanged except for the Training page hooks in `src/app.js` (the shared Teensy link and the page switch), the title, and a separate browser storage key so the two apps never share saved work.
+Everything else is the Logic Sandbox, with these changes: the Training page and its lock in `src/app.js`, an encoder-count setter in `src/runtime.js` for the live mirror, the board's connector labels corrected to the manual's Fig. 2 (track input #1, one 12 V input #2) in `src/board.js`, the title, and a separate browser storage key.
 
 ## Limits
 
-- Physical motion (motors, solenoids, pneumatics) is confirmed by the student. The Trainer can confirm that outputs were commanded with the track closed, not that they moved.
-- Web Serial needs Chrome or Edge on a computer. Other browsers use pasted Serial Monitor text.
-- The sandbox's own limits apply to the simulator checks: logic only, no wiring or power faults.
+- The trainer sketch has been checked for syntax against stub headers, not yet compiled with Teensyduino or run on a board.
+- Physical motion is confirmed by the student (Yes or No). The Trainer knows what it commanded, not what moved.
+- Tasks 0 to 2 need Chrome or Edge on a computer. Without a connection, screens that wait on the board offer "It works, continue without the Trainer".
+- In Task 2 the real switches reach the simulated sketch 50 times a second, so contact bounce is not mirrored. Task 1 measures bounce on the Teensy itself.
 
 ## License
 
