@@ -4,6 +4,10 @@ A guided introduction to the ME2110 mechatronics kit, built on the [ME2110 Logic
 
 Current version: **v0.3 preview**, built on Logic Sandbox v0.5. See [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
+## Try the demo
+
+[Open the demo](dist/mechatronics-trainer-demo.html) to click through every task with no Teensy. A demo board panel on the right stands in for the board: hold inputs 1 to 9, set the sensors, watch the outputs, and jump to any task. This branch (`demo`) is `main` plus the demo board.
+
 ## Use it
 
 1. Download [dist/mechatronics-trainer.html](dist/mechatronics-trainer.html).
