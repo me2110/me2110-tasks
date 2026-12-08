@@ -33,3 +33,8 @@ const html = R('src/template.html').replace('/*__TRAINER_CSS__*/', () => R('src/
 fs.mkdirSync(path.join(__dirname, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(__dirname, 'dist/mechatronics-trainer.html'), html);
 console.log('built', (html.length / 1024).toFixed(0), 'KB');
+// demo build: a stand-in Teensy and a panel to drive it, for clicking through with no hardware
+const demoJs = '(function(){\n' + R('src/demo_board.js') + '\n})();';
+const demo = html.replace('<title>ME2110 Mechatronics Trainer</title>', '<title>ME2110 Trainer Demo</title>').replace(/<\/body>(?![\s\S]*<\/body>)/, () => '<script>' + demoJs + '</script>\n</body>');
+fs.writeFileSync(path.join(__dirname, 'dist/mechatronics-trainer-demo.html'), demo);
+console.log('built demo', (demo.length / 1024).toFixed(0), 'KB');
