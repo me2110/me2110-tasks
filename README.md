@@ -6,7 +6,7 @@ Current version: **v0.3 preview**, built on Logic Sandbox v0.5. See [docs/CHANGE
 
 ## Try the demo
 
-[Open the demo](dist/mechatronics-trainer-demo.html) to click through every task with no Teensy. A demo board panel on the right stands in for the board: hold inputs 1 to 9, set the sensors, watch the outputs, and jump to any task. This branch (`demo`) is `main` plus the demo board.
+[Open the demo](dist/mechatronics-trainer-demo.html) to click through every task with no Teensy. A demo board panel on the right stands in for the board: hold inputs 1 to 9, set the sensors, watch the outputs, and jump to any task. This branch (`demo`) is `main` plus the demo board. On this branch `dist/mechatronics-trainer.html` is the demo as well. The build for students is on `main`.
 
 ## Use it
 

@@ -37,4 +37,6 @@ console.log('built', (html.length / 1024).toFixed(0), 'KB');
 const demoJs = '(function(){\n' + R('src/demo_board.js') + '\n})();';
 const demo = html.replace('<title>ME2110 Mechatronics Trainer</title>', '<title>ME2110 Trainer Demo</title>').replace(/<\/body>(?![\s\S]*<\/body>)/, () => '<script>' + demoJs + '</script>\n</body>');
 fs.writeFileSync(path.join(__dirname, 'dist/mechatronics-trainer-demo.html'), demo);
+// on the demo branch the site's main link serves the demo too (the link sent out for review)
+fs.writeFileSync(path.join(__dirname, 'dist/mechatronics-trainer.html'), demo);
 console.log('built demo', (demo.length / 1024).toFixed(0), 'KB');
