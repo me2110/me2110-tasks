@@ -335,9 +335,9 @@
 
   // ---------------------------------------------------------------- the live simulation, mirrored on the real board
   const B = { sim: null, code: null, raf: 0, last: 0, sent: {}, manual: { b: Array(10).fill(0), us: 60, enc: 0 }, err: null };
-  function startSim(code) {
+  function startSim(code, ids) {
     stopSim();
-    B.code = code; B.err = null;
+    B.code = code; B.err = null; B.ids = ids || null; vizReset();
     let c;
     try { c = window.SandboxCompiler.compile(code); } catch (e) { B.err = `Line ${e.line || '?'}: ${e.message}`; return false; }
     const sim = new window.SandboxRuntime.Sim(c, { switchBounce: false, seed: 2110 });
@@ -352,6 +352,7 @@
       if (sim.error) { B.err = `Line ${sim.error.line}: ${sim.error.message}`; drawBoard(); stopSim(); return; }
       pushOutputs();
       drawBoard();
+      vizDraw();
       B.raf = requestAnimationFrame(frame);
     };
     B.raf = requestAnimationFrame(frame);
@@ -372,7 +373,9 @@
       if (S.lidar != null) { if (S.lidar < 0 || S.lidar >= 8190) sim.inputs.lidar.noTarget = true; else { sim.inputs.lidar.noTarget = false; if (sim.inputs.lidar.mm !== S.lidar) sim.setAnalog('LIDAR', S.lidar, 'hw'); } }
       if (S.enc != null && (!sim.lib || sim.lib.encCount !== S.enc)) sim.setEncoderCount(S.enc);
     } else {
-      if (force || sim.inputs.us.cm !== B.manual.us) sim.setAnalog('US', B.manual.us, 'hw');
+      // a still hand still reads a few cm either way; the noise the moving average removes
+      const us = B.noise ? Math.max(3, Math.round(B.manual.us + (Math.random() * 2 - 1) * 4)) : B.manual.us;
+      if (force || sim.inputs.us.cm !== us) sim.setAnalog('US', us, 'hw');
       if (!sim.lib || sim.lib.encCount !== B.manual.enc) sim.setEncoderCount(B.manual.enc);
     }
   }
@@ -390,8 +393,8 @@
   // the live board: the simulator's board drawing with this part's kit attached
   const LIVE_PARTS = {
     motor: { kind: 'motor', x: 221, y: -30, wires: [['a', '#4M1.a', 'pwr', 0], ['b', '#4M1.b', 'gnd', 0]] },
-    button4: { kind: 'button', x: 640, y: 400, label: 'Input 4', opts: { face: 'L' }, wires: [['COM', '#8.SCK1', 'c', 2], ['NO', '#7.GND', 'gnd', 5]] },
-    plugs: { kind: 'plugs', x: 199, y: 540, label: 'Track #1', ly: 590, wires: [['D37', '#1.D37', 'pwr', 2], ['GND', '#1.GND', 'gnd', 1]] },
+    button4: { kind: 'button', x: 640, y: 400, label: 'Input 4', lx: 672, ly: 452, opts: { face: 'L' }, wires: [['COM', '#8.SCK1', 'c', 2], ['NO', '#7.GND', 'gnd', 5]] },
+    plugs: { kind: 'plugs', x: 199, y: 540, label: 'Track #1', lx: 272, ly: 566, wires: [['D37', '#1.D37', 'pwr', 2], ['GND', '#1.GND', 'gnd', 1]] },
     ultrasonic: { kind: 'ultrasonic', x: -70, y: 147, wires: [['Vcc', '#9.3.3V', 'pwr', 0], ['TRIG', '#9.TRIG', 'a', 0], ['ECHO', '#9.ECHO', 'd', 0], ['GND', '#9.GND', 'gnd', 0]] },
     encoder: { kind: 'encoder', x: 640, y: 279, label: 'Encoder', wires: [['GND', '#7.GND', 'gnd', 0], ['ENCB', '#7.ENCB', 'b', 0], ['ENCA', '#7.ENCA', 'd', 0]] },
     do1: { kind: 'lamp', x: 640, y: 120, label: 'DO1', lx: 676, ly: 124, wires: [['+', '#6.DO1+', 'pwr', 0], ['-', '#6.DO1-', 'gnd', 0]] },
@@ -421,6 +424,129 @@
     if (boardBox) boardBox.textContent = B.err ? 'Stopped: ' + B.err : S.ready ? 'Mirrored on your board' : 'Simulator only. Connect the Teensy to run the real board too.';
   }
 
+  // ---------------------------------------------------------------- concept pictures beside the board
+  // Each Task 2 step can list pictures in `viz`. They draw from the running sketch every frame:
+  // pwm (speed as a share of each cycle), gate (competition mode), map (distance to speed),
+  // trace (raw readings against the moving average), ring (the 20-slot buffer), quad (encoder channels).
+  // `path` is not a panel: it lights the lines of the sketch that are running.
+  const V = { keys: [], el: null, rows: [], t0: 0 };
+  const ns = 'http://www.w3.org/2000/svg';
+  const C = { ink: '#1E2329', ink2: '#5E6773', ink3: '#9AA2AD', rule: '#E3E6EA', good: '#1F9D55', bad: '#D33A2C', mid: '#C98A00', navy: '#003057' };
+  const has = id => (B.ids || []).includes(id);
+  const svgText = (x, y, s, o = {}) => `<text x="${x}" y="${y}" class="vzt" ${o.anchor ? `text-anchor="${o.anchor}"` : ''} ${o.fill ? `fill="${o.fill}"` : ''} ${o.weight ? `font-weight="${o.weight}"` : ''}>${s}</text>`;
+  function vizReset() { Object.assign(B, { readIdx: 0, ring: Array(20).fill(0), k: 0, lastRaw: null, hist: [], encSeq: [], encLast: null, encDir: 0 }); }
+  function vizPanel(keys) {
+    V.keys = keys || []; V.parts = {};
+    const box = h('div', { class: 'vz' }); V.el = box;
+    const make = (k, title, cap) => { const fig = h('div', { class: 'vzfig' }); const c = h('p', { class: 'vzcap' }); const p = h('figure', { class: 'vzp', 'data-k': k }, h('figcaption', { class: 'vzh' }, title), fig, c); V.parts[k] = { fig, cap: c }; if (cap) c.textContent = cap; box.append(p); };
+    if (V.keys.includes('pwm')) make('pwm', 'Speed is a share of each cycle');
+    if (V.keys.includes('gate')) make('gate', 'Competition mode stands between the sketch and the motor');
+    if (V.keys.includes('map')) make('map', 'Distance sets the speed');
+    if (V.keys.includes('ring')) make('ring', 'The last 20 readings');
+    if (V.keys.includes('trace')) make('trace', 'Distance readings, last 8 seconds');
+    if (V.keys.includes('quad')) make('quad', 'Encoder channels A and B');
+    box.hidden = !box.children.length;
+    return box;
+  }
+  // gather what the sketch did since the last frame
+  function vizGather() {
+    const sim = B.sim; if (!sim) return;
+    const reads = sim.tl.reads.US || [];
+    for (let i = B.readIdx; i < reads.length; i++) {
+      const v = reads[i][1]; B.lastRaw = v;
+      if (v < 0 && has('skip')) continue;
+      if (has('store')) { B.ring[has('wrap') ? B.k % 20 : 0] = v; B.k++; }
+    }
+    B.readIdx = reads.length;
+    if (reads.length > 4000) { reads.length = 0; B.readIdx = 0; }
+    const g = sim.prog && sim.prog.globals ? sim.prog.globals() : {};
+    B.slot = 'slot' in g ? g.slot : null; B.total = 'total' in g ? g.total : null;
+    B.avg = has('avg') ? Math.trunc((B.total != null ? B.total : B.ring.reduce((a, b) => a + b, 0)) / 20) : null;
+    const now = performance.now();
+    if (B.lastRaw != null) B.hist.push([now, B.lastRaw, B.avg]);
+    while (B.hist.length && now - B.hist[0][0] > 8000) B.hist.shift();
+    if (sim.lib) {
+      const c = sim.lib.encCount;
+      if (B.encLast == null) B.encLast = c;
+      let guard = 0;
+      while (B.encLast !== c && guard++ < 200) { B.encDir = c > B.encLast ? 1 : -1; B.encLast += B.encDir; B.encSeq.push(B.encLast); }
+      if (B.encSeq.length > 24) B.encSeq.splice(0, B.encSeq.length - 24);
+    }
+  }
+  function vizDraw() {
+    if (B.rows && B.sim) {
+      const sim = B.sim;
+      for (const [row, id] of B.rows) {
+        const i = (B.ids || []).indexOf(id), ln = i + 1;
+        row.classList.toggle('ran', i >= 0 && !!sim.cov[ln] && sim.now - sim.lastT[ln] < 150000 && has('loop'));
+      }
+    }
+    if (!V.el || !V.el.isConnected) return;
+    vizGather();
+    const o = outputs(), P_ = V.parts, t = performance.now() / 1000;
+    if (P_.pwm) {
+      const sp = Math.min(255, Math.abs(Math.round(o.M1))), d = sp / 255, W = P_.pwm.fig.clientWidth || 440, per = 56, off = (t * 40) % per, hi = 18, lo = 70;
+      let path = `M0 ${lo}`;
+      for (let x0 = -per - off; x0 < W; x0 += per) { const x1 = x0 + d * per; path += ` L${x0} ${lo} L${x0} ${sp ? hi : lo} L${x1} ${sp ? hi : lo} L${x1} ${lo}`; }
+      const ay = lo - (lo - hi) * d;
+      P_.pwm.fig.innerHTML = `<svg viewBox="0 0 ${W} 96" class="vzsvg" role="img" aria-label="Motor power switching on and off. On ${Math.round(d * 100)} percent of each cycle."><defs><clipPath id="vzpc"><rect x="44" y="0" width="${W - 44}" height="96"/></clipPath></defs>${svgText(0, hi + 5, 'on')}${svgText(0, lo + 5, 'off')}<line x1="44" x2="${W}" y1="${lo}" y2="${lo}" stroke="${C.rule}"/><path d="${path}" fill="none" stroke="${C.ink}" stroke-width="2.5" clip-path="url(#vzpc)"/>${sp ? `<line x1="44" x2="${W}" y1="${ay}" y2="${ay}" stroke="${C.good}" stroke-width="2" stroke-dasharray="6 5"/>` : ''}</svg>`;
+      P_.pwm.cap.textContent = sp ? `Speed ${sp} of 255: on for ${Math.round(d * 100)}% of each cycle. The dashed green line is the average the motor feels.` : 'Speed 0: the motor is off.';
+    }
+    if (P_.gate) {
+      const lib = B.sim && B.sim.lib, req = lib ? (lib.reqSpd[1] ? (lib.reqDir[1] === 2 ? 'reverse ' : 'forward ') + lib.reqSpd[1] : 'stop') : 'stop';
+      const on = lib && lib.compMode, open = lib ? lib.gateOpen : true, got = Math.round(o.M1);
+      const gst = !on ? ['Off', 'passes everything', 'off'] : open ? ['Track closed', 'passes', 'ok'] : ['Track open', 'holds outputs off', 'bad'];
+      P_.gate.fig.replaceChildren(h('div', { class: 'vzgate' },
+        h('div', { class: 'vzbox' }, h('small', null, 'The sketch asks'), h('b', null, req)),
+        h('div', { class: 'vzarrow', 'aria-hidden': 'true' }),
+        h('div', { class: 'vzbox vzg ' + gst[2] }, h('small', null, 'Competition mode'), h('b', null, gst[0]), h('small', null, gst[1])),
+        h('div', { class: 'vzarrow', 'aria-hidden': 'true' }),
+        h('div', { class: 'vzbox' }, h('small', null, 'The motor gets'), h('b', null, got ? (got > 0 ? 'forward ' : 'reverse ') + Math.abs(got) : 'stop'))));
+    }
+    if (P_.map) {
+      const W = P_.map.fig.clientWidth || 440, H = 210, l = 40, r = 14, tp = 12, b = 40, X = cm => l + Math.min(150, Math.max(0, cm)) / 150 * (W - l - r), Y = s => H - b - s / 255 * (H - tp - b);
+      const usesAvg = /constrain\(average/.test(B.code || '');
+      const inp = usesAvg ? B.avg : B.lastRaw, sp = Math.abs(Math.round(o.M1));
+      const ticks = [0, 15, 50, 100, 150].map(v => `<line x1="${X(v)}" x2="${X(v)}" y1="${H - b}" y2="${H - b + 4}" stroke="${C.ink3}"/>${svgText(X(v), H - b + 18, v, { anchor: 'middle' })}`).join('') + [50, 255].map(v => `<line x1="${l - 4}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${C.rule}"/>${svgText(l - 8, Y(v) + 5, v, { anchor: 'end' })}`).join('');
+      const curve = `<polyline points="${X(0)},${Y(255)} ${X(15)},${Y(255)} ${X(100)},${Y(50)} ${X(150)},${Y(50)}" fill="none" stroke="${C.ink2}" stroke-width="3" stroke-linejoin="round"/>`;
+      const dot = inp != null && inp >= 0 ? `<line x1="${X(inp)}" x2="${X(inp)}" y1="${Y(sp)}" y2="${H - b}" stroke="${C.good}" stroke-dasharray="4 4"/><line x1="${l}" x2="${X(inp)}" y1="${Y(sp)}" y2="${Y(sp)}" stroke="${C.good}" stroke-dasharray="4 4"/><circle cx="${X(inp)}" cy="${Y(sp)}" r="7" fill="${C.good}" stroke="#fff" stroke-width="2"/>` : '';
+      P_.map.fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="vzsvg" role="img" aria-label="Speed against distance: 255 at 15 cm or closer, falling to 50 at 100 cm or farther.">${ticks}${curve}${svgText(X(1), Y(140), '255 at 15 cm or closer')}${svgText(X(150), Y(50) - 10, '50 at 100 cm or farther', { anchor: 'end' })}${dot}${svgText(W - r, H - 2, 'distance, cm', { anchor: 'end', fill: C.ink3 })}</svg>`;
+      P_.map.cap.textContent = inp == null ? 'Waiting for a reading.' : inp < 0 ? 'No echo: this pass is skipped.' : `${usesAvg ? 'Average' : 'Reading'} ${inp} cm gives speed ${sp}.`;
+    }
+    if (P_.trace) {
+      const W = P_.trace.fig.clientWidth || 440, H = 160, l = 34, r = 74, tp = 10, b = 22, now = performance.now(), X = ts => l + (1 - (now - ts) / 8000) * (W - l - r), Y = cm => H - b - Math.min(150, Math.max(0, cm)) / 150 * (H - tp - b);
+      const raw = B.hist.filter(p => p[1] >= 0).map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ');
+      const avg = B.hist.filter(p => p[2] != null).map(p => `${X(p[0]).toFixed(1)},${Y(p[2]).toFixed(1)}`).join(' ');
+      const lastP = B.hist[B.hist.length - 1];
+      const grid = [0, 50, 100, 150].map(v => `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${C.rule}"/>${svgText(l - 6, Y(v) + 5, v, { anchor: 'end' })}`).join('');
+      let labs = '';
+      if (lastP && lastP[1] >= 0) labs += svgText(W - r + 6, Y(lastP[1]) + (lastP[2] != null && lastP[2] > lastP[1] ? 14 : -2), 'readings', { fill: C.ink2 });
+      if (lastP && lastP[2] != null) labs += svgText(W - r + 6, Y(lastP[2]) + (lastP[2] > lastP[1] ? -2 : 14), 'average', { fill: C.ink, weight: 600 });
+      P_.trace.fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="vzsvg" role="img" aria-label="Distance readings over the last 8 seconds${avg ? ', with the moving average' : ''}.">${grid}<polyline points="${raw}" fill="none" stroke="${C.ink3}" stroke-width="1.5" stroke-linejoin="round"/>${avg ? `<polyline points="${avg}" fill="none" stroke="${C.ink}" stroke-width="3" stroke-linejoin="round"/>` : ''}${labs}${svgText(l, H - 2, 'cm, newest at the right', { fill: C.ink3 })}</svg>`;
+    }
+    if (P_.ring) {
+      if (!has('arr')) { P_.ring.fig.replaceChildren(h('p', { class: 'vzempty' }, 'The array appears when it is declared.')); P_.ring.cap.textContent = ''; }
+      else {
+        const slot = has('slot') ? (B.slot != null ? B.slot : 0) : null, newest = has('store') && B.k ? (has('wrap') ? (B.k - 1) % 20 : 0) : -1;
+        const cells = B.ring.map((v, i) => h('div', { class: 'vzcell' + (i === slot ? ' slot' : '') + (i === newest ? ' new' : '') }, h('small', null, String(i)), h('b', null, String(v))));
+        P_.ring.fig.replaceChildren(h('div', { class: 'vzring' }, cells));
+        const parts = [];
+        if (slot != null) parts.push(`slot ${slot}`);
+        if (has('total')) parts.push(`total ${B.total != null ? B.total : 0}`);
+        if (B.avg != null) parts.push(`average = total / 20 = ${B.avg}`);
+        P_.ring.cap.textContent = parts.join('   ');
+      }
+    }
+    if (P_.quad) {
+      const W = P_.quad.fig.clientWidth || 440, H = 120, n = 24, dx = (W - 30) / n, gray = [[0, 0], [1, 0], [1, 1], [0, 1]], st = c => gray[((c % 4) + 4) % 4];
+      const seq = B.encSeq.length ? B.encSeq : [B.encLast || 0];
+      const wave = (ch, y0) => { let x = 30 + (n - seq.length) * dx, s = st(seq[0])[ch], d = `M${x} ${y0 - s * 26}`; for (let i = 1; i < seq.length; i++) { x += dx; const v = st(seq[i])[ch]; if (v !== s) d += ` L${x} ${y0 - s * 26} L${x} ${y0 - v * 26}`; s = v; } d += ` L${W} ${y0 - s * 26}`; return d; };
+      P_.quad.fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="vzsvg" role="img" aria-label="Encoder channels A and B as square waves.">${svgText(0, 38, 'A', { weight: 600 })}${svgText(0, 98, 'B', { weight: 600 })}<path d="${wave(0, 48)}" fill="none" stroke="${C.navy}" stroke-width="2.5"/><path d="${wave(1, 108)}" fill="none" stroke="${C.mid}" stroke-width="2.5"/></svg>`;
+      const c = B.sim && B.sim.lib ? B.sim.lib.encCount : 0;
+      P_.quad.cap.textContent = `Count ${c}. Every change on A or B is one count. ` + (B.encDir > 0 ? 'A changed first, so the count goes up.' : B.encDir < 0 ? 'B changed first, so the count goes down.' : 'Turn the encoder.');
+    }
+  }
+
   function buildView() {
     const done = P.lesson >= LS.steps.length;
     const v = h('div', { class: 'bd' });
@@ -432,7 +558,11 @@
     const left = h('section', { class: 'bdleft' }), right = h('section', { class: 'bdright', 'aria-label': 'The board' });
     v.append(h('div', { class: 'bdbody' }, left, right));
     right.append(makeBoard(done ? 'enc' : st.part), boardBox = h('p', { class: 'obhint bdstate', role: 'status' }));
+    right.append(vizPanel(done ? LS.activity.viz : st.viz));
+    right.classList.toggle('hasviz', !V.el.hidden);
     right.append(manualControls(done ? 'enc' : st.part));
+    B.noise = !done && (st.part === 'sense' || st.part === 'filter');
+    B.rows = [];
     if (done) { left.append(...activityView()); return v; }
 
     const card = h('div', { class: 'bdcard' });
@@ -453,10 +583,12 @@
       if (isNew) {
         input = h('input', { type: 'text', class: 'bdinput', spellcheck: 'false', autocomplete: 'off', autocapitalize: 'off', 'aria-label': 'Type the line: ' + target.trim(), placeholder: '' });
         const indent = (target.match(/^ */) || [''])[0].length;
-        codeBox.append(h('div', { class: 'bdline typing' }, h('span', { class: 'bdln' }, String(n)), h('span', { class: 'bdind' }, ' '.repeat(indent)), input));
+        const row = h('div', { class: 'bdline typing' }, h('span', { class: 'bdln' }, String(n)), h('span', { class: 'bdind' }, ' '.repeat(indent)), input);
+        codeBox.append(row); B.rows.push([row, l.id]);
       } else {
         const old = lines.find(x => x.id === l.id), fresh = !old || old.text !== l.text;
-        codeBox.append(h('div', { class: 'bdline' + (fresh && !st.op ? ' given' : fresh ? ' given' : '') }, h('span', { class: 'bdln' }, String(n)), h('span', { class: 'bdtxt', html: H.highlight(l.text) })));
+        const row = h('div', { class: 'bdline' + (fresh ? ' given' : '') }, h('span', { class: 'bdln' }, String(n)), h('span', { class: 'bdtxt', html: H.highlight(l.text) }));
+        codeBox.append(row); B.rows.push([row, l.id]);
       }
     }
     left.append(h('div', { class: 'bdcodewrap' }, codeBox));
@@ -470,13 +602,13 @@
     left.append(foot);
 
     // run what is on screen: before the line is typed, the sketch without it
-    const runNow = code => {
+    const runNow = (code, ids) => {
       if (!/void\s+setup\s*\(/.test(code) || !/void\s+loop\s*\(/.test(code)) { stopSim(); msg.textContent = ''; drawBoard(); if (boardBox) boardBox.textContent = 'Nothing runs until the sketch has setup() and loop().'; return; }
-      const ok = startSim(code); if (!ok) msg.textContent = 'This sketch does not compile: ' + B.err;
+      const ok = startSim(code, ids); if (!ok) msg.textContent = 'This sketch does not compile: ' + B.err;
     };
     if (input) {
       cont.disabled = true;
-      runNow(lines.map(l => l.text).join('\n') + '\n');
+      runNow(lines.map(l => l.text).join('\n') + '\n', lines.map(l => l.id));
       let tries = 0;
       const check = () => {
         const val = input.value;
@@ -486,7 +618,7 @@
           input.disabled = true; input.value = target.trim();
           const runs = /void\s+setup\s*\(/.test(code) && /void\s+loop\s*\(/.test(code);
           msg.className = 'bdmsg good'; msg.textContent = runs ? 'Running.' : 'Correct.';
-          if (runs) startSim(code);
+          if (runs) startSim(code, programAt(P.lesson).map(l => l.id));
           const w = left.querySelector('.bdwatch'); if (w) w.hidden = false;
           // stay on this screen to watch; Continue goes on
           cont.disabled = false; cont.textContent = 'Continue';
@@ -505,7 +637,7 @@
       setTimeout(() => input.focus(), 50);
     } else {
       // an explain step: apply the given changes and run
-      runNow(programAt(P.lesson + 1).map(l => l.text).join('\n') + '\n');
+      { const pr = programAt(P.lesson + 1); runNow(pr.map(l => l.text).join('\n') + '\n', pr.map(l => l.id)); }
       }
     applyMode();
     return v;

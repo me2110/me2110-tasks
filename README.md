@@ -2,7 +2,7 @@
 
 A guided introduction to the ME2110 mechatronics kit, built on the [ME2110 Logic Sandbox](https://github.com/me2110/me2110-logic-sandbox). It adds a **Training** page that walks students through the Mechatronics Training Tasks one step at a time, then hands them off to the full Logic Sandbox (State Builder, Code and Analysis) for the open-ended tasks.
 
-Current version: **v0.3 preview**, built on Logic Sandbox v0.5. See [docs/CHANGELOG.md](docs/CHANGELOG.md).
+Current version: **v0.4 preview**, built on Logic Sandbox v0.5. See [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ## Use it
 
@@ -15,7 +15,7 @@ Current version: **v0.3 preview**, built on Logic Sandbox v0.5. See [docs/CHANGE
 The app opens on the **Training** page, and nothing else is reachable until Task 2 is done: no State Builder, Code or Analysis pages, no Learn window, no board window. There is no bypass.
 
 1. **Tasks 0 and 1: one thing at a time.** Setup-assistant screens, each with one figure, one or two sentences and at most one control. The student installs the software, uploads the **trainer sketch** once, and connects. From then on the Trainer drives the board itself: it switches the sketch between modes over USB, ticks each step off when the Teensy reports it (a switch pressed and released, the potentiometer at both ends, the encoder counting both ways, a near and a far distance), and runs outputs only while a Hold button is held. Task 1 counts presses with no debouncing, measures the contact bounce in microseconds, then counts again with `debounceInputs(15)`.
-2. **Task 2: a sketch typed line by line.** The trainer sketch stays on the Teensy. The browser runs the student's sketch on the Logic Sandbox simulator and mirrors the real board through the trainer sketch: switches and sensors stream in, motor and output commands go out. Each typed line changes both boards at once, from `#include <me2110.h>` to a motor, a switch, `if`/`else`, competition mode, the ultrasonic sensor and a moving average. It ends with the Canvas encoder activity, edited freely, run on both boards and checked in the simulator.
+2. **Task 2: a sketch typed line by line.** The trainer sketch stays on the Teensy. The browser runs the student's sketch on the Logic Sandbox simulator and mirrors the real board through the trainer sketch: switches and sensors stream in, motor and output commands go out. Each typed line changes both boards at once, from `#include <me2110.h>` to a motor, a switch, `if`/`else`, competition mode, the ultrasonic sensor and a moving average. Concept pictures beside the board follow the running sketch: motor speed as a share of each cycle, the lines that are running, competition mode, the map() line, raw readings against the moving average, the ring buffer, and the encoder channels. It ends with the Canvas encoder activity, edited freely, run on both boards and checked in the simulator.
 3. **Tasks 3 and 4: the Logic Sandbox opens.** The Training page holds their assignments, shakedown test and deliverables, and log notes for Tasks 0 to 2.
 
 Outputs on the real board stop within 600 ms if the browser goes quiet (a closed tab, a pulled cable).
