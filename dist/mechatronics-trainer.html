@@ -4376,13 +4376,13 @@ if (typeof window !== 'undefined') window.SandboxChecks = api;
     terminalBlock(g, 518, 330, 4, 'R', ['SCK1', 'MOSI1', 'MISO1', 'CS1'].map(l => ({ label: l, color: '#27ae60' })));
     el('text', { x: 640, y: 366, class: 'conn', 'text-anchor': 'middle' }, g, '#8');
 
-    // Bottom: #1 track, #5 Teensy supply switch
+    // Bottom: #1 track; #5 is a switch that is disconnected on current boards
     terminalBlock(g, 180, 420, 2, 'B', [{ color: '#222' }, { color: '#c0392b' }]);
     el('text', { x: 197, y: 476, class: 'pinlbl', 'text-anchor': 'middle' }, g, 'GND  D37');
     el('text', { x: 197, y: 498, class: 'conn', 'text-anchor': 'middle' }, g, '#1 TRACK');
     el('rect', { x: 400, y: 418, width: 44, height: 22, rx: 3, class: 'switch' }, g);
     el('rect', { x: 404, y: 421, width: 16, height: 16, rx: 2, class: 'switchon' }, g);
-    el('text', { x: 422, y: 460, class: 'connsub', 'text-anchor': 'middle' }, g, '#5 SUPPLY');
+    el('text', { x: 422, y: 460, class: 'connsub', 'text-anchor': 'middle' }, g, '#5 NOT USED');
 
     // LEDs (Fig. 31 mapping)
     const ledg = el('g', {}, g);
@@ -10365,29 +10365,28 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
             'The Teensy 4.1 plugs into the center of the driver board. Screw terminals around the edge take the wires from switches, sensors, motors and solenoids. Each terminal block has a number, and the rest of this training refers to them by number.',
             '**Inputs** (green): #1 track input, #7 encoder, #8 SPI port, #9 ultrasonic, #11 analog (A0, A1), #12 potentiometer, #13 LIDAR. With the encoder and SPI pins used as switches, the board reads **9 inputs** in all.',
             '**Outputs** (orange): #4 motors M1 and M2, #6 MOSFET digital outputs DO1 to DO4 for solenoids and pneumatic valves.',
-            '**Power**: #2 is the 12 V input, #3 the main power switch, #5 the Teensy 5 V supply switch.',
+            '**Power**: #2 is the 12 V input and #3 the main power switch. Switch #5 is disconnected and does nothing.',
           ],
           learn: ['robot'],
-          do: ['Find connectors #1 to #13 on the real board. Match each one to the figure.', 'Find the main power switch (#3) and the 5 V supply switch (#5).'],
+          do: ['Find connectors #1 to #13 on the real board. Match each one to the figure.', 'Find the main power switch (#3).'],
           checks: [
             { id: 'c1', text: 'Every connector on the board matched to the figure' },
-            { id: 'c2', text: 'Main power switch (#3) and 5 V switch (#5) located' },
+            { id: 'c2', text: 'Main power switch (#3) located' },
           ],
         },
         {
           id: 't0-power', title: 'Power and USB safety', level: 'guided',
           goal: 'Learn the switch positions that protect the Teensy, and follow them every time.',
-          fig: [{ key: 'power', cap: 'Main power switch #3 and Teensy supply switch #5.', page: 9 }],
-          warn: 'Never connect or disconnect any wire with the 12 V power switch (#3) ON. That includes motors, solenoids, valves and the USB cable. Whenever USB is plugged in, the 5 V switch (#5) must be in USB POWER (PROGRAM).',
+          fig: [{ key: 'power', cap: 'Main power switch #3. Switch #5 is disconnected and not used.', page: 9 }],
+          warn: 'Never connect or disconnect any wire with the 12 V power switch (#3) ON. That includes motors, solenoids, valves and the USB cable.',
           explain: [
             'The Teensy takes power from USB while code uploads and while the computer watches it. The driver board takes power from one 6 A, 12 V supply. Switch #3 cuts both board supplies at once.',
-            'Switch #5 picks where the Teensy gets 5 V: **USB POWER (PROGRAM)** while plugged into a computer, **EXT POWER (AUTONOMOUS RUN)** on the track with no laptop.',
+            'Switch #5 is disconnected on these boards and does nothing. The manual still describes USB POWER and EXT POWER positions: ignore them.',
             'Sensors and outputs need 12 V on the board. With #3 OFF, the ultrasonic sensor, LIDAR, motors and MOSFET outputs do nothing.',
           ],
-          do: ['Set #3 to OFF. Set #5 to USB POWER (PROGRAM).', 'Connect the 12 V supply to #2. Leave #3 OFF for now.', 'Plug the USB cable into the Teensy and the computer.'],
+          do: ['Set #3 to OFF.', 'Connect the 12 V supply to #2. Leave #3 OFF for now.', 'Plug the USB cable into the Teensy and the computer.'],
           checks: [
             { id: 'c1', text: '#3 OFF before any wire or cable moves' },
-            { id: 'c2', text: '#5 in USB POWER (PROGRAM) while USB is plugged in' },
             { id: 'c3', text: '12 V supply connected to #2' },
           ],
         },
@@ -10858,7 +10857,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
       id: 't4', num: 4, title: 'Competition-ready controller', level: 'independent', sandbox: true,
       sum: 'Prepare the controller for Sprint 1: a robust code platform with state awareness, debounced inputs and safety features that resets itself between competition runs.',
       outcome: 'A controller that waits safely, runs 40 s, stops instantly when the track opens, and runs again after any number of matches.',
-      warn: 'TWO switches must be ON for the robot to run on its own: the main power switch (#3) and the Teensy supply switch (#5) in EXT POWER (AUTONOMOUS RUN). Practice on the track with no laptop connected to prepare for Sprint 1.',
+      warn: 'Only the main power switch (#3) needs to be ON for the robot to run on its own. Switch #5 is disconnected and does nothing. Practice on the track with no laptop connected to prepare for Sprint 1.',
       brief: {
         hardware: ['Required: the activation circuit (banana plugs on the track input, #1), which starts the mechanism and acts as the kill switch. While it is open, nothing may move.', 'At least two more parts. Inputs: switches, buttons, potentiometer, encoder, LIDAR, ultrasonic. Outputs: LEDs, DC motor, solenoids, pneumatic valves.'],
         requirements: [
@@ -11255,10 +11254,10 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
   // ------------------------------------------------------------------ the figures, by key
   const btn = (n, x, y, sig, gnd, col, lanes, face) => ({ kind: 'button', x, y, label: `readButton(${n})`, opts: { face: face || 'L' }, wires: [['COM', sig, col, lanes[0]], ['NO', gnd, 'gnd', lanes[1]]] });
   TF.figs = {
-    board: { alt: 'The ME2110 driver board. Sensor connectors 9 to 13 on the left, outputs 6, encoder 7 and SPI 8 on the right, motors 4, the 12 V input 2 and the main power switch 3 at the top, the track input 1 and the supply switch 5 at the bottom.', crop: 'board' },
+    board: { alt: 'The ME2110 driver board. Sensor connectors 9 to 13 on the left, outputs 6, encoder 7 and SPI 8 on the right, motors 4, the 12 V input 2 and the main power switch 3 at the top, the track input 1 at the bottom. Switch 5 beside the Teensy USB port is disconnected and not used.', crop: 'board' },
     pw3: { alt: 'Main power switch number 3 at the top of the board, beside the 12 V input number 2 and the motor outputs number 4.', focus: ['#3'], crop: [180, 0, 440, 112] },
-    pw5: { alt: 'Teensy supply switch number 5 at the bottom of the board, beside the Teensy USB port.', focus: ['#5'], crop: [280, 380, 500, 472] },
-    power: { alt: 'Main power switch number 3 at the top of the board, and the Teensy supply switch number 5 at the bottom beside the Teensy USB port.', focus: ['#3', '#5'], crop: 'board' },
+    pw5: { alt: 'Switch number 5 at the bottom of the board, beside the Teensy USB port. It is disconnected and does nothing.', focus: ['#5'], crop: [280, 380, 500, 472] },
+    power: { alt: 'Main power switch number 3 at the top of the board, and switch number 5 at the bottom beside the Teensy USB port, which is disconnected and not used.', focus: ['#3', '#5'], crop: 'board' },
     track: { alt: 'A pushbutton on connector 1, the track input: COM to D37, NO to GND.', focus: ['#1'],
       parts: [{ kind: 'button', x: 199, y: 560, label: 'readButton(1)', ly: 596, opts: { face: 'T', order: ['NO', 'COM'] }, wires: [['COM', '#1.D37', 'a', 2], ['NO', '#1.GND', 'gnd', 1]] }] },
     plugs: { alt: 'Banana plugs on connector 1, the track input. Touching them together closes the circuit.', focus: ['#1'],
@@ -11352,8 +11351,8 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
   add({ id: 'sw3', task: 0, title: 'Switch #3 is the main power',
     body: ['Turn #3 **OFF** before connecting or disconnecting any wire, every time. That includes motors, solenoids and the USB cable.'],
     fig: 'pw3', warn: 'A wire moved with power on can destroy the Teensy.' });
-  add({ id: 'sw5', task: 0, title: 'Switch #5 picks the Teensy supply',
-    body: ['While the USB cable is plugged in, #5 stays on **USB POWER**. **EXT POWER** is only for running on the track with no laptop.'],
+  add({ id: 'sw5', task: 0, title: 'Switch #5 is not used',
+    body: ['Switch #5, beside the Teensy USB port, is disconnected on these boards. It does nothing, so its position does not matter.', 'The manual and older handouts still describe USB POWER and EXT POWER positions. Ignore them: #3 is the only power switch.'],
     fig: 'pw5' });
   add({ id: 'ide', task: 0, title: 'Install the Arduino IDE',
     body: ['Download it from **arduino.cc/en/software** and install it.'], ask: 'Is the Arduino IDE installed?' });

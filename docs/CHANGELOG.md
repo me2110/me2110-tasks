@@ -2,6 +2,8 @@
 
 ## Mechatronics Trainer v0.4 preview (December 2026)
 
+- Switch #5 (USB POWER / EXT POWER) is disconnected on current boards. Task 0 now says it does nothing, the Task 4 brief no longer asks for it, and the board drawing reads #5 NOT USED.
+
 - State Builder: switch and track conditions add **just closed (rising edge)** and **just opened (falling edge)**, true for one pass of loop() when the switch changes. Same change as the Logic Sandbox.
 
 - Task 2 concept pictures beside the board, drawn live from the running sketch:

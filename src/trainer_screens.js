@@ -31,8 +31,8 @@
   add({ id: 'sw3', task: 0, title: 'Switch #3 is the main power',
     body: ['Turn #3 **OFF** before connecting or disconnecting any wire, every time. That includes motors, solenoids and the USB cable.'],
     fig: 'pw3', warn: 'A wire moved with power on can destroy the Teensy.' });
-  add({ id: 'sw5', task: 0, title: 'Switch #5 picks the Teensy supply',
-    body: ['While the USB cable is plugged in, #5 stays on **USB POWER**. **EXT POWER** is only for running on the track with no laptop.'],
+  add({ id: 'sw5', task: 0, title: 'Switch #5 is not used',
+    body: ['Switch #5, beside the Teensy USB port, is disconnected on these boards. It does nothing, so its position does not matter.', 'The manual and older handouts still describe USB POWER and EXT POWER positions. Ignore them: #3 is the only power switch.'],
     fig: 'pw5' });
   add({ id: 'ide', task: 0, title: 'Install the Arduino IDE',
     body: ['Download it from **arduino.cc/en/software** and install it.'], ask: 'Is the Arduino IDE installed?' });
