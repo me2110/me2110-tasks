@@ -12160,6 +12160,16 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
   TR.useFake = handler => { makeLink(handler); renderPill(); };
   TR.state = () => ({ S, P });
   TR.reset = () => { P = fresh(); save(); setLocked(); render(); };
+  TR.connect = () => connect();
+  // demo and review builds: start at a task without working through the earlier ones
+  TR.jump = where => {
+    P = fresh();
+    if (where === 't1' || where === 't2' || where === 'open') { P.done.t0 = true; P.screen = 't1hello'; }
+    if (where === 't2' || where === 'open') P.done.t1 = true;
+    if (where === 'open') P.done.t2 = true;
+    save(); stopWidget(); stopSim(); send('MODE IDLE'); setLocked(); render(); applyMode();
+    if (H && H.setPage) H.setPage('train');
+  };
 })();
 
 })();
