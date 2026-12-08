@@ -1,5 +1,18 @@
 # Changelog
 
+## Mechatronics Trainer v0.4 preview (December 2026)
+
+- Task 2 concept pictures beside the board, drawn live from the running sketch:
+  - speed as a share of each cycle, with the average (Part 1)
+  - the lines that are running light up in the sketch (all parts)
+  - competition mode between what the sketch asks and what the motor gets (Part 3)
+  - distance to speed on the map() line, with the current reading as a dot (Part 4)
+  - raw readings against the moving average over the last 8 seconds (Parts 4 and 5)
+  - the 20-slot ring buffer with slot, total and average (Part 5)
+  - encoder channels A and B with the count and direction (activity)
+- New Task 2 step: `delay(50)` paces the ultrasonic sensor at 20 readings a second, so the moving average spans one second.
+- Without a Teensy, the ultrasonic distance in Parts 4 and 5 carries a few cm of noise, as a real sensor does.
+
 ## Mechatronics Trainer v0.3 preview (December 2026)
 
 - Tasks 0 and 1 are setup-assistant screens: one figure, one or two sentences and one control per screen, Back and Continue, progress across the top. Continue waits until the board shows the step worked, or for a Yes to the screen's question.

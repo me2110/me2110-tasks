@@ -1367,13 +1367,43 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .opn .trsec details summary { cursor: pointer; font-weight: 600; margin: 10px 0; }
 .opn .trdoc h2 { color: var(--ink); }
 
+/* v0.4 concept pictures beside the board (Task 2) */
+.bdline.ran { background: rgba(31,157,85,.22); box-shadow: inset 3px 0 0 #3FCF7F; }
+.vz { display: flex; flex-direction: column; gap: 10px; }
+.vzp { margin: 0; background: #fff; border: 1px solid var(--rule); border-radius: 14px; padding: 12px 14px 10px; }
+.vzh { font-weight: 600; font-size: 14px; color: #1E2329; margin-bottom: 6px; }
+.vzsvg { display: block; width: 100%; height: auto; overflow: visible; }
+.vzsvg .vzt { font: 13px "Roboto Flex", Roboto, system-ui, sans-serif; fill: #5E6773; paint-order: stroke; stroke: #fff; stroke-width: 4px; font-variant-numeric: tabular-nums; }
+.vzcap { margin: 6px 0 0; font-size: 14px; color: #1E2329; font-variant-numeric: tabular-nums; white-space: pre-wrap; min-height: 20px; }
+.vzcap:empty { display: none; }
+.vzempty { margin: 0; color: #5E6773; font-size: 14px; }
+.vzgate { display: grid; grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr) 18px minmax(0, 1fr); align-items: stretch; gap: 4px; }
+.vzbox { border: 1px solid var(--rule); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 2px; min-width: 0; transition: background .15s, border-color .15s; }
+.vzbox small { color: #5E6773; font-size: 12px; }
+.vzbox b { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.vzg.ok { background: #E9F6EF; border-color: #9FD9B8; }
+.vzg.bad { background: #FBECEA; border-color: #EDB1AA; }
+.vzg.bad b { color: #B32A1E; }
+.vzarrow { align-self: center; height: 2px; background: #9AA2AD; position: relative; }
+.vzarrow::after { content: ""; position: absolute; right: -1px; top: -4px; border: 5px solid transparent; border-left: 7px solid #9AA2AD; border-right: 0; }
+.vzring { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; }
+.vzcell { border: 1px solid var(--rule); border-radius: 6px; padding: 2px 0 3px; text-align: center; display: flex; flex-direction: column; transition: background .12s; }
+.vzcell small { font-size: 11px; color: #9AA2AD; line-height: 14px; }
+.vzcell b { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 18px; }
+.vzcell.new { background: #E9F6EF; }
+.vzcell.slot { border: 2px solid #1E2329; padding: 1px 0 2px; }
+@media (prefers-reduced-motion: reduce) { .vzbox, .vzcell { transition: none; } }
+.bdright > svg.tfig { flex-shrink: 0; max-height: 56vh; }
+.bdright.hasviz > svg.tfig { max-height: 42vh; }
+.vzfig { min-width: 0; }
+
 </style>
 </head>
 <body>
 <div id="app">
 <header class="appbar">
   <svg class="logo" viewBox="82 134 448 389" role="img" aria-label="ME2110 logo"><polygon fill="#fff" points="414.98 137.92 197.14 137.92 88.22 326.58 197.14 515.24 414.98 515.24 523.91 326.58 414.98 137.92"/><path fill="#231f20" d="M414.98,519.24h-217.85c-1.43,0-2.75-.76-3.46-2l-108.92-188.66c-.71-1.24-.71-2.76,0-4l108.92-188.66c.71-1.24,2.03-2,3.46-2h217.85c1.43,0,2.75.76,3.46,2l108.92,188.66c.71,1.24.71,2.76,0,4l-108.92,188.66c-.71,1.24-2.04,2-3.46,2ZM199.45,511.24h213.23l106.61-184.66-106.61-184.66h-213.23l-106.61,184.66,106.61,184.66Z"/><polygon fill="#3e57a7" points="306.06 326.58 306.06 198.28 267.79 236.55 216.03 184.79 164.28 236.55 216.03 288.31 177.76 326.58 306.06 326.58"/><path fill="#231f20" d="M306.06,329.58h-128.3c-1.21,0-2.31-.73-2.77-1.85s-.21-2.41.65-3.27l36.15-36.15-49.64-49.64c-1.17-1.17-1.17-3.07,0-4.24l51.76-51.76c1.17-1.17,3.07-1.17,4.24,0l49.64,49.64,36.15-36.15c.86-.86,2.15-1.12,3.27-.65,1.12.46,1.85,1.56,1.85,2.77v128.3c0,1.66-1.34,3-3,3ZM185,323.58h118.06v-118.06l-33.15,33.15c-1.13,1.13-3.12,1.13-4.24,0l-49.64-49.64-47.51,47.51,49.64,49.64c1.17,1.17,1.17,3.07,0,4.24l-33.15,33.15Z"/><polygon fill="#fff" points="306.06 326.58 177.76 326.58 216.03 364.85 164.28 416.61 216.03 468.36 267.79 416.61 306.06 454.88 306.06 326.58"/><path fill="#231f20" d="M216.03,471.36c-.77,0-1.54-.29-2.12-.88l-51.76-51.76c-1.17-1.17-1.17-3.07,0-4.24l49.64-49.64-36.15-36.15c-.86-.86-1.11-2.15-.65-3.27s1.56-1.85,2.77-1.85h128.3c1.66,0,3,1.34,3,3v128.3c0,1.21-.73,2.31-1.85,2.77-1.12.47-2.41.21-3.27-.65l-36.15-36.15-49.64,49.64c-.59.59-1.35.88-2.12.88ZM168.52,416.61l47.51,47.52,49.64-49.64c1.17-1.17,3.07-1.17,4.24,0l33.15,33.15v-118.06h-118.06l33.15,33.15c1.17,1.17,1.17,3.07,0,4.24l-49.64,49.64Z"/><polygon fill="#cec46e" points="306.06 326.58 306.06 454.88 344.33 416.61 396.09 468.36 447.85 416.61 396.09 364.85 434.36 326.58 306.06 326.58"/><path fill="#231f20" d="M396.09,471.36c-.8,0-1.56-.32-2.12-.88l-49.64-49.64-36.15,36.15c-.86.86-2.15,1.12-3.27.65-1.12-.46-1.85-1.56-1.85-2.77v-128.3c0-1.66,1.34-3,3-3h128.3c1.21,0,2.31.73,2.77,1.85.46,1.12.21,2.41-.65,3.27l-36.15,36.15,49.64,49.64c.56.56.88,1.33.88,2.12s-.32,1.56-.88,2.12l-51.76,51.76c-.56.56-1.33.88-2.12.88ZM344.33,413.61c.77,0,1.54.29,2.12.88l49.64,49.64,47.52-47.52-49.64-49.64c-.56-.56-.88-1.33-.88-2.12s.32-1.56.88-2.12l33.15-33.15h-118.06v118.06l33.15-33.15c.59-.59,1.35-.88,2.12-.88Z"/><polygon fill="#231f20" points="306.06 326.58 434.36 326.58 396.09 288.31 447.85 236.55 396.09 184.79 344.33 236.55 306.06 198.28 306.06 326.58"/><path fill="#231f20" d="M434.36,329.58h-128.3c-1.66,0-3-1.34-3-3v-128.3c0-1.21.73-2.31,1.85-2.77,1.12-.47,2.41-.21,3.27.65l36.15,36.15,49.64-49.64c1.12-1.13,3.12-1.13,4.24,0l51.76,51.76c1.17,1.17,1.17,3.07,0,4.24l-49.64,49.64,36.15,36.15c.86.86,1.12,2.15.65,3.27-.46,1.12-1.56,1.85-2.77,1.85ZM309.06,323.58h118.06l-33.15-33.15c-1.17-1.17-1.17-3.07,0-4.24l49.64-49.64-47.51-47.51-49.64,49.64c-1.17,1.17-3.07,1.17-4.24,0l-33.15-33.15v118.06Z"/></svg>
-  <div class="brand"><h1>ME2110 Mechatronics Trainer</h1><span class="ver">v0.3 preview</span></div>
+  <div class="brand"><h1>ME2110 Mechatronics Trainer</h1><span class="ver">v0.4 preview</span></div>
   <nav class="seg" role="tablist" aria-label="Pages">
     <button class="segb on" id="tab-train" role="tab" aria-selected="true" aria-controls="trainview">Training</button>
     <button class="segb" id="tab-builder" role="tab" aria-selected="false" aria-controls="builder" tabindex="-1">State Builder</button>
@@ -11447,37 +11477,37 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
       op: ['add', 'setupEnd', 'loop', 'void loop() {'], given: [['add', 'loop', 'loopEnd', '}']] },
     { part: 'motor', title: 'A complete sketch', explain: true,
       body: ['That is a complete sketch. It compiles and runs, and it does nothing yet. Both boards are running it now.'] },
-    { part: 'motor', title: 'Run the motor',
-      body: ['Connect a motor to **M1** with #3 OFF, then turn #3 ON.', 'Inside `loop()`, tell motor 1 to run forward (direction 1) at speed 150 out of 255.'],
+    { part: 'motor', title: 'Run the motor', viz: ['pwm'],
+      body: ['Connect a motor to **M1** with #3 OFF, then turn #3 ON.', 'Inside `loop()`, tell motor 1 to run forward (direction 1) at speed 150 out of 255. The board switches the motor fully on and off many times a second, and the speed sets how much of each cycle it is on.'],
       op: ['add', 'loop', 'm1', '  robot.moveMotor(1, 1, 150);'], watch: 'The motor on the screen and the motor on the bench both turn.' },
-    { part: 'motor', title: 'Reverse it',
+    { part: 'motor', title: 'Reverse it', viz: ['pwm'],
       body: ['Direction 2 is reverse. Retype the line with a 2 as the second number.'],
       op: ['replace', 'm1', '  robot.moveMotor(1, 2, 150);'], watch: 'Both motors turn the other way.' },
-    { part: 'motor', title: 'Slow it down',
+    { part: 'motor', title: 'Slow it down', viz: ['pwm'],
       body: ['Speed is the third number, from 0 to 255. Try 60.'],
-      op: ['replace', 'm1', '  robot.moveMotor(1, 2, 60);'], watch: 'Slower. At low speeds a motor may stall: it gets power for a smaller share of each cycle, so it has less average torque to overcome friction and load.' },
+      op: ['replace', 'm1', '  robot.moveMotor(1, 2, 60);'], watch: 'Slower: the motor is now on for a smaller share of each cycle, so its average voltage and torque drop. At low speeds that may not be enough to overcome friction and load, and the motor stalls.' },
 
     // ---------------------------------------------------------------- Part 2
-    { part: 'button', title: 'Add a switch on input 4',
+    { part: 'button', title: 'Add a switch on input 4', viz: ['path'],
       body: ['Turn #3 OFF and wire the pushbutton to **SCK1** on #8, and its other lead to **GND** on #7. Turn #3 ON.', 'This line reads the switch on every pass through `loop()` and keeps the answer: 1 for pressed, 0 for released.'],
       fig: 'switch47', op: ['add', 'loop', 'read', '  int pressed = robot.readButton(4);'], watch: 'Input 4 lights on both boards while the button is held.' },
-    { part: 'button', title: 'Run only while pressed',
+    { part: 'button', title: 'Run only while pressed', viz: ['path'],
       body: ['An `if` runs its block only when its condition is true. The motor line moves inside it for you.'],
       op: ['add', 'read', 'if', '  if (pressed == 1) {'], given: [['remove', 'm1'], ['add', 'if', 'm1', '    robot.moveMotor(1, 1, 150);'], ['add', 'm1', 'ifEnd', '  }']],
-      watch: 'Press the button: the motor runs. Release it: the motor keeps running. Nothing told it to stop.' },
-    { part: 'button', title: 'Stop when released',
+      watch: 'The lines that are running light up in the sketch. Press the button: the line inside the `if` lights and the motor runs. Release it: the motor keeps running. Nothing told it to stop.' },
+    { part: 'button', title: 'Stop when released', viz: ['path'],
       body: ['`else` runs when the condition is false. Turn the closing brace into an else.'],
       op: ['replace', 'ifEnd', '  } else {'], given: [['add', 'ifEnd', 'stop', '    robot.moveMotor(1, 1, 0);'], ['add', 'stop', 'elseEnd', '  }']],
-      watch: 'Now the motor runs only while the button is held.' },
-    { part: 'button', title: 'Reverse instead of stopping',
+      watch: 'Press and release: the light moves between the `if` line and the `else` line. The motor runs only while the button is held.' },
+    { part: 'button', title: 'Reverse instead of stopping', viz: ['path'],
       body: ['Change the else line to run the motor in reverse.'],
       op: ['replace', 'stop', '    robot.moveMotor(1, 2, 150);'], watch: 'Held: forward. Released: reverse.' },
 
     // ---------------------------------------------------------------- Part 3
-    { part: 'safety', title: 'The track decides when anything moves',
+    { part: 'safety', title: 'The track decides when anything moves', viz: ['path', 'gate'],
       body: ['On the competition track, the track input (#1) closes for the 40 s match and opens to stop every robot. Competition mode makes the library hold every output off while it is open, whatever the sketch says.', 'Connect the banana plugs to **#1** (or keep the button from Task 1 there).'],
-      op: ['add', 'setup', 'comp', '  robot.competitionMode(true);'], watch: 'The motor stops. Touch the plugs together (or hold the button on #1): it runs again. Let go: it stops at once.' },
-    { part: 'safety', title: 'Filter the switches',
+      op: ['add', 'setup', 'comp', '  robot.competitionMode(true);'], watch: 'The motor stops, though the `moveMotor` lines still run. The library holds the motor off while the track is open. Touch the plugs together (or hold the button on #1): it runs again. Let go: it stops at once.' },
+    { part: 'safety', title: 'Filter the switches', viz: ['path', 'gate'],
       body: ['The same 15 ms debounce from Task 1, for every input.'],
       op: ['add', 'comp', 'deb', '  robot.debounceInputs(15);'] },
 
@@ -11485,50 +11515,54 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     { part: 'sense', title: 'Start a new loop()', explain: true,
       body: ['Part 4 builds the start of the Canvas Task 2 sketch: distance from the ultrasonic sensor sets the motor speed.', 'The switch logic is cleared out of `loop()` for you. Wire the ultrasonic sensor to **#9** with #3 OFF.'],
       fig: 'ultrasonic', given: [['remove', 'read'], ['remove', 'if'], ['remove', 'm1'], ['remove', 'ifEnd'], ['remove', 'stop'], ['remove', 'elseEnd']] },
-    { part: 'sense', title: 'Read the distance',
+    { part: 'sense', title: 'Read the distance', viz: ['trace'],
       body: ['`readUltrasonic()` returns centimeters, or -1 when no echo comes back.'],
       op: ['add', 'loop', 'd', '  int d = robot.readUltrasonic();'], watch: 'Move a hand in front of the sensor. The reading on the screen follows it.' },
-    { part: 'sense', title: 'Skip failed readings',
+    { part: 'sense', title: 'Skip failed readings', viz: ['trace'],
       body: ['A -1 is not a distance. `return` ends this pass through `loop()` early, and the next pass tries again.'],
       op: ['add', 'd', 'skip', '  if (d < 0) return;'] },
-    { part: 'sense', title: 'Closer means faster',
+    { part: 'sense', title: 'Closer means faster', viz: ['map', 'trace'],
       body: ['`constrain` keeps the distance between 15 and 100 cm. `map` then turns 100 cm into speed 50 and 15 cm into speed 255.'],
       op: ['add', 'skip', 'speed', '  int speed = map(constrain(d, 15, 100), 100, 15, 50, 255);'] },
-    { part: 'sense', title: 'Drive it',
+    { part: 'sense', title: 'Drive it', viz: ['map', 'trace'],
       body: ['Send the speed to motor 1. Close the track input to let it run.'],
-      op: ['add', 'speed', 'drive', '  robot.moveMotor(1, 1, speed);'], watch: 'Bring a hand closer: the motor speeds up. Notice how it jitters even with the hand still.' },
+      op: ['add', 'speed', 'drive', '  robot.moveMotor(1, 1, speed);'], watch: 'Bring a hand closer: the motor speeds up. The dot on the graph shows where the reading lands on the line.' },
+    { part: 'sense', title: 'One ping every 50 ms', viz: ['map', 'trace'],
+      body: ['Each ping has to die out before the next one, so the sensor needs about 50 ms between readings. A pause at the end of `loop()` sets that pace: 20 readings a second.'],
+      op: ['add', 'drive', 'wait', '  delay(50);'], watch: 'Hold a hand still and watch the gray trace: the readings still jump around. That is sensor noise, and the motor speed jumps with it.' },
 
     // ---------------------------------------------------------------- Part 5
-    { part: 'filter', title: 'Keep the last 20 readings',
-      body: ['The jitter is sensor noise. The fix is a moving average: keep the last 20 readings and use their mean. These lines go above `setup()`, so they last between passes.'],
+    { part: 'filter', title: 'Keep the last 20 readings', viz: ['ring', 'trace'],
+      body: ['The fix for the noise is a moving average: keep the last 20 readings, one second of them, and use their mean. These lines go above `setup()`, so they last between passes.'],
       op: ['add', 'obj', 'n', 'const int N = 20;'] },
-    { part: 'filter', title: 'An array to hold them',
+    { part: 'filter', title: 'An array to hold them', viz: ['ring', 'trace'],
       body: ['An array is a row of numbered boxes. `readings[0]` is the first, `readings[19]` the last.'],
       op: ['add', 'n', 'arr', 'int readings[N];'] },
-    { part: 'filter', title: 'Where the next reading goes', body: ['`slot` counts 0 to 19 and starts over. Each new reading replaces the oldest one: a ring buffer.'],
+    { part: 'filter', title: 'Where the next reading goes', viz: ['ring', 'trace'], body: ['`slot` counts 0 to 19 and starts over. Each new reading replaces the oldest one: a ring buffer.'],
       op: ['add', 'arr', 'slot', 'int slot = 0;'] },
-    { part: 'filter', title: 'A running total', body: ['Keeping the sum saves adding up 20 numbers on every pass.'],
+    { part: 'filter', title: 'A running total', viz: ['ring', 'trace'], body: ['Keeping the sum saves adding up 20 numbers on every pass.'],
       op: ['add', 'slot', 'total', 'long total = 0;'] },
-    { part: 'filter', title: 'Take out the oldest', body: ['Inside `loop()`, after the -1 check.'],
+    { part: 'filter', title: 'Take out the oldest', viz: ['ring', 'trace'], body: ['Inside `loop()`, after the -1 check.'],
       op: ['add', 'skip', 'sub', '  total = total - readings[slot];'] },
-    { part: 'filter', title: 'Put in the newest',
+    { part: 'filter', title: 'Put in the newest', viz: ['ring', 'trace'],
       op: ['add', 'sub', 'store', '  readings[slot] = d;'] },
-    { part: 'filter', title: 'Add it to the total',
+    { part: 'filter', title: 'Add it to the total', viz: ['ring', 'trace'],
       op: ['add', 'store', 'add', '  total = total + d;'] },
-    { part: 'filter', title: 'Move to the next slot', body: ['`%` is the remainder: when slot reaches 20 it wraps back to 0.'],
+    { part: 'filter', title: 'Move to the next slot', viz: ['ring', 'trace'], body: ['`%` is the remainder: when slot reaches 20 it wraps back to 0.'],
       op: ['add', 'add', 'wrap', '  slot = (slot + 1) % N;'] },
-    { part: 'filter', title: 'The average',
+    { part: 'filter', title: 'The average', viz: ['ring', 'trace'],
       op: ['add', 'wrap', 'avg', '  int average = total / N;'] },
-    { part: 'filter', title: 'Use the average',
+    { part: 'filter', title: 'Use the average', viz: ['map', 'trace'],
       body: ['Change the speed line to use `average` instead of `d`.'],
-      op: ['replace', 'speed', '  int speed = map(constrain(average, 15, 100), 100, 15, 50, 255);'], watch: 'Hold a hand still: the speed holds steady. Move it: the speed follows, a little behind. That lag is the price of smoothing.' },
-    { part: 'filter', title: 'This is the core of the Canvas sketch', explain: true,
+      op: ['replace', 'speed', '  int speed = map(constrain(average, 15, 100), 100, 15, 50, 255);'], watch: 'Hold a hand still: the dark average line stays flat while the gray readings jump. Move it: the average follows about half a second behind. That lag is the price of smoothing.' },
+    { part: 'filter', title: 'This is the core of the Canvas sketch', viz: ['ring', 'trace'], explain: true,
       body: ['The Canvas Task 2 sketch is this sketch with three additions: trend detection (forward when the target moves away, reverse when it approaches), a too-close stop with hysteresis, and tolerance for a few missed echoes.', 'Next: run the full Canvas sketch on both boards, then rework it so the encoder drives the motor.'] },
   ];
 
   // The encoder activity: free editing, judged by the simulator check and the live board.
   L.activity = {
     title: 'Activity: encoder control of a motor',
+    viz: ['quad'],
     body: ['Rework the Canvas ultrasonic sketch so the encoder drives the motor. It runs on both boards as you edit.'],
     requirements: [
       'Clockwise rotation drives the motor forward, with speed growing as the count grows. Counterclockwise drives it in reverse.',
@@ -11885,9 +11919,9 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
 
   // ---------------------------------------------------------------- the live simulation, mirrored on the real board
   const B = { sim: null, code: null, raf: 0, last: 0, sent: {}, manual: { b: Array(10).fill(0), us: 60, enc: 0 }, err: null };
-  function startSim(code) {
+  function startSim(code, ids) {
     stopSim();
-    B.code = code; B.err = null;
+    B.code = code; B.err = null; B.ids = ids || null; vizReset();
     let c;
     try { c = window.SandboxCompiler.compile(code); } catch (e) { B.err = `Line ${e.line || '?'}: ${e.message}`; return false; }
     const sim = new window.SandboxRuntime.Sim(c, { switchBounce: false, seed: 2110 });
@@ -11902,6 +11936,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
       if (sim.error) { B.err = `Line ${sim.error.line}: ${sim.error.message}`; drawBoard(); stopSim(); return; }
       pushOutputs();
       drawBoard();
+      vizDraw();
       B.raf = requestAnimationFrame(frame);
     };
     B.raf = requestAnimationFrame(frame);
@@ -11922,7 +11957,9 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
       if (S.lidar != null) { if (S.lidar < 0 || S.lidar >= 8190) sim.inputs.lidar.noTarget = true; else { sim.inputs.lidar.noTarget = false; if (sim.inputs.lidar.mm !== S.lidar) sim.setAnalog('LIDAR', S.lidar, 'hw'); } }
       if (S.enc != null && (!sim.lib || sim.lib.encCount !== S.enc)) sim.setEncoderCount(S.enc);
     } else {
-      if (force || sim.inputs.us.cm !== B.manual.us) sim.setAnalog('US', B.manual.us, 'hw');
+      // a still hand still reads a few cm either way; the noise the moving average removes
+      const us = B.noise ? Math.max(3, Math.round(B.manual.us + (Math.random() * 2 - 1) * 4)) : B.manual.us;
+      if (force || sim.inputs.us.cm !== us) sim.setAnalog('US', us, 'hw');
       if (!sim.lib || sim.lib.encCount !== B.manual.enc) sim.setEncoderCount(B.manual.enc);
     }
   }
@@ -11940,8 +11977,8 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
   // the live board: the simulator's board drawing with this part's kit attached
   const LIVE_PARTS = {
     motor: { kind: 'motor', x: 221, y: -30, wires: [['a', '#4M1.a', 'pwr', 0], ['b', '#4M1.b', 'gnd', 0]] },
-    button4: { kind: 'button', x: 640, y: 400, label: 'Input 4', opts: { face: 'L' }, wires: [['COM', '#8.SCK1', 'c', 2], ['NO', '#7.GND', 'gnd', 5]] },
-    plugs: { kind: 'plugs', x: 199, y: 540, label: 'Track #1', ly: 590, wires: [['D37', '#1.D37', 'pwr', 2], ['GND', '#1.GND', 'gnd', 1]] },
+    button4: { kind: 'button', x: 640, y: 400, label: 'Input 4', lx: 672, ly: 452, opts: { face: 'L' }, wires: [['COM', '#8.SCK1', 'c', 2], ['NO', '#7.GND', 'gnd', 5]] },
+    plugs: { kind: 'plugs', x: 199, y: 540, label: 'Track #1', lx: 272, ly: 566, wires: [['D37', '#1.D37', 'pwr', 2], ['GND', '#1.GND', 'gnd', 1]] },
     ultrasonic: { kind: 'ultrasonic', x: -70, y: 147, wires: [['Vcc', '#9.3.3V', 'pwr', 0], ['TRIG', '#9.TRIG', 'a', 0], ['ECHO', '#9.ECHO', 'd', 0], ['GND', '#9.GND', 'gnd', 0]] },
     encoder: { kind: 'encoder', x: 640, y: 279, label: 'Encoder', wires: [['GND', '#7.GND', 'gnd', 0], ['ENCB', '#7.ENCB', 'b', 0], ['ENCA', '#7.ENCA', 'd', 0]] },
     do1: { kind: 'lamp', x: 640, y: 120, label: 'DO1', lx: 676, ly: 124, wires: [['+', '#6.DO1+', 'pwr', 0], ['-', '#6.DO1-', 'gnd', 0]] },
@@ -11971,6 +12008,129 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     if (boardBox) boardBox.textContent = B.err ? 'Stopped: ' + B.err : S.ready ? 'Mirrored on your board' : 'Simulator only. Connect the Teensy to run the real board too.';
   }
 
+  // ---------------------------------------------------------------- concept pictures beside the board
+  // Each Task 2 step can list pictures in `viz`. They draw from the running sketch every frame:
+  // pwm (speed as a share of each cycle), gate (competition mode), map (distance to speed),
+  // trace (raw readings against the moving average), ring (the 20-slot buffer), quad (encoder channels).
+  // `path` is not a panel: it lights the lines of the sketch that are running.
+  const V = { keys: [], el: null, rows: [], t0: 0 };
+  const ns = 'http://www.w3.org/2000/svg';
+  const C = { ink: '#1E2329', ink2: '#5E6773', ink3: '#9AA2AD', rule: '#E3E6EA', good: '#1F9D55', bad: '#D33A2C', mid: '#C98A00', navy: '#003057' };
+  const has = id => (B.ids || []).includes(id);
+  const svgText = (x, y, s, o = {}) => `<text x="${x}" y="${y}" class="vzt" ${o.anchor ? `text-anchor="${o.anchor}"` : ''} ${o.fill ? `fill="${o.fill}"` : ''} ${o.weight ? `font-weight="${o.weight}"` : ''}>${s}</text>`;
+  function vizReset() { Object.assign(B, { readIdx: 0, ring: Array(20).fill(0), k: 0, lastRaw: null, hist: [], encSeq: [], encLast: null, encDir: 0 }); }
+  function vizPanel(keys) {
+    V.keys = keys || []; V.parts = {};
+    const box = h('div', { class: 'vz' }); V.el = box;
+    const make = (k, title, cap) => { const fig = h('div', { class: 'vzfig' }); const c = h('p', { class: 'vzcap' }); const p = h('figure', { class: 'vzp', 'data-k': k }, h('figcaption', { class: 'vzh' }, title), fig, c); V.parts[k] = { fig, cap: c }; if (cap) c.textContent = cap; box.append(p); };
+    if (V.keys.includes('pwm')) make('pwm', 'Speed is a share of each cycle');
+    if (V.keys.includes('gate')) make('gate', 'Competition mode stands between the sketch and the motor');
+    if (V.keys.includes('map')) make('map', 'Distance sets the speed');
+    if (V.keys.includes('ring')) make('ring', 'The last 20 readings');
+    if (V.keys.includes('trace')) make('trace', 'Distance readings, last 8 seconds');
+    if (V.keys.includes('quad')) make('quad', 'Encoder channels A and B');
+    box.hidden = !box.children.length;
+    return box;
+  }
+  // gather what the sketch did since the last frame
+  function vizGather() {
+    const sim = B.sim; if (!sim) return;
+    const reads = sim.tl.reads.US || [];
+    for (let i = B.readIdx; i < reads.length; i++) {
+      const v = reads[i][1]; B.lastRaw = v;
+      if (v < 0 && has('skip')) continue;
+      if (has('store')) { B.ring[has('wrap') ? B.k % 20 : 0] = v; B.k++; }
+    }
+    B.readIdx = reads.length;
+    if (reads.length > 4000) { reads.length = 0; B.readIdx = 0; }
+    const g = sim.prog && sim.prog.globals ? sim.prog.globals() : {};
+    B.slot = 'slot' in g ? g.slot : null; B.total = 'total' in g ? g.total : null;
+    B.avg = has('avg') ? Math.trunc((B.total != null ? B.total : B.ring.reduce((a, b) => a + b, 0)) / 20) : null;
+    const now = performance.now();
+    if (B.lastRaw != null) B.hist.push([now, B.lastRaw, B.avg]);
+    while (B.hist.length && now - B.hist[0][0] > 8000) B.hist.shift();
+    if (sim.lib) {
+      const c = sim.lib.encCount;
+      if (B.encLast == null) B.encLast = c;
+      let guard = 0;
+      while (B.encLast !== c && guard++ < 200) { B.encDir = c > B.encLast ? 1 : -1; B.encLast += B.encDir; B.encSeq.push(B.encLast); }
+      if (B.encSeq.length > 24) B.encSeq.splice(0, B.encSeq.length - 24);
+    }
+  }
+  function vizDraw() {
+    if (B.rows && B.sim) {
+      const sim = B.sim;
+      for (const [row, id] of B.rows) {
+        const i = (B.ids || []).indexOf(id), ln = i + 1;
+        row.classList.toggle('ran', i >= 0 && !!sim.cov[ln] && sim.now - sim.lastT[ln] < 150000 && has('loop'));
+      }
+    }
+    if (!V.el || !V.el.isConnected) return;
+    vizGather();
+    const o = outputs(), P_ = V.parts, t = performance.now() / 1000;
+    if (P_.pwm) {
+      const sp = Math.min(255, Math.abs(Math.round(o.M1))), d = sp / 255, W = P_.pwm.fig.clientWidth || 440, per = 56, off = (t * 40) % per, hi = 18, lo = 70;
+      let path = `M0 ${lo}`;
+      for (let x0 = -per - off; x0 < W; x0 += per) { const x1 = x0 + d * per; path += ` L${x0} ${lo} L${x0} ${sp ? hi : lo} L${x1} ${sp ? hi : lo} L${x1} ${lo}`; }
+      const ay = lo - (lo - hi) * d;
+      P_.pwm.fig.innerHTML = `<svg viewBox="0 0 ${W} 96" class="vzsvg" role="img" aria-label="Motor power switching on and off. On ${Math.round(d * 100)} percent of each cycle."><defs><clipPath id="vzpc"><rect x="44" y="0" width="${W - 44}" height="96"/></clipPath></defs>${svgText(0, hi + 5, 'on')}${svgText(0, lo + 5, 'off')}<line x1="44" x2="${W}" y1="${lo}" y2="${lo}" stroke="${C.rule}"/><path d="${path}" fill="none" stroke="${C.ink}" stroke-width="2.5" clip-path="url(#vzpc)"/>${sp ? `<line x1="44" x2="${W}" y1="${ay}" y2="${ay}" stroke="${C.good}" stroke-width="2" stroke-dasharray="6 5"/>` : ''}</svg>`;
+      P_.pwm.cap.textContent = sp ? `Speed ${sp} of 255: on for ${Math.round(d * 100)}% of each cycle. The dashed green line is the average the motor feels.` : 'Speed 0: the motor is off.';
+    }
+    if (P_.gate) {
+      const lib = B.sim && B.sim.lib, req = lib ? (lib.reqSpd[1] ? (lib.reqDir[1] === 2 ? 'reverse ' : 'forward ') + lib.reqSpd[1] : 'stop') : 'stop';
+      const on = lib && lib.compMode, open = lib ? lib.gateOpen : true, got = Math.round(o.M1);
+      const gst = !on ? ['Off', 'passes everything', 'off'] : open ? ['Track closed', 'passes', 'ok'] : ['Track open', 'holds outputs off', 'bad'];
+      P_.gate.fig.replaceChildren(h('div', { class: 'vzgate' },
+        h('div', { class: 'vzbox' }, h('small', null, 'The sketch asks'), h('b', null, req)),
+        h('div', { class: 'vzarrow', 'aria-hidden': 'true' }),
+        h('div', { class: 'vzbox vzg ' + gst[2] }, h('small', null, 'Competition mode'), h('b', null, gst[0]), h('small', null, gst[1])),
+        h('div', { class: 'vzarrow', 'aria-hidden': 'true' }),
+        h('div', { class: 'vzbox' }, h('small', null, 'The motor gets'), h('b', null, got ? (got > 0 ? 'forward ' : 'reverse ') + Math.abs(got) : 'stop'))));
+    }
+    if (P_.map) {
+      const W = P_.map.fig.clientWidth || 440, H = 210, l = 40, r = 14, tp = 12, b = 40, X = cm => l + Math.min(150, Math.max(0, cm)) / 150 * (W - l - r), Y = s => H - b - s / 255 * (H - tp - b);
+      const usesAvg = /constrain\(average/.test(B.code || '');
+      const inp = usesAvg ? B.avg : B.lastRaw, sp = Math.abs(Math.round(o.M1));
+      const ticks = [0, 15, 50, 100, 150].map(v => `<line x1="${X(v)}" x2="${X(v)}" y1="${H - b}" y2="${H - b + 4}" stroke="${C.ink3}"/>${svgText(X(v), H - b + 18, v, { anchor: 'middle' })}`).join('') + [50, 255].map(v => `<line x1="${l - 4}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${C.rule}"/>${svgText(l - 8, Y(v) + 5, v, { anchor: 'end' })}`).join('');
+      const curve = `<polyline points="${X(0)},${Y(255)} ${X(15)},${Y(255)} ${X(100)},${Y(50)} ${X(150)},${Y(50)}" fill="none" stroke="${C.ink2}" stroke-width="3" stroke-linejoin="round"/>`;
+      const dot = inp != null && inp >= 0 ? `<line x1="${X(inp)}" x2="${X(inp)}" y1="${Y(sp)}" y2="${H - b}" stroke="${C.good}" stroke-dasharray="4 4"/><line x1="${l}" x2="${X(inp)}" y1="${Y(sp)}" y2="${Y(sp)}" stroke="${C.good}" stroke-dasharray="4 4"/><circle cx="${X(inp)}" cy="${Y(sp)}" r="7" fill="${C.good}" stroke="#fff" stroke-width="2"/>` : '';
+      P_.map.fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="vzsvg" role="img" aria-label="Speed against distance: 255 at 15 cm or closer, falling to 50 at 100 cm or farther.">${ticks}${curve}${svgText(X(1), Y(140), '255 at 15 cm or closer')}${svgText(X(150), Y(50) - 10, '50 at 100 cm or farther', { anchor: 'end' })}${dot}${svgText(W - r, H - 2, 'distance, cm', { anchor: 'end', fill: C.ink3 })}</svg>`;
+      P_.map.cap.textContent = inp == null ? 'Waiting for a reading.' : inp < 0 ? 'No echo: this pass is skipped.' : `${usesAvg ? 'Average' : 'Reading'} ${inp} cm gives speed ${sp}.`;
+    }
+    if (P_.trace) {
+      const W = P_.trace.fig.clientWidth || 440, H = 160, l = 34, r = 74, tp = 10, b = 22, now = performance.now(), X = ts => l + (1 - (now - ts) / 8000) * (W - l - r), Y = cm => H - b - Math.min(150, Math.max(0, cm)) / 150 * (H - tp - b);
+      const raw = B.hist.filter(p => p[1] >= 0).map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ');
+      const avg = B.hist.filter(p => p[2] != null).map(p => `${X(p[0]).toFixed(1)},${Y(p[2]).toFixed(1)}`).join(' ');
+      const lastP = B.hist[B.hist.length - 1];
+      const grid = [0, 50, 100, 150].map(v => `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${C.rule}"/>${svgText(l - 6, Y(v) + 5, v, { anchor: 'end' })}`).join('');
+      let labs = '';
+      if (lastP && lastP[1] >= 0) labs += svgText(W - r + 6, Y(lastP[1]) + (lastP[2] != null && lastP[2] > lastP[1] ? 14 : -2), 'readings', { fill: C.ink2 });
+      if (lastP && lastP[2] != null) labs += svgText(W - r + 6, Y(lastP[2]) + (lastP[2] > lastP[1] ? -2 : 14), 'average', { fill: C.ink, weight: 600 });
+      P_.trace.fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="vzsvg" role="img" aria-label="Distance readings over the last 8 seconds${avg ? ', with the moving average' : ''}.">${grid}<polyline points="${raw}" fill="none" stroke="${C.ink3}" stroke-width="1.5" stroke-linejoin="round"/>${avg ? `<polyline points="${avg}" fill="none" stroke="${C.ink}" stroke-width="3" stroke-linejoin="round"/>` : ''}${labs}${svgText(l, H - 2, 'cm, newest at the right', { fill: C.ink3 })}</svg>`;
+    }
+    if (P_.ring) {
+      if (!has('arr')) { P_.ring.fig.replaceChildren(h('p', { class: 'vzempty' }, 'The array appears when it is declared.')); P_.ring.cap.textContent = ''; }
+      else {
+        const slot = has('slot') ? (B.slot != null ? B.slot : 0) : null, newest = has('store') && B.k ? (has('wrap') ? (B.k - 1) % 20 : 0) : -1;
+        const cells = B.ring.map((v, i) => h('div', { class: 'vzcell' + (i === slot ? ' slot' : '') + (i === newest ? ' new' : '') }, h('small', null, String(i)), h('b', null, String(v))));
+        P_.ring.fig.replaceChildren(h('div', { class: 'vzring' }, cells));
+        const parts = [];
+        if (slot != null) parts.push(`slot ${slot}`);
+        if (has('total')) parts.push(`total ${B.total != null ? B.total : 0}`);
+        if (B.avg != null) parts.push(`average = total / 20 = ${B.avg}`);
+        P_.ring.cap.textContent = parts.join('   ');
+      }
+    }
+    if (P_.quad) {
+      const W = P_.quad.fig.clientWidth || 440, H = 120, n = 24, dx = (W - 30) / n, gray = [[0, 0], [1, 0], [1, 1], [0, 1]], st = c => gray[((c % 4) + 4) % 4];
+      const seq = B.encSeq.length ? B.encSeq : [B.encLast || 0];
+      const wave = (ch, y0) => { let x = 30 + (n - seq.length) * dx, s = st(seq[0])[ch], d = `M${x} ${y0 - s * 26}`; for (let i = 1; i < seq.length; i++) { x += dx; const v = st(seq[i])[ch]; if (v !== s) d += ` L${x} ${y0 - s * 26} L${x} ${y0 - v * 26}`; s = v; } d += ` L${W} ${y0 - s * 26}`; return d; };
+      P_.quad.fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="vzsvg" role="img" aria-label="Encoder channels A and B as square waves.">${svgText(0, 38, 'A', { weight: 600 })}${svgText(0, 98, 'B', { weight: 600 })}<path d="${wave(0, 48)}" fill="none" stroke="${C.navy}" stroke-width="2.5"/><path d="${wave(1, 108)}" fill="none" stroke="${C.mid}" stroke-width="2.5"/></svg>`;
+      const c = B.sim && B.sim.lib ? B.sim.lib.encCount : 0;
+      P_.quad.cap.textContent = `Count ${c}. Every change on A or B is one count. ` + (B.encDir > 0 ? 'A changed first, so the count goes up.' : B.encDir < 0 ? 'B changed first, so the count goes down.' : 'Turn the encoder.');
+    }
+  }
+
   function buildView() {
     const done = P.lesson >= LS.steps.length;
     const v = h('div', { class: 'bd' });
@@ -11982,7 +12142,11 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     const left = h('section', { class: 'bdleft' }), right = h('section', { class: 'bdright', 'aria-label': 'The board' });
     v.append(h('div', { class: 'bdbody' }, left, right));
     right.append(makeBoard(done ? 'enc' : st.part), boardBox = h('p', { class: 'obhint bdstate', role: 'status' }));
+    right.append(vizPanel(done ? LS.activity.viz : st.viz));
+    right.classList.toggle('hasviz', !V.el.hidden);
     right.append(manualControls(done ? 'enc' : st.part));
+    B.noise = !done && (st.part === 'sense' || st.part === 'filter');
+    B.rows = [];
     if (done) { left.append(...activityView()); return v; }
 
     const card = h('div', { class: 'bdcard' });
@@ -12003,10 +12167,12 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
       if (isNew) {
         input = h('input', { type: 'text', class: 'bdinput', spellcheck: 'false', autocomplete: 'off', autocapitalize: 'off', 'aria-label': 'Type the line: ' + target.trim(), placeholder: '' });
         const indent = (target.match(/^ */) || [''])[0].length;
-        codeBox.append(h('div', { class: 'bdline typing' }, h('span', { class: 'bdln' }, String(n)), h('span', { class: 'bdind' }, ' '.repeat(indent)), input));
+        const row = h('div', { class: 'bdline typing' }, h('span', { class: 'bdln' }, String(n)), h('span', { class: 'bdind' }, ' '.repeat(indent)), input);
+        codeBox.append(row); B.rows.push([row, l.id]);
       } else {
         const old = lines.find(x => x.id === l.id), fresh = !old || old.text !== l.text;
-        codeBox.append(h('div', { class: 'bdline' + (fresh && !st.op ? ' given' : fresh ? ' given' : '') }, h('span', { class: 'bdln' }, String(n)), h('span', { class: 'bdtxt', html: H.highlight(l.text) })));
+        const row = h('div', { class: 'bdline' + (fresh ? ' given' : '') }, h('span', { class: 'bdln' }, String(n)), h('span', { class: 'bdtxt', html: H.highlight(l.text) }));
+        codeBox.append(row); B.rows.push([row, l.id]);
       }
     }
     left.append(h('div', { class: 'bdcodewrap' }, codeBox));
@@ -12020,13 +12186,13 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     left.append(foot);
 
     // run what is on screen: before the line is typed, the sketch without it
-    const runNow = code => {
+    const runNow = (code, ids) => {
       if (!/void\s+setup\s*\(/.test(code) || !/void\s+loop\s*\(/.test(code)) { stopSim(); msg.textContent = ''; drawBoard(); if (boardBox) boardBox.textContent = 'Nothing runs until the sketch has setup() and loop().'; return; }
-      const ok = startSim(code); if (!ok) msg.textContent = 'This sketch does not compile: ' + B.err;
+      const ok = startSim(code, ids); if (!ok) msg.textContent = 'This sketch does not compile: ' + B.err;
     };
     if (input) {
       cont.disabled = true;
-      runNow(lines.map(l => l.text).join('\n') + '\n');
+      runNow(lines.map(l => l.text).join('\n') + '\n', lines.map(l => l.id));
       let tries = 0;
       const check = () => {
         const val = input.value;
@@ -12036,7 +12202,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
           input.disabled = true; input.value = target.trim();
           const runs = /void\s+setup\s*\(/.test(code) && /void\s+loop\s*\(/.test(code);
           msg.className = 'bdmsg good'; msg.textContent = runs ? 'Running.' : 'Correct.';
-          if (runs) startSim(code);
+          if (runs) startSim(code, programAt(P.lesson).map(l => l.id));
           const w = left.querySelector('.bdwatch'); if (w) w.hidden = false;
           // stay on this screen to watch; Continue goes on
           cont.disabled = false; cont.textContent = 'Continue';
@@ -12055,7 +12221,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
       setTimeout(() => input.focus(), 50);
     } else {
       // an explain step: apply the given changes and run
-      runNow(programAt(P.lesson + 1).map(l => l.text).join('\n') + '\n');
+      { const pr = programAt(P.lesson + 1); runNow(pr.map(l => l.text).join('\n') + '\n', pr.map(l => l.id)); }
       }
     applyMode();
     return v;

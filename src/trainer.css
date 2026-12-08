@@ -266,3 +266,33 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .opn .trdoc h4 { font: 650 15px var(--tfont); margin: 14px 0 4px; }
 .opn .trsec details summary { cursor: pointer; font-weight: 600; margin: 10px 0; }
 .opn .trdoc h2 { color: var(--ink); }
+
+/* v0.4 concept pictures beside the board (Task 2) */
+.bdline.ran { background: rgba(31,157,85,.22); box-shadow: inset 3px 0 0 #3FCF7F; }
+.vz { display: flex; flex-direction: column; gap: 10px; }
+.vzp { margin: 0; background: #fff; border: 1px solid var(--rule); border-radius: 14px; padding: 12px 14px 10px; }
+.vzh { font-weight: 600; font-size: 14px; color: #1E2329; margin-bottom: 6px; }
+.vzsvg { display: block; width: 100%; height: auto; overflow: visible; }
+.vzsvg .vzt { font: 13px "Roboto Flex", Roboto, system-ui, sans-serif; fill: #5E6773; paint-order: stroke; stroke: #fff; stroke-width: 4px; font-variant-numeric: tabular-nums; }
+.vzcap { margin: 6px 0 0; font-size: 14px; color: #1E2329; font-variant-numeric: tabular-nums; white-space: pre-wrap; min-height: 20px; }
+.vzcap:empty { display: none; }
+.vzempty { margin: 0; color: #5E6773; font-size: 14px; }
+.vzgate { display: grid; grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr) 18px minmax(0, 1fr); align-items: stretch; gap: 4px; }
+.vzbox { border: 1px solid var(--rule); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 2px; min-width: 0; transition: background .15s, border-color .15s; }
+.vzbox small { color: #5E6773; font-size: 12px; }
+.vzbox b { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.vzg.ok { background: #E9F6EF; border-color: #9FD9B8; }
+.vzg.bad { background: #FBECEA; border-color: #EDB1AA; }
+.vzg.bad b { color: #B32A1E; }
+.vzarrow { align-self: center; height: 2px; background: #9AA2AD; position: relative; }
+.vzarrow::after { content: ""; position: absolute; right: -1px; top: -4px; border: 5px solid transparent; border-left: 7px solid #9AA2AD; border-right: 0; }
+.vzring { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; }
+.vzcell { border: 1px solid var(--rule); border-radius: 6px; padding: 2px 0 3px; text-align: center; display: flex; flex-direction: column; transition: background .12s; }
+.vzcell small { font-size: 11px; color: #9AA2AD; line-height: 14px; }
+.vzcell b { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 18px; }
+.vzcell.new { background: #E9F6EF; }
+.vzcell.slot { border: 2px solid #1E2329; padding: 1px 0 2px; }
+@media (prefers-reduced-motion: reduce) { .vzbox, .vzcell { transition: none; } }
+.bdright > svg.tfig { flex-shrink: 0; max-height: 56vh; }
+.bdright.hasviz > svg.tfig { max-height: 42vh; }
+.vzfig { min-width: 0; }
