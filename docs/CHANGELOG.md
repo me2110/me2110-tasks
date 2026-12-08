@@ -2,6 +2,8 @@
 
 ## Mechatronics Trainer v0.4 preview (December 2026)
 
+- State Builder: switch and track conditions add **just closed (rising edge)** and **just opened (falling edge)**, true for one pass of loop() when the switch changes. Same change as the Logic Sandbox.
+
 - Task 2 concept pictures beside the board, drawn live from the running sketch:
   - speed as a share of each cycle, with the average (Part 1)
   - the lines that are running light up in the sketch (all parts)
