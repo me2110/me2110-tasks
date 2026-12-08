@@ -296,3 +296,17 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .bdright > svg.tfig { flex-shrink: 0; max-height: 56vh; }
 .bdright.hasviz > svg.tfig { max-height: 42vh; }
 .vzfig { min-width: 0; }
+
+/* v0.4: one look for code everywhere */
+.obcodehd { margin: 14px 0 0; font-size: 13px; color: var(--ink2); }
+.obcodeview { overflow-x: auto; margin: 6px 0 14px; }
+.obcodeview .bdline { min-width: max-content; }
+.bdtype code.bdtxt { background: #1f272a; color: #dae3e3; border-color: #1f272a; white-space: pre; overflow-x: auto; max-width: 100%; }
+.bdeditor { display: flex; align-items: flex-start; padding: 12px 0; }
+.bdgut { width: 40px; flex: none; text-align: right; padding-right: 14px; color: #6f7c80; font: 12.5px/24px "Roboto Mono", ui-monospace, Menlo, monospace; white-space: pre; padding-top: 0; }
+.bdstack { position: relative; flex: 1; min-width: 0; overflow-x: auto; }
+.bdhl, .bdeditor .bdedit { font: 15px/24px "Roboto Mono", ui-monospace, Menlo, monospace; margin: 0; padding: 0 12px 0 0; white-space: pre; tab-size: 2; letter-spacing: 0; }
+.bdhl { color: #dae3e3; pointer-events: none; position: absolute; inset: 0 auto auto 0; min-width: 100%; }
+.bdeditor .bdedit { position: relative; display: block; min-height: 0; color: transparent; caret-color: #fff; background: transparent; border: 0; outline: none; resize: none; overflow: hidden; }
+.bdeditor .bdedit::selection { background: rgba(120,160,255,.35); color: transparent; }
+.bdeditor:focus-within { box-shadow: 0 0 0 2px #EAAA00; }
