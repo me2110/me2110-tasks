@@ -21,6 +21,25 @@
     return e;
   }
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  // Code shown anywhere in the Trainer uses the builder's look: dark box, line numbers, highlighting.
+  // A line spec is a string, or { t, v, on }: t is the text (or a function of the live state), v adds
+  // a live value as a trailing comment, on lights the line green while it is doing something.
+  function codeView(lines, label) {
+    const wrap = h('div', { class: 'bdcodewrap obcodeview', role: 'group', 'aria-label': label || 'Code' });
+    const rows = lines.map((spec, i) => {
+      const s = typeof spec === 'string' ? { t: spec } : spec, txt = h('span', { class: 'bdtxt' });
+      const row = h('div', { class: 'bdline' }, h('span', { class: 'bdln' }, String(i + 1)), txt);
+      wrap.append(row);
+      return { s, row, txt, last: null };
+    });
+    const update = () => rows.forEach(r => {
+      const tx = typeof r.s.t === 'function' ? r.s.t(S, P) : r.s.t, v = r.s.v ? r.s.v(S, P) : null, key = tx + '|' + v;
+      if (key !== r.last) { r.last = key; r.txt.innerHTML = H.highlight(tx).replace(/\n+$/, '') + (v != null && v !== '' ? `<span class="c">   // ${esc(String(v))}</span>` : ''); }
+      r.row.classList.toggle('ran', !!(r.s.on && r.s.on(S, P)));
+    });
+    update();
+    return { el: wrap, update };
+  }
   const md = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
   const TASKS = ['Board familiarization', 'Switch bounce', 'Build a sketch', 'Timed outputs', 'Competition-ready controller'];
 
@@ -29,7 +48,7 @@
   const fresh = () => ({ v: 2, screen: SC[0].id, res: {}, notes: {}, done: {}, lesson: 0, code: null, activity: null, actPass: false });
 
   // ------------------------------------------------------------------ live state from the Teensy
-  const S = { ready: false, status: 'idle', in: [], seen: {}, pot: null, potMin: 1023, potMax: 0, enc: null, encMin: null, encMax: null, encZero: 0, us: null, lidar: null, count: 0, bounces: [], frame: null };
+  const S = { ready: false, status: 'idle', in: [], seen: {}, pot: null, potMin: 1023, potMax: 0, enc: null, encMin: null, encMax: null, encZero: 0, us: null, lidar: null, count: 0, countAt: 0, lastIn: 1, bounces: [], frame: null, cmd: { M: [null, [1, 0], [1, 0]], D: [0, 0, 0, 0, 0] } };
   function resetSeen() {
     S.seen = {}; S.potMin = 1023; S.potMax = 0; S.potLo = S.potHi = false; S.encMin = S.encMax = null; S.encUp = S.encDown = false;
     S.usNear = S.usFar = S.lidarNear = S.lidarFar = false; S.bounces = []; S.count = 0;
@@ -38,7 +57,7 @@
   function onLine(l) {
     let m;
     if ((m = /^E (\d) ([01])/.exec(l))) {
-      const n = +m[1], v = +m[2]; S.in[n] = v;
+      const n = +m[1], v = +m[2]; S.in[n] = v; if (v) S.lastIn = n;
       const s = S.seen[n] || (S.seen[n] = {});
       if (v) s.closed = true; else if (s.closed) s.released = true;
     } else if ((m = /^S (-?\d+) (-?\d+) (\S+) (\S+)/.exec(l))) sensors(+m[1], +m[2], m[3], m[4]);
@@ -46,7 +65,7 @@
       S.frame = { b: m[1].split('').map(Number), pot: +m[2], enc: +m[3], us: m[4] === '-' ? null : +m[4], lidar: m[5] === '-' ? null : +m[5] };
       sensors(+m[2], +m[3], m[4], m[5]);
     }
-    else if ((m = /^C (\d+)/.exec(l))) S.count = +m[1];
+    else if ((m = /^C (\d+)/.exec(l))) { if (+m[1] > S.count) S.countAt = Date.now(); S.count = +m[1]; }
     else if ((m = /^B (CLOSE|OPEN|GLITCH) (\d+) (\d+)/.exec(l))) { S.bounces.push({ kind: m[1], flips: +m[2], us: +m[3] }); if (S.bounces.length > 100) S.bounces.shift(); }
     tick();
   }
@@ -63,7 +82,14 @@
     if (st === 'ready') applyMode();   // a fresh HELLO: the Teensy restarted or just connected
     tick(); renderPill();
   }
-  const send = c => { if (link && S.ready) link.send(c); };
+  const send = c => {
+    if (!link || !S.ready) return;
+    let m;
+    if ((m = /^M (\d) (\d) (\d+)/.exec(c))) S.cmd.M[+m[1]] = [+m[2], +m[3]];
+    else if ((m = /^D (\d) (\d)/.exec(c))) S.cmd.D[+m[1]] = +m[2];
+    else if (/^MODE /.test(c)) S.cmd = { M: [null, [1, 0], [1, 0]], D: [0, 0, 0, 0, 0] };
+    link.send(c);
+  };
 
   // ------------------------------------------------------------------ connection pill
   let pill = null;
@@ -120,6 +146,7 @@
   function back() { const i = SC.indexOf(screen()); if (i > 0) gotoScreen(SC[i - 1].id); }
   function needMet(sc) { return !sc.need || !!P.res[sc.id] || !!sc.need(S, P); }
 
+  let codeTimer = 0;
   function onboardView() {
     const sc = screen(), i = SC.indexOf(sc), inTask = SC.filter(s => s.task === sc.task), k = inTask.indexOf(sc);
     const v = h('div', { class: 'ob' });
@@ -134,7 +161,13 @@
     card.append(h('h1', { id: 'obtitle', class: 'obtitle', tabindex: '-1' }, sc.title));
     for (const p of sc.body || []) card.append(h('p', { class: 'obbody', html: md(p) }));
     if (sc.list) card.append(h('ul', { class: 'oblist' }, sc.list.map(x => h('li', { html: md(x) }))));
+    clearInterval(codeTimer);
     ob = { sc };
+    if (sc.code) {
+      ob.code = codeView(sc.code, sc.codeLabel || 'What the trainer sketch runs');
+      card.append(h('p', { class: 'obcodehd' }, sc.codeLabel || 'What the trainer sketch runs'), ob.code.el);
+      codeTimer = setInterval(() => { if (ob && ob.code && ob.code.el.isConnected) ob.code.update(); else clearInterval(codeTimer); }, 120);
+    }
     if (sc.widget) { ob.widget = WIDGETS[sc.widget.type](sc.widget, sc); card.append(ob.widget.el); }
     for (const p of sc.after || []) card.append(h('p', { class: 'obbody', html: md(p) }));
     ob.failBox = h('div', { class: 'obfail', hidden: true });
@@ -166,6 +199,7 @@
   function tickOnboard() {
     if (!ob) return;
     if (ob.widget && ob.widget.tick) ob.widget.tick();
+    if (ob.code) ob.code.update();
     const sc = ob.sc;
     if (!sc.ask && ob.cont) {
       const ok = !sc.need || needMet(sc);
@@ -285,7 +319,7 @@
         stats.replaceChildren(us.length ? h('div', { class: 'obstats' }, h('div', null, h('span', null, 'Measured'), h('b', null, String(us.length))), h('div', null, h('span', null, 'Longest'), h('b', null, (Math.max(...us) / 1000).toFixed(2) + ' ms')), h('div', null, h('span', null, 'Typical'), h('b', null, (us.slice().sort((a, b) => a - b)[us.length >> 1] / 1000).toFixed(2) + ' ms'))) : h('p', { class: 'obhint' }, 'Waiting for the first press.'));
       } };
     },
-    code(w) { return { el: h('pre', { class: 'obcode' }, w.text) }; },
+    code(w) { return { el: codeView([].concat(w.text)).el }; },
     note(w) {
       const t = h('textarea', { class: 'obnote', rows: 5, placeholder: w.placeholder || '', 'aria-label': w.placeholder || 'Note' }, P.notes[w.key] || '');
       t.addEventListener('input', () => { P.notes[w.key] = t.value; save(); tickOnboard(); });
@@ -540,7 +574,7 @@
     if (P_.quad) {
       const W = P_.quad.fig.clientWidth || 440, H = 120, n = 24, dx = (W - 30) / n, gray = [[0, 0], [1, 0], [1, 1], [0, 1]], st = c => gray[((c % 4) + 4) % 4];
       const seq = B.encSeq.length ? B.encSeq : [B.encLast || 0];
-      const wave = (ch, y0) => { let x = 30 + (n - seq.length) * dx, s = st(seq[0])[ch], d = `M${x} ${y0 - s * 26}`; for (let i = 1; i < seq.length; i++) { x += dx; const v = st(seq[i])[ch]; if (v !== s) d += ` L${x} ${y0 - s * 26} L${x} ${y0 - v * 26}`; s = v; } d += ` L${W} ${y0 - s * 26}`; return d; };
+      const wave = (ch, y0) => { let x = seq.length < 2 ? 30 : 30 + (n - seq.length) * dx, s = st(seq[0])[ch], d = `M${x} ${y0 - s * 26}`; for (let i = 1; i < seq.length; i++) { x += dx; const v = st(seq[i])[ch]; if (v !== s) d += ` L${x} ${y0 - s * 26} L${x} ${y0 - v * 26}`; s = v; } d += ` L${W} ${y0 - s * 26}`; return d; };
       P_.quad.fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="vzsvg" role="img" aria-label="Encoder channels A and B as square waves.">${svgText(0, 38, 'A', { weight: 600 })}${svgText(0, 98, 'B', { weight: 600 })}<path d="${wave(0, 48)}" fill="none" stroke="${C.navy}" stroke-width="2.5"/><path d="${wave(1, 108)}" fill="none" stroke="${C.mid}" stroke-width="2.5"/></svg>`;
       const c = B.sim && B.sim.lib ? B.sim.lib.encCount : 0;
       P_.quad.cap.textContent = `Count ${c}. Every change on A or B is one count. ` + (B.encDir > 0 ? 'A changed first, so the count goes up.' : B.encDir < 0 ? 'B changed first, so the count goes down.' : 'Turn the encoder.');
@@ -592,7 +626,7 @@
       }
     }
     left.append(h('div', { class: 'bdcodewrap' }, codeBox));
-    if (target) left.append(h('div', { class: 'bdtype' }, h('span', null, 'Type'), h('code', null, target.trim())));
+    if (target) left.append(h('div', { class: 'bdtype' }, h('span', null, 'Type'), h('code', { class: 'bdtxt', html: H.highlight(target.trim()).replace(/\n+$/, '') })));
     if (st.watch) left.append(h('p', { class: 'bdwatch', hidden: true, html: md('**Watch:** ' + st.watch) }));
     left.append(msg);
     const foot = h('div', { class: 'obfoot bdfoot' });
@@ -659,9 +693,18 @@
     out.push(h('div', { class: 'bdcard' }, h('h1', { class: 'obtitle', tabindex: '-1' }, A.title), ...A.body.map(p => h('p', { class: 'obbody', html: md(p) })),
       h('ul', { class: 'oblist' }, A.requirements.map(r => h('li', { html: md(r) })))));
     const src = P.activity || (window.TrainerSketches || {}).T2_Ultrasonic_Motor_Control || '';
-    const ta = h('textarea', { class: 'bdedit', spellcheck: 'false', 'aria-label': 'Sketch for the encoder activity' }, src);
-    ta.addEventListener('input', () => { P.activity = ta.value; save(); });
-    ta.addEventListener('keydown', e => { if (e.key === 'Tab') { e.preventDefault(); const s = ta.selectionStart; ta.setRangeText('  ', s, ta.selectionEnd, 'end'); } });
+    const ta = h('textarea', { class: 'bdedit', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', wrap: 'off', 'aria-label': 'Sketch for the encoder activity' }, src);
+    const hl = h('pre', { class: 'bdhl bdtxt', 'aria-hidden': 'true' }), gut = h('div', { class: 'bdgut', 'aria-hidden': 'true' });
+    const paint = () => {
+      const ls = ta.value.split('\n');
+      hl.innerHTML = H.highlight(ta.value).replace(/\n+$/, '') + '\n';
+      gut.textContent = ls.map((_, i) => i + 1).join('\n');
+      ta.style.height = (ls.length * 24 + 8) + 'px';
+      ta.style.width = `max(100%, ${Math.max(...ls.map(l => l.length)) + 4}ch)`;
+    };
+    ta.addEventListener('input', () => { P.activity = ta.value; save(); paint(); });
+    paint();
+    ta.addEventListener('keydown', e => { if (e.key === 'Tab') { e.preventDefault(); const s = ta.selectionStart; ta.setRangeText('  ', s, ta.selectionEnd, 'end'); P.activity = ta.value; save(); paint(); } });
     const msg = h('div', { class: 'bdmsg', role: 'status' });
     const run = h('button', { type: 'button', class: 'tqbtn', onclick: () => { msg.className = 'bdmsg'; msg.textContent = startSim(ta.value) ? 'Running on the simulator' + (S.ready ? ' and your board.' : '.') : 'Does not compile. ' + B.err; } }, 'Run');
     const chk = h('button', { type: 'button', class: 'tpbtn', onclick: () => {
@@ -673,7 +716,7 @@
     } }, 'Check it');
     const hints = h('details', { class: 'bdhints' }, h('summary', null, 'Hints'), h('ol', null, A.hints.map(x => h('li', { html: md(x) }))));
     const fin = h('div', { class: 'obrow', hidden: !P.actPass }, logBtn(2), h('button', { type: 'button', class: 'tpbtn', onclick: () => { P.done.t2 = true; save(); stopSim(); send('MODE IDLE'); setLocked(); render(); } }, 'Finish Task 2 and open the Logic Sandbox'));
-    out.push(h('div', { class: 'bdcodewrap' }, ta), h('div', { class: 'obrow' }, run, chk, h('button', { type: 'button', class: 'tqlink', onclick: () => { P.lesson = LS.steps.length - 1; save(); render(); } }, 'Back to the last step')), msg, hints, fin, h('div', { style: 'height:24px' }));
+    out.push(h('div', { class: 'bdcodewrap bdeditor' }, gut, h('div', { class: 'bdstack' }, hl, ta)), h('div', { class: 'obrow' }, run, chk, h('button', { type: 'button', class: 'tqlink', onclick: () => { P.lesson = LS.steps.length - 1; save(); render(); } }, 'Back to the last step')), msg, hints, fin, h('div', { style: 'height:24px' }));
     setTimeout(() => { msg.textContent = startSim(ta.value) ? 'Running. Edit the sketch, then press Run.' : 'Does not compile. ' + B.err; }, 0);
     return out;
   }
