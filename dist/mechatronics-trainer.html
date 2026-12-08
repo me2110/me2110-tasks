@@ -11464,7 +11464,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
   L.steps = [
     // ---------------------------------------------------------------- Part 1
     { part: 'motor', title: 'Every sketch starts with the library',
-      body: ['The trainer sketch is still on the Teensy. From here on, the sketch typed below runs in the browser and drives the real board through it.', 'The first line brings in the me2110 library, the code that knows how the driver board is wired.'],
+      body: ['The first line brings in the me2110 library, the code that knows how the driver board is wired.', 'Normally a lot of code goes into the messiness of physical inputs, like switch bounce, and into following the competition rules. The me2110 library already has that code working, and each of those jobs takes a single line. Smoothing a noisy sensor is built by hand in Part 5, so the idea behind it is clear.', 'The next steps walk through the key concepts behind a competition-ready robot. The trainer sketch stays on the Teensy: the sketch typed below runs in the browser and drives the real board through it.'],
       op: ['add', 'top', 'inc', '#include <me2110.h>'] },
     { part: 'motor', title: 'Create the robot',
       body: ['This line makes an object named `robot`. Every command to the board goes through it, as in `robot.moveMotor(...)`.'],
