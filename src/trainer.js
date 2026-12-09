@@ -57,7 +57,7 @@
   function onLine(l) {
     let m;
     if ((m = /^E (\d) ([01])/.exec(l))) {
-      const n = +m[1], v = +m[2]; S.in[n] = v; if (v) S.lastIn = n;
+      const n = +m[1], v = +m[2]; S.in[n] = v; if (v) S.lastIn = n; if (n === 1) { (S.ev1 = S.ev1 || []).push([Date.now(), v]); if (S.ev1.length > 400) S.ev1.splice(0, 200); }
       const s = S.seen[n] || (S.seen[n] = {});
       if (v) s.closed = true; else if (s.closed) s.released = true;
     } else if ((m = /^S (-?\d+) (-?\d+) (\S+) (\S+)/.exec(l))) sensors(+m[1], +m[2], m[3], m[4]);
@@ -148,6 +148,7 @@
 
   let codeTimer = 0;
   function onboardView() {
+    S.enter = Date.now();
     const sc = screen(), i = SC.indexOf(sc), inTask = SC.filter(s => s.task === sc.task), k = inTask.indexOf(sc);
     const v = h('div', { class: 'ob' });
     v.append(h('div', { class: 'obtop' },
@@ -214,6 +215,42 @@
   // ------------------------------------------------------------------ widgets
   const big = (v, unit) => h('div', { class: 'obbig' }, h('b', null, v), unit ? h('span', null, unit) : null);
   const tickRow = items => h('div', { class: 'obticks' }, items.map(([ok, label]) => h('span', { class: 'obtick' + (ok ? ' ok' : '') }, label)));
+  // a labeled single-choice group (radio buttons)
+  function choice(label, opts, get, setv) {
+    const name = 'ch' + Math.random().toString(36).slice(2, 8);
+    const g = h('div', { class: 'chg', role: 'radiogroup', 'aria-label': label }, h('span', { class: 'chl' }, label));
+    opts.forEach(([v, txt]) => {
+      const inp = h('input', { type: 'radio', name, value: v }); if (get() === v) inp.checked = true;
+      inp.addEventListener('change', () => { if (inp.checked) setv(v); });
+      g.append(h('label', { class: 'cho' }, inp, h('span', null, txt)));
+    });
+    return g;
+  }
+  // the voltage at D37 and readButton(1) over the last 6 s, from the board
+  function liveWave1() {
+    const box = h('figure', { class: 'wlwave' }, h('figcaption', { class: 'vzh' }, 'Track input #1 over time')), plot = h('div'), now1 = h('p', { class: 'obhint', role: 'status' });
+    box.append(plot, now1);
+    const hist = [], SPAN = 6000; let was = false;
+    const draw = () => {
+      if (!plot.isConnected) { if (was) clearInterval(iv); return; } was = true;
+      const now = performance.now(), c = !!S.in[1];
+      hist.push([now, c]); while (hist.length && now - hist[0][0] > SPAN + 200) hist.shift();
+      const W = Math.max(280, plot.clientWidth || 520), L = 118, R = 12, X = ts => L + (1 - (now - ts) / SPAN) * (W - L - R);
+      const lane = (y0, hgt, hiWhen) => { let d = '', prev = null; for (const [ts, cl] of hist) { const y = cl === hiWhen ? y0 : y0 + hgt, x = Math.max(L, X(ts)); d += d ? (prev !== y ? ` L${x.toFixed(1)} ${prev} L${x.toFixed(1)} ${y}` : ` L${x.toFixed(1)} ${y}`) : `M${x.toFixed(1)} ${y}`; prev = y; } return d + (prev != null ? ` L${W - R} ${prev}` : ''); };
+      const T = (x, y, s, o = '') => `<text x="${x}" y="${y}" class="vzt" ${o}>${s}</text>`;
+      plot.innerHTML = `<svg viewBox="0 0 ${W} 150" class="vzsvg" role="img" aria-label="${S.ready ? `D37 is at ${c ? '0 V' : '3.3 V'}; readButton(1) returns ${c ? 1 : 0}.` : 'No board connected.'}">
+        ${T(0, 22, 'D37 voltage', 'font-weight="600" fill="#1E2329"')}${T(L - 8, 26, '3.3 V', 'text-anchor="end"')}${T(L - 8, 62, '0 V', 'text-anchor="end"')}
+        <line x1="${L}" x2="${W - R}" y1="22" y2="22" stroke="#E3E6EA"/><line x1="${L}" x2="${W - R}" y1="58" y2="58" stroke="#E3E6EA"/>
+        <path d="${lane(22, 36, false)}" fill="none" stroke="#27ae60" stroke-width="3" stroke-linejoin="round"/>
+        ${T(0, 98, 'readButton(1)', 'font-weight="600" fill="#1E2329" font-family="Roboto Mono, monospace"')}${T(L - 8, 102, '1', 'text-anchor="end"')}${T(L - 8, 138, '0', 'text-anchor="end"')}
+        <line x1="${L}" x2="${W - R}" y1="98" y2="98" stroke="#E3E6EA"/><line x1="${L}" x2="${W - R}" y1="134" y2="134" stroke="#E3E6EA"/>
+        <path d="${lane(98, 36, true)}" fill="none" stroke="#1E2329" stroke-width="3" stroke-linejoin="round"/></svg>`;
+      const t2 = S.ready ? (c ? 'Circuit closed: D37 at 0 V, readButton(1) = 1.' : 'Circuit open: D37 at 3.3 V, readButton(1) = 0.') : 'Connect the Teensy to see the input.';
+      if (now1.textContent !== t2) now1.textContent = t2;
+    };
+    const iv = setInterval(draw, 50); setTimeout(draw, 0);
+    return { el: box, stop() { clearInterval(iv); } };
+  }
   const WIDGETS = {
     copy(w) {
       const b = h('button', { type: 'button', class: 'tqbtn' }, 'Copy');
@@ -368,6 +405,30 @@
       };
       const iv = setInterval(draw, 40); draw();
       return { el: box, stop() { clearInterval(iv); } };
+    },
+    // live trace of the track input (D37) from the board: the voltage and what readButton(1) returns
+    wave1(w) { const lw = liveWave1(); return { el: lw.el, stop: lw.stop }; },
+    // the first switch: watch the trace, then classify it as momentary or latching
+    sw1(w, sc) {
+      const lw = liveWave1(), q = choice('This switch is', [['momentary', 'Momentary: returns when released'], ['latching', 'Latching: holds until actuated again']], () => (P.cls || {}).sw1, v => { (P.cls = P.cls || {}).sw1 = v; save(); tickOnboard(); });
+      return { el: h('div', { class: 'wl' }, lw.el, q), stop: lw.stop };
+    },
+    // fail-safe wiring: what the input reads in each case, NO against NC
+    failtable() {
+      const rows = [['Not actuated', '0 (open)', '1 (closed)'], ['Actuated', '1 (closed)', '0 (open)'], ['Wire cut or switch broken', '0: looks idle, robot keeps moving', '0: looks actuated, robot stops']];
+      return { el: h('div', { class: 'wltablew', tabindex: '0', role: 'region', 'aria-label': 'readButton(1) for normally open and normally closed wiring' }, h('table', { class: 'wltable' },
+        h('caption', null, 'What readButton(1) returns'),
+        h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Switch state'), h('th', { scope: 'col' }, 'Wired to NO'), h('th', { scope: 'col' }, 'Wired to NC'))),
+        h('tbody', null, rows.map((r, i) => h('tr', { class: i === 2 ? 'fault' : '' }, h('th', { scope: 'row' }, r[0]), h('td', null, r[1]), h('td', null, r[2])))))) };
+    },
+    // the three switch types: classify each one's action and contacts
+    swtypes(w, sc) {
+      const lw = liveWave1(), cls = () => (P.cls = P.cls || {});
+      const set = (k, v) => { cls()[k] = v; save(); tickOnboard(); };
+      const cards = [['push', 'Pushbutton'], ['roller', 'Roller limit switch'], ['arm', 'Long-arm limit switch']].map(([k, name]) => h('fieldset', { class: 'swcard' }, h('legend', null, name),
+        choice('Action', [['momentary', 'Momentary'], ['latching', 'Latching']], () => cls()[k + 'Act'], v => set(k + 'Act', v)),
+        choice('Contacts', [['no', 'NO only'], ['nc', 'NC only'], ['both', 'NO and NC']], () => cls()[k + 'Con'], v => set(k + 'Con', v))));
+      return { el: h('div', { class: 'wl' }, lw.el, h('div', { class: 'swcards' }, cards)), stop: lw.stop };
     },
     // wiring lesson 2: a switch closes a loop between a signal pin and GND
     loop(w, sc) {
@@ -583,7 +644,7 @@
   // the live board: the simulator's board drawing with this part's kit attached
   const LIVE_PARTS = {
     motor: { kind: 'motor', x: 221, y: -30, wires: [['a', '#4M1.a', 'pwr', 0], ['b', '#4M1.b', 'gnd', 0]] },
-    button4: { kind: 'button', x: 640, y: 400, label: 'Input 4', lx: 672, ly: 452, opts: { face: 'L' }, wires: [['COM', '#8.SCK1', 'c', 2], ['NO', '#7.GND', 'gnd', 5]] },
+    button4: { kind: 'button', x: 640, y: 400, label: 'Input 4', lx: 672, ly: 452, opts: { face: 'L' }, wires: [['NO', '#8.SCK1', 'c', 2], ['COM', '#7.GND', 'gnd', 5]] },
     plugs: { kind: 'plugs', x: 199, y: 540, label: 'Track #1', lx: 272, ly: 566, wires: [['D37', '#1.D37', 'pwr', 2], ['GND', '#1.GND', 'gnd', 1]] },
     ultrasonic: { kind: 'ultrasonic', x: -70, y: 147, wires: [['Vcc', '#9.3.3V', 'pwr', 0], ['TRIG', '#9.TRIG', 'a', 0], ['ECHO', '#9.ECHO', 'd', 0], ['GND', '#9.GND', 'gnd', 0]] },
     encoder: { kind: 'encoder', x: 640, y: 279, label: 'Encoder', wires: [['GND', '#7.GND', 'gnd', 0], ['ENCB', '#7.ENCB', 'b', 0], ['ENCA', '#7.ENCA', 'd', 0]] },
