@@ -57,16 +57,18 @@
 
   // a short wiring lesson before the first wiring diagram
   add({ id: 'wire1', task: 0, title: 'What the colors mean',
-    body: ['Every screw terminal in the wiring figures has a short colored line. The color tells what that pin does. Tap each pin.'],
+    body: ['In the wiring figures, every pin on the board has a short colored line. The color tells what that pin does. Tap each pin.', 'The colors belong to the pins in the figures, not to the wires. Kit wires come in any color, and wire color means nothing: always go by the label printed beside each pin.'],
+    warn: 'Never connect 3.3V to a green signal pin: it can destroy the Teensy. Before turning #3 ON, check every wire against the figure, pin by pin.',
     widget: { type: 'pins' }, need: () => false, manual: null });
   add({ id: 'wire2', task: 0, title: 'A switch closes a loop',
-    body: ['Electricity only flows around a complete loop. A switch needs two wires: one to a green signal pin, one to GND. Close it and open it.'],
+    body: ['Electricity only flows around a complete loop. A switch needs two wires: one to a signal pin (green in the figures), one to GND. Close it and open it.'],
     widget: { type: 'loop' }, need: () => false, manual: null });
   add({ id: 'wire3', task: 0, title: 'Quick check',
-    body: ['Three questions before wiring the first part.'],
+    body: ['Four questions before wiring the first part.'],
     widget: { type: 'quiz', items: [
-      { q: 'A black wire goes to...', opts: [['GND', true, 'Black is ground, the 0 V return path.'], ['3.3V', false, 'Power pins are red. Black is ground.'], ['A green signal pin', false, 'Signal pins are green. Black is ground.']] },
-      { q: 'A switch has two wires. They go to...', opts: [['A green signal pin and GND', true, 'Closing the switch pulls the signal pin to 0 V, and the Teensy reads it as pressed.'], ['3.3V and GND', false, 'Pressing it would join power straight to ground: a short circuit that can blow a fuse.'], ['Two green signal pins', false, 'Neither pin is ground, so closing the switch changes nothing the Teensy can read.']] },
+      { q: 'In the figures, a pin drawn black is...', opts: [['GND', true, 'Black pins are ground, the 0 V return path.'], ['3.3V', false, 'Power pins are drawn red. Black pins are ground.'], ['A signal pin', false, 'Signal pins are drawn green or purple. Black pins are ground.']] },
+      { q: 'A red wire from the kit should go to...', opts: [['Whatever pin the figure shows: wire color means nothing', true, 'Kit wires come in any color. Follow the pin labels on the board, not the color of the wire.'], ['A 3.3V pin', false, 'Wire color means nothing. Only the pin colors in the figures carry meaning, and only the label on the board decides where a wire goes.'], ['A GND pin', false, 'Wire color means nothing. Follow the pin labels on the board.']] },
+      { q: 'A switch has two wires. They go to...', opts: [['A green signal pin and GND', true, 'Closing the switch pulls the signal pin to 0 V, and the Teensy reads it as pressed.'], ['3.3V and GND', false, 'Pressing it would join power straight to ground: a short circuit that can blow a fuse.'], ['3.3V and a green signal pin', false, 'Never. 3.3 V on a signal pin can destroy the Teensy.']] },
       { q: 'The potentiometer\'s middle wire goes to A2, drawn purple. Purple means...', opts: [['An analog input, read as 0 to 1023', true, 'Analog pins read any voltage from 0 to 3.3 V, not just on or off.'], ['Power', false, 'Power is red.'], ['A digital on and off signal', false, 'Digital signals are green. Purple pins read the whole range from 0 to 3.3 V.']] },
     ] }, need: () => false, manual: null });
   add({ id: 'track', task: 0, title: 'Wire a button to the track input', mode: 'KIT', deb: 15,
