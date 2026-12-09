@@ -393,3 +393,4 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .wltable tr.fault th, .wltable tr.fault td { background: #FBF3E6; }
 .wltable tr.fault td:last-child { color: #1F7A45; font-weight: 600; }
 .wltable tr.fault td:nth-child(2) { color: #B32A1E; font-weight: 600; }
+.bdright:focus-visible { outline: 2px solid #EAAA00; outline-offset: -2px; }
