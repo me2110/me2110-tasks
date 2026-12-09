@@ -56,10 +56,14 @@
     widget: { type: 'connect' }, need: S => S.ready, manual: null });
 
   // a short wiring lesson before the first wiring diagram
-  add({ id: 'wire1', task: 0, title: 'Pin functions',
-    body: ['Pins are color-coded by function: red for power, black for ground, green for digital signals, purple for analog signals. Tap each pin to see its role.', 'The colors of the wires on the physical sensors are irrelevant. Always go by the label printed beside each pin. When in doubt about which wire is which, check the silkscreened label on the sensor PCB: swapping wires can damage the Teensy.'],
+  add({ id: 'wire1', task: 0, title: 'Pin functions: ultrasonic sensor',
+    body: ['Pins are color-coded by function: red for power, black for ground, green for digital signals, purple for analog signals. Select each pin of connector #9 to see its role.', 'The colors of the wires on the physical sensors are irrelevant. Always go by the label printed beside each pin. When in doubt about which wire is which, check the silkscreened label on the sensor PCB: swapping wires can damage the Teensy.', 'Power and data are different flows. Power circulates continuously through 3.3V and GND. Data moves only on the signal pins, and only when a measurement is made. Send a ping to see both.'],
     warn: 'Never connect 3.3V to a green signal pin: it can destroy the Teensy. Before turning the #3 Power Switch ON, check every wire against the figure, pin by pin.',
-    widget: { type: 'pins' }, need: () => false, manual: null });
+    widget: { type: 'pins', con: '#9' }, need: () => false, manual: null });
+  add({ id: 'wire1b', task: 0, title: 'Pin functions: potentiometer',
+    body: ['The potentiometer on connector #12 uses the same power and ground, but no digital data at all. Its signal pin, A2, is an analog input. Select each pin, then turn the knob.', 'Current flows through the potentiometer whether or not anything reads it. The Teensy learns the knob position only by measuring a voltage.'],
+    warn: 'Never connect 3.3V to a signal pin: it can destroy the Teensy. Before turning the #3 Power Switch ON, check every wire against the figure, pin by pin.',
+    widget: { type: 'pins', con: '#12' }, need: () => false, manual: null });
   add({ id: 'wire2', task: 0, title: 'A switch completes a circuit',
     body: ['Current flows only around a closed loop, so a switch needs two connections: one to a signal pin (green in the figures) and one to GND. A pull-up resistor holds each digital input at 3.3 V; closing the switch pulls it to 0 V. Close and open the switch.'],
     widget: { type: 'loop' }, need: () => false, manual: null });

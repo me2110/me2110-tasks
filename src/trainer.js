@@ -251,6 +251,107 @@
     const iv = setInterval(draw, 50); setTimeout(draw, 0);
     return { el: box, stop() { clearInterval(iv); } };
   }
+  // animated schematic: ultrasonic sensor on #9. Current circulates on 3.3V and GND at all times.
+  // A ping sends data out on TRIG, then the sensor answers on ECHO with a pulse as long as the round trip.
+  function usFlow(onRun) {
+    const box = h('figure', { class: 'wlwave' }), plot = h('div'), cap = h('p', { class: 'obbody dbcap', role: 'status' });
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let cm = 40, ping = null, was = false;
+    const sl = h('input', { type: 'range', min: '5', max: '150', value: String(cm), 'aria-label': 'Distance to the target in centimeters', class: 'msrsl' });
+    const slv = h('output', { class: 'wlslv' }, cm + ' cm');
+    sl.addEventListener('input', () => { cm = +sl.value; slv.textContent = cm + ' cm'; if (ping && ping.done) ping = null; });
+    const pb = h('button', { type: 'button', class: 'tpbtn' }, 'Send a ping');
+    pb.addEventListener('click', () => { ping = { t0: performance.now(), cm, done: false }; onRun(); });
+    const code = codeView([{ t: 'int cm = robot.readUltrasonic();', v: () => ping && ping.done ? ping.cm : null }], 'Library call');
+    box.append(h('figcaption', { class: 'vzh' }, 'Power and data on connector #9, slowed down'), plot, cap,
+      h('div', { class: 'wlctl' }, h('label', { class: 'oblbl' }, 'Target distance', sl, slv), pb), code.el);
+    // phases of one ping, in seconds of animation: TRIG pulse, flight out, flight back, hold
+    const TRIG = 0.6, FLY = c => 0.6 + c / 150 * 1.4;
+    const draw = () => {
+      if (!plot.isConnected) { if (was) clearInterval(iv); return; } was = true;
+      const now = performance.now(), W = Math.max(300, plot.clientWidth || 560);
+      const rows = [40, 70, 100, 130], bx = 0, bw = 78, sx = Math.round(W * 0.42), sw = 64, tx0 = sx + sw + 10, wallX = tx0 + 12 + (cm / 150) * (W - tx0 - 30);
+      let ph = 'idle', tt = 0, fl = FLY(ping ? ping.cm : cm);
+      if (ping) { tt = reduce ? TRIG + 2 * fl : (now - ping.t0) / 1000; ph = tt < TRIG ? 'trig' : tt < TRIG + fl ? 'out' : tt < TRIG + 2 * fl ? 'back' : 'done'; if (ph === 'done' && !ping.done) { ping.done = true; code.update(); } }
+      const off = reduce ? 0 : (now / 25) % 18;
+      const flow = (x1, x2, y, c, dir) => `<line x1="${x1}" x2="${x2}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="3"/>` +
+        `<line x1="${x1}" x2="${x2}" y1="${y}" y2="${y}" stroke="#fff" stroke-width="3" stroke-dasharray="4 14" stroke-dashoffset="${dir * off}" opacity=".9"/>`;
+      const pc = { pwr: '#c0392b', gnd: '#222', sig: '#27ae60' };
+      const trigHi = ph === 'trig', echoHi = ph === 'out' || ph === 'back';
+      const sig = (y, hi, dir) => `<line x1="${bw}" x2="${sx}" y1="${y}" y2="${y}" stroke="${pc.sig}" stroke-width="${hi ? 6 : 2.5}" opacity="${hi ? 1 : .55}"/>` +
+        (hi ? `<path d="M${(bw + sx) / 2 + dir * 8} ${y} l${-dir * 12} -6 v12 z" fill="${pc.sig}"/>` : '');
+      const T = (x, y, s, o = '') => `<text x="${x}" y="${y}" class="vzt" ${o}>${s}</text>`;
+      let svg = `<rect x="${bx}" y="22" width="${bw}" height="124" rx="8" fill="#14365a"/>${T(bx + bw / 2, 16, 'Board #9', 'text-anchor="middle" font-weight="600" fill="#1E2329"')}
+        <rect x="${sx}" y="22" width="${sw}" height="124" rx="8" fill="#dfe8f5" stroke="#1E2329" stroke-width="1.4"/>${T(sx + sw / 2, 16, 'Sensor', 'text-anchor="middle" font-weight="600" fill="#1E2329"')}
+        <circle cx="${sx + sw - 4}" cy="60" r="13" fill="#fff" stroke="#1E2329" stroke-width="1.4"/><circle cx="${sx + sw - 4}" cy="110" r="13" fill="#fff" stroke="#1E2329" stroke-width="1.4"/>`;
+      svg += flow(bw, sx, rows[0], pc.pwr, -1) + sig(rows[1], trigHi, 1) + sig(rows[2], echoHi, -1) + flow(bw, sx, rows[3], pc.gnd, 1);
+      ['3.3V', 'TRIG', 'ECHO', 'GND'].forEach((n, i) => { svg += `<text x="${bx + 8}" y="${rows[i] + 4}" fill="#fff" font-family="Roboto Mono, monospace" font-size="11">${n}</text>`; });
+      const wide = W >= 480;
+      if (wide) svg += T((bw + sx) / 2, rows[0] - 7, 'current in', 'text-anchor="middle" fill="#c0392b"') + T((bw + sx) / 2, rows[3] + 16, 'current back', 'text-anchor="middle" fill="#222"');
+      if (trigHi && wide) svg += T((bw + sx) / 2, rows[1] - 8, 'to the sensor', 'text-anchor="middle" fill="#1F7A3F" font-weight="600"');
+      if (echoHi && wide) svg += T((bw + sx) / 2, rows[2] + 18, 'to the Teensy', 'text-anchor="middle" fill="#1F7A3F" font-weight="600"');
+      // the target and the ping in flight
+      svg += `<rect x="${wallX}" y="40" width="10" height="90" fill="#5E6773"/>`;
+      if (ph === 'out' || ph === 'back') {
+        const f = ph === 'out' ? (tt - TRIG) / fl : 1 - (tt - TRIG - fl) / fl, px = tx0 + 6 + f * (wallX - tx0 - 10), cy = ph === 'out' ? 60 : 110;
+        for (let k = 0; k < 3; k++) svg += `<path d="M${px - k * 7} ${cy - 14 + k} a 16 16 0 0 ${ph === 'out' ? 1 : 0} 0 ${28 - 2 * k}" fill="none" stroke="#2f6db5" stroke-width="2" opacity="${1 - k * .3}" transform="${ph === 'back' ? `translate(${-2 * 0} 0)` : ''}"/>`;
+      }
+      // the two signals over time, as a timing strip
+      const us = Math.round((ping ? ping.cm : cm) * 58), L = 52, R = W - 8, ty = 172, X = f => L + f * (R - L);
+      const fe = !ping ? 0 : ph === 'trig' ? 0 : ph === 'done' ? 1 : (tt - TRIG) / (2 * fl);
+      svg += T(0, ty + 4, 'TRIG', 'font-family="Roboto Mono, monospace" fill="#1E2329"') + T(0, ty + 34, 'ECHO', 'font-family="Roboto Mono, monospace" fill="#1E2329"');
+      const base = (y, d) => `<path d="${d}" fill="none" stroke="#27ae60" stroke-width="2.5"/>`;
+      const tHi = !!ping, eHi0 = X(0.03), eEnd = X(0.03 + 0.97 * fe);
+      svg += base(ty, tHi ? `M${L} ${ty + 6} H${X(0)} V${ty - 8} H${X(0.012)} V${ty + 6} H${R}` : `M${L} ${ty + 6} H${R}`);
+      svg += base(ty + 30, !ping || ph === 'trig' ? `M${L} ${ty + 36} H${R}` : `M${L} ${ty + 36} H${eHi0} V${ty + 22} H${eEnd}` + (ph === 'done' ? ` V${ty + 36} H${R}` : ''));
+      if (ph === 'done') svg += `<line x1="${eHi0}" x2="${eEnd}" y1="${ty + 48}" y2="${ty + 48}" stroke="#003057" stroke-width="1"/>` + T((eHi0 + eEnd) / 2, ty + 60, `${us} µs`, 'text-anchor="middle" fill="#003057" font-weight="600"');
+      plot.innerHTML = `<svg viewBox="0 0 ${W} 236" class="vzsvg" role="img" aria-label="Schematic of the ultrasonic sensor on connector 9. Current flows continuously out on 3.3V and back on GND. A ping sends a pulse from the Teensy to the sensor on TRIG. The sensor then holds ECHO high, back toward the Teensy, for the round-trip time of the sound.">${svg}</svg>`;
+      const msg = ph === 'idle' ? 'Idle. Current flows out on 3.3V and back on GND to power the sensor, whether or not it is measuring. TRIG and ECHO sit at 0 V: no data moves.'
+        : ph === 'trig' ? 'The Teensy drives TRIG high for 10 µs. Data flows from the Teensy to the sensor: start a ping.'
+        : ph === 'out' ? 'The sensor emits the ping and raises ECHO. Data now flows the other way, from the sensor to the Teensy.'
+        : ph === 'back' ? 'ECHO stays high while the sound travels back from the target.'
+        : `The echo arrives after ${us} µs and ECHO falls. The library divides the pulse width by 58 µs per cm: ${ping.cm} cm.`;
+      if (cap.textContent !== msg) cap.textContent = msg;
+    };
+    const iv = setInterval(draw, 40); draw();
+    return { el: box, stop() { clearInterval(iv); } };
+  }
+  // animated schematic: potentiometer on #12. Current runs through the whole track at a constant rate.
+  // The wiper only taps a voltage: no data is exchanged, the Teensy samples a level on A2.
+  function potFlow(onRun) {
+    const box = h('figure', { class: 'wlwave' }), plot = h('div'), cap = h('p', { class: 'obbody dbcap' });
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let pos = 620, was = false, moved = false;
+    const sl = h('input', { type: 'range', min: '0', max: '1023', value: String(pos), 'aria-label': 'Knob position', class: 'msrsl' });
+    const code = codeView([{ t: 'int pot = robot.readPOT();', v: () => pos }], 'Library call');
+    sl.addEventListener('input', () => { pos = +sl.value; code.update(); if (!moved) { moved = true; onRun(); } });
+    box.append(h('figcaption', { class: 'vzh' }, 'Power and data on connector #12'), plot, cap, h('div', { class: 'wlctl' }, h('label', { class: 'oblbl' }, 'Turn the knob', sl)), code.el);
+    cap.textContent = 'Current flows from 3.3V through the full resistive track to GND, at the same rate wherever the knob points. The wiper taps the track partway along. A2 measures the voltage at that point and draws almost no current, so no data is sent in either direction: the Teensy samples a voltage level.';
+    const draw = () => {
+      if (!plot.isConnected) { if (was) clearInterval(iv); return; } was = true;
+      const W = Math.max(300, plot.clientWidth || 560), bw = 78, kx = Math.round(W * 0.62), top = 34, bot = 166, off = reduce ? 0 : (performance.now() / 25) % 18;
+      const v = pos / 1023 * 3.3, wy = bot - (pos / 1023) * (bot - top);
+      const T = (x, y, s, o = '') => `<text x="${x}" y="${y}" class="vzt" ${o}>${s}</text>`;
+      const dots = d => `<path d="${d}" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="4 14" stroke-dashoffset="${-off}" opacity=".9"/>`;
+      const rows = { v: 50, a: 100, g: 150 };
+      const pPwr = `M${bw} ${rows.v} H${kx - 30} V${top} H${kx}`, pTrack = `M${kx} ${top} V${bot}`, pGnd = `M${kx} ${bot} H${kx - 30} V${rows.g} H${bw}`;
+      // zigzag track
+      let zz = `M${kx} ${top}`; for (let y = top + 6, i = 0; y < bot - 6; y += 8, i++) zz += ` L${kx + (i % 2 ? -7 : 7)} ${y + 4}`; zz += ` L${kx} ${bot}`;
+      let svg = `<rect x="0" y="22" width="${bw}" height="146" rx="8" fill="#14365a"/>${T(bw / 2, 16, 'Board #12', 'text-anchor="middle" font-weight="600" fill="#1E2329"')}
+        ${T(kx, 16, 'Potentiometer', 'text-anchor="middle" font-weight="600" fill="#1E2329"')}
+        <path d="${pPwr}" fill="none" stroke="#c0392b" stroke-width="3"/>${dots(pPwr)}
+        <path d="${pGnd}" fill="none" stroke="#222" stroke-width="3"/>${dots(pGnd)}
+        <path d="${zz}" fill="none" stroke="#5E6773" stroke-width="2.5"/>${dots(pTrack)}
+        <path d="M${bw} ${rows.a} H${kx - 54} V${wy} H${kx - 12}" fill="none" stroke="#8e44ad" stroke-width="2.5"/><path d="M${kx - 10} ${wy} l-12 -6 v12 z" fill="#8e44ad"/>`;
+      [['3.3V', rows.v], ['A2', rows.a], ['GND', rows.g]].forEach(([n, y]) => { svg += `<text x="8" y="${y + 4}" fill="#fff" font-family="Roboto Mono, monospace" font-size="11">${n}</text>`; });
+      svg += T(kx + 14, top + 4, '3.3 V', 'fill="#c0392b"') + T(kx + 14, bot + 4, '0 V', 'fill="#222"') + T(kx + 14, wy + 4, `${W >= 480 ? 'wiper ' : ''}${v.toFixed(2)} V`, 'fill="#8e44ad" font-weight="600"');
+      if (W >= 480) svg += T((bw + kx - 54) / 2, rows.a - 8, 'voltage sensed, almost no current', 'text-anchor="middle" fill="#6b3483"') + T((bw + kx - 30) / 2, rows.v - 8, 'current in', 'text-anchor="middle" fill="#c0392b"') + T((bw + kx - 30) / 2, rows.g + 18, 'current back', 'text-anchor="middle" fill="#222"');
+      svg += T(bw + 6, 200, `A2 reads ${v.toFixed(2)} V ÷ 3.3 V × 1023 = ${pos}`, 'font-family="Roboto Mono, monospace" fill="#1E2329"');
+      plot.innerHTML = `<svg viewBox="0 0 ${W} 212" class="vzsvg" role="img" aria-label="Schematic of the potentiometer on connector 12. Current flows continuously from 3.3V through the resistive track to GND. The wiper connects a point on the track to A2, which measures its voltage, now ${v.toFixed(2)} volts.">${svg}</svg>`;
+    };
+    const iv = setInterval(draw, 40); draw();
+    return { el: box, stop() { clearInterval(iv); } };
+  }
   const WIDGETS = {
     copy(w) {
       const b = h('button', { type: 'button', class: 'tqbtn' }, 'Copy');
@@ -318,7 +419,8 @@
       const note = h('p', { class: 'obhint' });
       return { el: h('div', { class: 'obcenter' }, h('div', { class: 'obrow' }, btns), note), tick() { note.textContent = S.ready ? 'Hold to run. Let go to stop.' : 'Connect the Teensy to run the outputs.'; btns.forEach(b => b.disabled = !S.ready); }, stop() { send('M 1 1 0'); send('M 2 1 0'); for (let i = 1; i <= 4; i++) send(`D ${i} 0`); } };
     },
-    // wiring lesson 1: tap each pin of two connectors to learn what its color means
+    // wiring lesson 1: one sensor per screen. Tap each pin to learn its role, then run the
+    // sensor in an animated schematic that shows where power flows and where data does (or does not)
     pins(w, sc) {
       const COLOR = { pwr: ['#c0392b', 'Red: power'], gnd: ['#222', 'Black: ground'], sig: ['#27ae60', 'Green: digital signal'], ana: ['#8e44ad', 'Purple: analog signal'] };
       const INFO = {
@@ -328,37 +430,42 @@
         'ECHO': ['sig', '**ECHO: digital input.** The sensor holds this pin high for the round-trip time of the ping, and the Teensy converts that pulse width to distance.'],
         'A2': ['ana', '**A2: analog input.** The analog-to-digital converter maps any voltage from 0 to 3.3 V to a value from 0 to 1023. Purple marks an analog signal.'],
       };
-      const seen = new Set(), out = h('p', { class: 'obbody wlout', role: 'status' }, 'Select a pin on the board or in the lists.');
-      // the board with the sensor and the potentiometer wired on, pins tappable
+      const US = w.con === '#9';
+      const con = w.con, pinList = US ? ['3.3V', 'TRIG', 'ECHO', 'GND'] : ['GND', 'A2', '3.3V'];
+      const kinds = [...new Set(pinList.map(pn => INFO[pn][0]))];
+      const seen = new Set(), out = h('p', { class: 'obbody wlout', role: 'status' }, 'Select a pin on the board or in the list.');
       const fs = window.TrainerFigs.figs;
-      const fig = window.TrainerFigs.create({ focus: ['#9', '#12'], parts: [...fs.ultrasonic.parts, ...fs.pot.parts], alt: 'The ultrasonic sensor wired to connector 9 and the potentiometer wired to connector 12. Tap a pin to learn what it does.' });
+      const fig = window.TrainerFigs.create({ focus: [con], parts: (US ? fs.ultrasonic : fs.pot).parts,
+        alt: US ? 'The ultrasonic sensor wired to connector 9: 3.3V, TRIG, ECHO and GND. Select a pin to learn what it does.' : 'The potentiometer wired to connector 12: GND, the wiper to A2, and 3.3V. Select a pin to learn what it does.' });
       fig.classList.add('wlfig');
       const NS = 'http://www.w3.org/2000/svg', hits = {};
       const ring = document.createElementNS(NS, 'rect'); ring.setAttribute('class', 'wlring'); ring.setAttribute('visibility', 'hidden'); fig.append(ring);
-      for (const [con, pins] of [['#9', ['3.3V', 'TRIG', 'ECHO', 'GND']], ['#12', ['GND', 'A2', '3.3V']]]) for (const pn of pins) {
+      for (const pn of pinList) {
         const P0 = window.TrainerFigs.PINS[con + '.' + pn]; if (!P0) continue;
         const r = document.createElementNS(NS, 'rect');
         Object.entries({ x: P0.x - 40, y: P0.y - 8, width: 58, height: 16, fill: 'transparent', class: 'wlhit' }).forEach(([k, v]) => r.setAttribute(k, v));
-        r.addEventListener('click', () => pick(con, pn)); fig.append(r); hits[con + '.' + pn] = r;
+        r.addEventListener('click', () => pick(pn)); fig.append(r); hits[pn] = r;
       }
       const btns = {};
-      const pick = (con, pn) => {
+      let ran = !!P.res[sc.id];
+      const check = () => { if (!P.res[sc.id] && seen.size === kinds.length && ran) { P.res[sc.id] = true; save(); tickOnboard(); } };
+      const pick = pn => {
         const k = INFO[pn][0];
-        Object.entries(btns).forEach(([id, b]) => b.classList.toggle('on', id === con + '.' + pn));
-        const hr = hits[con + '.' + pn]; if (hr) { ['x', 'y', 'width', 'height'].forEach(a => ring.setAttribute(a, hr.getAttribute(a))); ring.setAttribute('visibility', 'visible'); }
+        Object.entries(btns).forEach(([id, b]) => b.classList.toggle('on', id === pn));
+        const hr = hits[pn]; if (hr) { ['x', 'y', 'width', 'height'].forEach(a => ring.setAttribute(a, hr.getAttribute(a))); ring.setAttribute('visibility', 'visible'); }
         out.innerHTML = md(INFO[pn][1]); seen.add(k);
         legend.querySelector(`[data-k=${k}]`).classList.add('seen');
-        if (seen.size === 4) { P.res[sc.id] = true; save(); tickOnboard(); }
+        check();
       };
-      const legend = h('div', { class: 'wllegend' }, Object.entries(COLOR).map(([k, [c, l]]) => h('span', { class: 'wlchip', 'data-k': k }, h('i', { style: `background:${c}` }), l)));
-      const block = (num, name, pins) => h('div', { class: 'wlblock' }, h('div', { class: 'wlhd' }, h('b', null, num), ' ' + name),
-        pins.map(pn => { const [k] = INFO[pn]; const b = h('button', { type: 'button', class: 'wlpin' }, h('i', { style: `background:${COLOR[k][0]}` }), h('span', null, pn));
-          b.addEventListener('click', () => pick(num, pn)); btns[num + '.' + pn] = b;
-          return b; }));
-      const box = h('div', { class: 'wl' }, fig, h('div', { class: 'wlrow' }, block('#9', 'Ultrasonic', ['3.3V', 'TRIG', 'ECHO', 'GND']), block('#12', 'Potentiometer', ['GND', 'A2', '3.3V'])), out, legend,
-        h('p', { class: 'obhint' }, 'Identify all four pin types to continue.'));
+      const legend = h('div', { class: 'wllegend' }, kinds.map(k => h('span', { class: 'wlchip', 'data-k': k }, h('i', { style: `background:${COLOR[k][0]}` }), COLOR[k][1])));
+      const block = h('div', { class: 'wlblock' }, h('div', { class: 'wlhd' }, h('b', null, con), ' ' + (US ? 'Ultrasonic' : 'Potentiometer')),
+        pinList.map(pn => { const [k] = INFO[pn]; const b = h('button', { type: 'button', class: 'wlpin' }, h('i', { style: `background:${COLOR[k][0]}` }), h('span', null, pn));
+          b.addEventListener('click', () => pick(pn)); btns[pn] = b; return b; }));
+      const anim = (US ? usFlow : potFlow)(() => { ran = true; check(); });
+      const box = h('div', { class: 'wl' }, fig, h('div', { class: 'wlrow' }, block), out, legend, anim.el,
+        h('p', { class: 'obhint' }, US ? 'Select every pin type, then send a ping, to continue.' : 'Select every pin type, then turn the knob, to continue.'));
       if (P.res[sc.id]) legend.querySelectorAll('.wlchip').forEach(c => c.classList.add('seen'));
-      return { el: box };
+      return { el: box, stop: anim.stop };
     },
     // Task 1: an animated timing diagram of the 15 ms debounce filter, one press and one release,
     // played at 1/50 speed: raw reading, the timer that restarts on every edge, the filtered state, the count
