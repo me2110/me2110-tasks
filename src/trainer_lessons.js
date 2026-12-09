@@ -40,7 +40,7 @@
     { part: 'motor', title: 'A complete sketch', explain: true,
       body: ['That is a complete sketch. It compiles and runs, and it does nothing yet. Both boards are running it now.'] },
     { part: 'motor', title: 'Run the motor', viz: ['pwm'],
-      body: ['Connect a motor to **M1** with #3 OFF, then turn #3 ON.', 'Inside `loop()`, tell motor 1 to run forward (direction 1) at speed 150 out of 255. The board switches the motor fully on and off many times a second, and the speed sets how much of each cycle it is on.'],
+      body: ['Connect a motor to **M1** with the #3 Power Switch OFF, then turn the #3 Power Switch ON.', 'Inside `loop()`, tell motor 1 to run forward (direction 1) at speed 150 out of 255. The board switches the motor fully on and off many times a second, and the speed sets how much of each cycle it is on.'],
       op: ['add', 'loop', 'm1', '  robot.moveMotor(1, 1, 150);'], watch: 'The motor on the screen and the motor on the bench both turn.' },
     { part: 'motor', title: 'Reverse it', viz: ['pwm'],
       body: ['Direction 2 is reverse. Retype the line with a 2 as the second number.'],
@@ -53,7 +53,7 @@
 
     // ---------------------------------------------------------------- Part 2
     { part: 'button', title: 'Add a switch on input 4', viz: ['path'],
-      body: ['Turn #3 OFF and wire the pushbutton to **SCK1** on #8, and its other lead to **GND** on #7. Turn #3 ON.', 'This line reads the switch on every pass through `loop()` and keeps the answer: 1 for pressed, 0 for released.'],
+      body: ['Turn the #3 Power Switch OFF and wire the pushbutton to **SCK1** on #8, and its other lead to **GND** on #7. Turn the #3 Power Switch ON.', 'This line reads the switch on every pass through `loop()` and keeps the answer: 1 for pressed, 0 for released.'],
       fig: 'switch47', op: ['add', 'loop', 'read', '  int pressed = robot.readButton(4);'], watch: 'Input 4 lights on both boards while the button is held.' },
     { part: 'button', title: 'Run only while pressed', viz: ['path'],
       body: ['An `if` runs its block only when its condition is true. The motor line moves inside it for you.'],
@@ -77,7 +77,7 @@
 
     // ---------------------------------------------------------------- Part 4
     { part: 'sense', title: 'Start a new loop()', explain: true,
-      body: ['Part 4 builds the start of the Canvas Task 2 sketch: distance from the ultrasonic sensor sets the motor speed.', 'The switch logic is cleared out of `loop()` for you. Wire the ultrasonic sensor to **#9** with #3 OFF.'],
+      body: ['Part 4 builds the start of the Canvas Task 2 sketch: distance from the ultrasonic sensor sets the motor speed.', 'The switch logic is cleared out of `loop()` for you. Wire the ultrasonic sensor to **#9** with the #3 Power Switch OFF.'],
       fig: 'ultrasonic', given: [['remove', 'read'], ['remove', 'if'], ['remove', 'm1'], ['remove', 'ifEnd'], ['remove', 'stop'], ['remove', 'elseEnd']] },
     { part: 'sense', title: 'Read the distance', viz: ['trace'],
       body: ['`readUltrasonic()` returns centimeters, or -1 when no echo comes back.'],

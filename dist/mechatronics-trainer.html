@@ -1467,6 +1467,7 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .wlfig { display: block; width: 100%; max-width: 560px; height: auto; margin: 0 auto; }
 .wlhit { cursor: pointer; }
 .wlring { fill: rgba(234,170,0,.25); stroke: #EAAA00; stroke-width: 2.5; rx: 4; pointer-events: none; }
+.wlwave { margin: 0; background: #fff; border: 1px solid var(--rule); border-radius: 14px; padding: 12px 14px 8px; }
 
 </style>
 </head>
@@ -10422,28 +10423,28 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
             'The Teensy 4.1 plugs into the center of the driver board. Screw terminals around the edge take the wires from switches, sensors, motors and solenoids. Each terminal block has a number, and the rest of this training refers to them by number.',
             '**Inputs** (green): #1 track input, #7 encoder, #8 SPI port, #9 ultrasonic, #11 analog (A0, A1), #12 potentiometer, #13 LIDAR. With the encoder and SPI pins used as switches, the board reads **9 inputs** in all.',
             '**Outputs** (orange): #4 motors M1 and M2, #6 MOSFET digital outputs DO1 to DO4 for solenoids and pneumatic valves.',
-            '**Power**: #2 is the 12 V input and #3 the main power switch. Switch #5 is disconnected and does nothing.',
+            '**Power**: #2 is the 12 V input, and the #3 Power Switch turns the board on and off. Switch #5 is disconnected and does nothing.',
           ],
           learn: ['robot'],
-          do: ['Find connectors #1 to #13 on the real board. Match each one to the figure.', 'Find the main power switch (#3).'],
+          do: ['Find connectors #1 to #13 on the real board. Match each one to the figure.', 'Find the #3 Power Switch.'],
           checks: [
             { id: 'c1', text: 'Every connector on the board matched to the figure' },
-            { id: 'c2', text: 'Main power switch (#3) located' },
+            { id: 'c2', text: '#3 Power Switch located' },
           ],
         },
         {
           id: 't0-power', title: 'Power and USB safety', level: 'guided',
           goal: 'Learn the switch positions that protect the Teensy, and follow them every time.',
-          fig: [{ key: 'power', cap: 'Main power switch #3. Switch #5 is disconnected and not used.', page: 9 }],
-          warn: 'Never connect or disconnect any wire with the 12 V power switch (#3) ON. That includes motors, solenoids, valves and the USB cable.',
+          fig: [{ key: 'power', cap: '#3 Power Switch. Switch #5 is disconnected and not used.', page: 9 }],
+          warn: 'Never connect or disconnect any wire with the #3 Power Switch ON. That includes motors, solenoids, valves and the USB cable.',
           explain: [
-            'The Teensy takes power from USB while code uploads and while the computer watches it. The driver board takes power from one 6 A, 12 V supply. Switch #3 cuts both board supplies at once.',
+            'The Teensy takes power from USB while code uploads and while the computer watches it. The driver board takes power from one 6 A, 12 V supply. The #3 Power Switch cuts both board supplies at once.',
             'Switch #5 is disconnected on these boards and does nothing. The manual still describes USB POWER and EXT POWER positions: ignore them.',
-            'Sensors and outputs need 12 V on the board. With #3 OFF, the ultrasonic sensor, LIDAR, motors and MOSFET outputs do nothing.',
+            'Sensors and outputs need 12 V on the board. With the #3 Power Switch OFF, the ultrasonic sensor, LIDAR, motors and MOSFET outputs do nothing.',
           ],
-          do: ['Set #3 to OFF.', 'Connect the 12 V supply to #2. Leave #3 OFF for now.', 'Plug the USB cable into the Teensy and the computer.'],
+          do: ['Set the #3 Power Switch to OFF.', 'Connect the 12 V supply to #2. Leave the #3 Power Switch OFF for now.', 'Plug the USB cable into the Teensy and the computer.'],
           checks: [
-            { id: 'c1', text: '#3 OFF before any wire or cable moves' },
+            { id: 'c1', text: '#3 Power Switch OFF before any wire or cable moves' },
             { id: 'c3', text: '12 V supply connected to #2' },
           ],
         },
@@ -10502,7 +10503,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
             'Wire switches with **COM** to the input and **NO** to GND, so a press reads 1. A closed switch connects the input to GND, and the library reports it as 1.',
           ],
           demo: 'readButton', learn: ['readButton', 'trackCircuit'],
-          do: ['Turn #3 OFF. Connect the pushbutton to #1: COM to D37, NO to GND.', 'Turn #3 ON. Press and release the button.'],
+          do: ['Turn the #3 Power Switch OFF. Connect the pushbutton to #1: COM to D37, NO to GND.', 'Turn the #3 Power Switch ON. Press and release the button.'],
           observe: ['`DI1 ON` when pressed, `DI1 OFF` when released.'],
           checks: [{ id: 'sw1', text: 'Input 1 seen on, then off', auto: 'sw:1' }],
           trouble: ['No change: check both wires in #1 and that the screw terminals clamp bare wire, not insulation.', 'Reads ON while untouched: the lead is on NC. Move it to NO.'],
@@ -10512,7 +10513,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
           goal: 'Confirm the two inputs on the encoder port.',
           fig: [{ key: 'switch23', cap: 'Two switches on the encoder port (#7): readButton(2) on ENCA, readButton(3) on ENCB, both to GND.', page: 29 }],
           explain: ['Inputs 2 and 3 share pins with the encoder. Use them as switches only on a robot without an encoder.'],
-          do: ['Turn #3 OFF. Move the switch to ENCA and GND, then to ENCB and GND.', 'Turn #3 ON each time and press and release the switch.'],
+          do: ['Turn the #3 Power Switch OFF. Move the switch to ENCA and GND, then to ENCB and GND.', 'Turn the #3 Power Switch ON each time and press and release the switch.'],
           checks: [
             { id: 'sw2', text: 'Input 2 seen on, then off', auto: 'sw:2' },
             { id: 'sw3', text: 'Input 3 seen on, then off', auto: 'sw:3' },
@@ -10523,7 +10524,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
           goal: 'Confirm the four inputs on the SPI port.',
           fig: [{ key: 'switch47', cap: 'Four switches on the SPI port (#8), sharing GND from the encoder port: SCK1 is input 4, MOSI1 input 5, MISO1 input 6, CS1 input 7.', page: 29 }],
           explain: ['The SPI port takes four switches while the encoder stays usable, so it is the usual place for limit switches.'],
-          do: ['Turn #3 OFF. Wire a switch to each SPI pin and GND in turn.', 'Turn #3 ON. Press and release the switch on each input.'],
+          do: ['Turn the #3 Power Switch OFF. Wire a switch to each SPI pin and GND in turn.', 'Turn the #3 Power Switch ON. Press and release the switch on each input.'],
           checks: [
             { id: 'sw4', text: 'Input 4 seen on, then off', auto: 'sw:4' },
             { id: 'sw5', text: 'Input 5 seen on, then off', auto: 'sw:5' },
@@ -10539,7 +10540,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
             'The analog port takes two more switches when both the encoder and the SPI port are in use.',
             'The kit has three switches: the **pushbutton**, the **roller** limit switch and the **long arm** limit switch. The pushbutton has two wires. The roller and long arm switches are single-pole, double-throw: solder their leads to COM and NO.',
           ],
-          do: ['Turn #3 OFF. Wire switches to A0 and A1 with GND.', 'Turn #3 ON. Press and release each one.', 'Test the roller and long arm switches the same way on any input.'],
+          do: ['Turn the #3 Power Switch OFF. Wire switches to A0 and A1 with GND.', 'Turn the #3 Power Switch ON. Press and release each one.', 'Test the roller and long arm switches the same way on any input.'],
           checks: [
             { id: 'sw8', text: 'Input 8 seen on, then off', auto: 'sw:8' },
             { id: 'sw9', text: 'Input 9 seen on, then off', auto: 'sw:9' },
@@ -10550,9 +10551,9 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
           id: 't0-lidar', title: 'LIDAR (#13)', level: 'guided',
           goal: 'Confirm the VL53L0X LIDAR measures distance.',
           fig: [{ key: 'lidar', cap: 'VL53L0X LIDAR on connector #13 (I²C): 3.3 V, SDA, SCL, and any GND.', page: 31 }],
-          explain: ['The LIDAR times reflected infrared light and returns millimeters, about 30 to 1000. `robot.readLIDAR()` returns **8190** when nothing reflects within range and **-1** when the sensor fails to start or a read times out. It needs 12 V on the board: with #3 OFF it does not work.'],
+          explain: ['The LIDAR times reflected infrared light and returns millimeters, about 30 to 1000. `robot.readLIDAR()` returns **8190** when nothing reflects within range and **-1** when the sensor fails to start or a read times out. It needs 12 V on the board: with the #3 Power Switch OFF it does not work.'],
           demo: 'readLIDAR', learn: ['readLIDAR'],
-          do: ['Turn #3 OFF. Wire the LIDAR as in the figure.', 'Turn #3 ON. Upload the LIDAR test below and connect.', 'Move a hand from about 5 cm to 50 cm in front of the sensor.'],
+          do: ['Turn the #3 Power Switch OFF. Wire the LIDAR as in the figure.', 'Turn the #3 Power Switch ON. Upload the LIDAR test below and connect.', 'Move a hand from about 5 cm to 50 cm in front of the sensor.'],
           sketch: 'ME2110_LIDAR_Test',
           observe: ['The scan finds a device at 0x29, then distances print in mm.'],
           checks: [
@@ -10560,7 +10561,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
             { id: 'near', text: 'A reading under 120 mm', auto: 'lidar:near' },
             { id: 'far', text: 'A reading over 400 mm', auto: 'lidar:far' },
           ],
-          trouble: ['No I²C devices found: check 3.3 V and GND at the sensor and the SDA and SCL wires. #3 must be ON when the Teensy boots: turn it ON and press reset.', 'readLIDAR() returned -1: the board lost 12 V, or SDA and SCL are swapped.'],
+          trouble: ['No I²C devices found: check 3.3 V and GND at the sensor and the SDA and SCL wires. The #3 Power Switch must be ON when the Teensy boots: turn it ON and press reset.', 'readLIDAR() returned -1: the board lost 12 V, or SDA and SCL are swapped.'],
         },
         {
           id: 't0-us', title: 'Ultrasonic sensor (#9)', level: 'guided',
@@ -10568,13 +10569,13 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
           fig: [{ key: 'ultrasonic', cap: 'RCWL-1601 ultrasonic sensor on connector #9. 3.3 V is usually labeled Vcc on the sensor.', page: 35 }],
           explain: ['The sensor sends a sound pulse and times the echo. `robot.readUltrasonic()` returns centimeters, about 2 to 400, or -1 when no echo returns. It needs 12 V on the board.'],
           demo: 'readUltrasonic', learn: ['readUltrasonic'],
-          do: ['Turn #3 OFF. Wire the sensor as in the figure.', 'Turn #3 ON. Upload the ultrasonic test below and connect.', 'Point the sensor at a wall, then move a hand from about 5 cm to 60 cm away.'],
+          do: ['Turn the #3 Power Switch OFF. Wire the sensor as in the figure.', 'Turn the #3 Power Switch ON. Upload the ultrasonic test below and connect.', 'Point the sensor at a wall, then move a hand from about 5 cm to 60 cm away.'],
           sketch: 'ME2110_Ultrasonic_Test',
           checks: [
             { id: 'near', text: 'A reading under 15 cm', auto: 'us:near' },
             { id: 'far', text: 'A reading over 50 cm', auto: 'us:far' },
           ],
-          trouble: ['Always -1: TRIG and ECHO swapped, or #3 OFF. With #3 ON, check LED group 2 position 3 and fuse F9.'],
+          trouble: ['Always -1: TRIG and ECHO swapped, or the #3 Power Switch OFF. With the #3 Power Switch ON, check LED group 2 position 3 and fuse F9.'],
         },
         {
           id: 't0-enc', title: 'Encoder (#7)', level: 'guided',
@@ -10585,7 +10586,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
             'Counts per turn vary between encoders. Measure it now: a robot that measures distance with the encoder needs it.',
           ],
           demo: 'encoderCount', learn: ['doEncoder', 'encoderCount', 'encoderDir'],
-          do: ['Turn #3 OFF. Remove any switches from #7 and wire the encoder as in the figure (GND at the top).', 'Upload the encoder test below and connect.', 'Turn the shaft slowly one way, then the other. Mark the shaft and turn exactly one full turn.'],
+          do: ['Turn the #3 Power Switch OFF. Remove any switches from #7 and wire the encoder as in the figure (GND at the top).', 'Upload the encoder test below and connect.', 'Turn the shaft slowly one way, then the other. Mark the shaft and turn exactly one full turn.'],
           sketch: 'ME2110_Encoder_Test',
           checks: [
             { id: 'up', text: 'Count rises by 24 or more', auto: 'enc:up' },
@@ -10600,7 +10601,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
           fig: [{ key: 'pot', cap: '5 kΩ rotary potentiometer on connector #12, straight across: GND to GND, wiper to A2, 3.3 V to 3.3 V.', page: 32 }],
           explain: ['The potentiometer divides 3.3 V according to the knob angle. `robot.readPOT()` returns 0 to 1023 across about 300° of travel. Record the reading at each end: a robot that measures an angle with it needs this calibration.'],
           demo: 'readPOT', learn: ['readPOT', 'map'],
-          do: ['Turn #3 OFF. Wire the potentiometer as in the figure.', 'Upload the potentiometer test below and connect.', 'Turn the knob slowly from one end to the other and back.'],
+          do: ['Turn the #3 Power Switch OFF. Wire the potentiometer as in the figure.', 'Upload the potentiometer test below and connect.', 'Turn the knob slowly from one end to the other and back.'],
           sketch: 'ME2110_Potentiometer_Test',
           checks: [
             { id: 'lo', text: 'Reading near 0 at one end (40 or less)', auto: 'pot:lo' },
@@ -10619,10 +10620,10 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
           ],
           demo: 'moveMotor', learn: ['moveMotor', 'competitionMode'],
           do: [
-            'Upload the Actuator and Inputs test again. Turn #3 OFF and connect a motor to M1.',
-            'Turn #3 ON. Hold the pushbutton on #1 closed (or short the track input with a jumper).',
+            'Upload the Actuator and Inputs test again. Turn the #3 Power Switch OFF and connect a motor to M1.',
+            'Turn the #3 Power Switch ON. Hold the pushbutton on #1 closed (or short the track input with a jumper).',
             'Confirm the motor runs forward and in reverse, and the motor LEDs light, blinking in reverse.',
-            'Turn #3 OFF, move the motor to M2, turn #3 ON, and confirm it runs both ways.',
+            'Turn the #3 Power Switch OFF, move the motor to M2, turn the #3 Power Switch ON, and confirm it runs both ways.',
           ],
           sketch: 'ME2110_Actuator_and_Inputs',
           observe: ['`Outputs Active, Motor Direction 1`, then `Motor Direction 2` on the next cycle.'],
@@ -10632,7 +10633,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
             { id: 'm1', text: 'M1 runs the motor both ways, LEDs lit and blinking in reverse' },
             { id: 'm2', text: 'M2 runs the motor both ways' },
           ],
-          trouble: ['No motion: #3 ON and the track input closed? LED group 1 position 2 shows motor power. Check fuse F2, then F5 for M1 or F6 for M2.'],
+          trouble: ['No motion: is the #3 Power Switch ON and the track input closed? LED group 1 position 2 shows motor power. Check fuse F2, then F5 for M1 or F6 for M2.'],
         },
         {
           id: 't0-sol', title: 'Solenoids (#6)', level: 'guided',
@@ -10640,15 +10641,15 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
           fig: [{ key: 'solenoids', cap: 'Small and large solenoids.', page: 39 }, { key: 'board', cap: 'MOSFET outputs DO1 to DO4 are connector #6, right side, + and - for each.', page: 3 }],
           explain: ['`robot.digital(n, 1)` switches 12 V to DO n through a MOSFET. The large solenoid can pull more weakly than the small one unless the linkage starts the plunger less than halfway out.'],
           demo: 'digital', learn: ['digital'],
-          do: ['With #3 OFF, connect a solenoid to a digital output.', 'Turn #3 ON with the track input closed. Confirm it pulls and releases each second.', 'Turn #3 OFF and repeat with the other solenoid.'],
+          do: ['With the #3 Power Switch OFF, connect a solenoid to a digital output.', 'Turn the #3 Power Switch ON with the track input closed. Confirm it pulls and releases each second.', 'Turn the #3 Power Switch OFF and repeat with the other solenoid.'],
           checks: [{ id: 's1', text: 'First solenoid pulls and releases' }, { id: 's2', text: 'Second solenoid pulls and releases' }],
         },
         {
           id: 't0-out', title: 'Digital outputs (#6)', level: 'guided',
           goal: 'Confirm all four MOSFET outputs deliver 12 V.',
-          warn: 'Do not connect or disconnect anything with the 12 V power switch (#3) ON.',
+          warn: 'Do not connect or disconnect anything with the #3 Power Switch ON.',
           explain: ['Measure each output with a voltmeter while it is on. A solenoid also shows that an output switches, but it is not a definitive test: a solenoid appears to pull even when the output is below 12 V.'],
-          do: ['Run the Actuator and Inputs test with #3 ON and the track input closed.', 'Measure DO1 to DO4 (+ to -) during the on second of each cycle.'],
+          do: ['Run the Actuator and Inputs test with the #3 Power Switch ON and the track input closed.', 'Measure DO1 to DO4 (+ to -) during the on second of each cycle.'],
           checks: [{ id: 'd1', text: 'DO1 delivers 12 V' }, { id: 'd2', text: 'DO2 delivers 12 V' }, { id: 'd3', text: 'DO3 delivers 12 V' }, { id: 'd4', text: 'DO4 delivers 12 V' }],
           trouble: ['No output on any DO: LED group 3 position 1 shows the 5 V MOSFET gate supply. Check fuse F8.'],
         },
@@ -10656,11 +10657,11 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
           id: 't0-pneu', title: 'Pneumatics', level: 'guided',
           goal: 'Confirm both valves switch, hold pressure and cycle the cylinders.',
           fig: [{ key: 'pneumatic', cap: 'Pump, tank, valve and cylinder connections. 4 mm tube from the pump, 6 mm tube after the tank.', page: 41 }],
-          warn: 'Wear safety glasses. Secure the cylinders away from hands, faces and anything fragile before pressurizing. Connect and disconnect valves only with #3 OFF.',
+          warn: 'Wear safety glasses. Secure the cylinders away from hands, faces and anything fragile before pressurizing. Connect and disconnect valves only with the #3 Power Switch OFF.',
           explain: ['A pneumatic valve is an on or off switch for air. With power on its coil, air flows from port 1 to port 2 and the cylinder extends. With power off, the spring returns the cylinder and the air vents. The needle valve sets how fast air flows, like a dimmer.'],
           do: [
-            'With #3 OFF, connect both valves to DO1 and DO2 on #6.',
-            'Turn #3 ON with the test running and the track input closed. Listen for a soft click or thunk from each valve.',
+            'With the #3 Power Switch OFF, connect both valves to DO1 and DO2 on #6.',
+            'Turn the #3 Power Switch ON with the test running and the track input closed. Listen for a soft click or thunk from each valve.',
             'Connect tank, valves and cylinders with the 6 mm tubing and tee, as in the figure. Pressurize the system.',
             'Confirm both valves hold pressure, then let the test run.',
           ],
@@ -10675,11 +10676,11 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
           goal: 'Learn the board diagnostics and record the results.',
           fig: [{ key: 'leds', cap: 'Status LED groups 0 to 3.', page: 43 }, { key: 'fuses', cap: 'Fuse locations F1 to F10.', page: 43 }],
           explain: [
-            'With #3 ON, the status LEDs show each supply. A dark LED points to its fuse: group 1 positions 1 to 4 are F1, F2, F5 and F6, group 2 position 3 is F9 (ultrasonic, LIDAR, potentiometer), group 3 position 1 is F8 (MOSFET gates) and position 2 is F7 (encoder).',
+            'With the #3 Power Switch ON, the status LEDs show each supply. A dark LED points to its fuse: group 1 positions 1 to 4 are F1, F2, F5 and F6, group 2 position 3 is F9 (ultrasonic, LIDAR, potentiometer), group 3 position 1 is F8 (MOSFET gates) and position 2 is F7 (encoder).',
             'When a part fails: check the wiring, test again with the test sketch, then swap in a known-good part from the TAs. A good part that still fails points to the board.',
           ],
-          do: ['Turn #3 ON and confirm every status LED lights.', 'Report any failed part to a TA.', 'Press **Copy log notes** and paste the results into the Mechatronics Log.'],
-          checks: [{ id: 'leds', text: 'All status LEDs lit with #3 ON' }, { id: 'bad', text: 'Failed parts reported and replaced (or none failed)' }],
+          do: ['Turn the #3 Power Switch ON and confirm every status LED lights.', 'Report any failed part to a TA.', 'Press **Copy log notes** and paste the results into the Mechatronics Log.'],
+          checks: [{ id: 'leds', text: 'All status LEDs lit with the #3 Power Switch ON' }, { id: 'bad', text: 'Failed parts reported and replaced (or none failed)' }],
           record: [{ id: 'notes', label: 'Parts replaced, and anything unexpected, with root cause', kind: 'text' }],
         },
       ],
@@ -10702,7 +10703,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
           learn: ['edge', 'readButton'],
           do: [
             'Connect the pushbutton to #1: COM to D37, NO to GND.',
-            'Optional: with #3 OFF, connect a solenoid or valve to DO1. It switches with each counted press. Never connect it with #3 ON.',
+            'Optional: with the #3 Power Switch OFF, connect a solenoid or valve to DO1. It switches with each counted press. Never connect it with the #3 Power Switch ON.',
             'Upload the sketch below and connect.',
             'Type a number of presses in the trial box and press **Start trial**. Press and release the button that many times, then press **Finish trial**.',
             'Run at least three trials. Try slow presses, fast taps and a firm slap.',
@@ -10794,8 +10795,8 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
           ],
           demo: 'smooth', learn: ['smooth', 'hysteresis', 'readUltrasonic', 'map', 'constrain', 'moveMotor'],
           do: [
-            'Turn #3 OFF. Wire the ultrasonic sensor to #9, a motor to M1, and indicators (LEDs, solenoids or valves) to DO1 and DO2.',
-            'Turn #3 ON, upload the sketch below and connect. Point the sensor at open space at least 1 m away.',
+            'Turn the #3 Power Switch OFF. Wire the ultrasonic sensor to #9, a motor to M1, and indicators (LEDs, solenoids or valves) to DO1 and DO2.',
+            'Turn the #3 Power Switch ON, upload the sketch below and connect. Point the sensor at open space at least 1 m away.',
             'Move a flat target, such as a notebook, slowly toward the sensor and away. Hold it still, then bring it closer than 10 cm.',
             'Watch for the moments the behavior looks wrong. The Canvas page notes the sketch is not perfect.',
           ],
@@ -10810,7 +10811,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
           ],
           record: [{ id: 'imperfect', label: 'What is not perfect about it, and the root cause', kind: 'text' }],
           trouble: [
-            'Nothing prints after the header: `setup()` waits until it has 20 good readings. With the sensor unplugged, #3 OFF or nothing in range, it waits forever. Check the wiring and point the sensor at a wall.',
+            'Nothing prints after the header: `setup()` waits until it has 20 good readings. With the sensor unplugged, the #3 Power Switch OFF or nothing in range, it waits forever. Check the wiring and point the sensor at a wall.',
             'Frequent -1 readings: soft, angled or absorbent targets (foam, cloth, an angled wall) reflect sound poorly. The sensor also sees the closest object anywhere in a cone about 15° wide.',
             'Slow reactions: each `readUltrasonic()` call waits up to 30 ms for the echo. Other slow code in the same loop adds to it.',
           ],
@@ -10879,7 +10880,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
       outcome: 'Four independent, non-blocking output timers with edge detection and a kill switch.',
       brief: {
         hardware: [
-          'Connect everything with the 12 V power switch (#3) OFF.',
+          'Connect everything with the #3 Power Switch OFF.',
           'Potentiometer on #12 (A2). `robot.readPOT()` returns 0 to 1023.',
           'Banana plugs on the track input, #1 (D37): the enable and kill switch. `robot.competitionMode(1);` makes this easy.',
           'Two solenoids on DO1 and DO2, two pneumatic valves on DO3 and DO4 (#6).',
@@ -10914,7 +10915,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
       id: 't4', num: 4, title: 'Competition-ready controller', level: 'independent', sandbox: true,
       sum: 'Prepare the controller for Sprint 1: a robust code platform with state awareness, debounced inputs and safety features that resets itself between competition runs.',
       outcome: 'A controller that waits safely, runs 40 s, stops instantly when the track opens, and runs again after any number of matches.',
-      warn: 'Only the main power switch (#3) needs to be ON for the robot to run on its own. Switch #5 is disconnected and does nothing. Practice on the track with no laptop connected to prepare for Sprint 1.',
+      warn: 'Only the #3 Power Switch needs to be ON for the robot to run on its own. Switch #5 is disconnected and does nothing. Practice on the track with no laptop connected to prepare for Sprint 1.',
       brief: {
         hardware: ['Required: the activation circuit (banana plugs on the track input, #1), which starts the mechanism and acts as the kill switch. While it is open, nothing may move.', 'At least two more parts. Inputs: switches, buttons, potentiometer, encoder, LIDAR, ultrasonic. Outputs: LEDs, DC motor, solenoids, pneumatic valves.'],
         requirements: [
@@ -11334,10 +11335,10 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
   // ------------------------------------------------------------------ the figures, by key
   const btn = (n, x, y, sig, gnd, col, lanes, face) => ({ kind: 'button', x, y, label: `readButton(${n})`, lx: x + ((face || 'L') === 'L' ? 1 : -1) * 82, ly: y + 5, opts: { face: face || 'L' }, wires: [['COM', sig, col, lanes[0]], ['NO', gnd, 'gnd', lanes[1]]] });
   TF.figs = {
-    board: { alt: 'The ME2110 driver board. Sensor connectors 9 to 13 on the left, outputs 6, encoder 7 and SPI 8 on the right, motors 4, the 12 V input 2 and the main power switch 3 at the top, the track input 1 at the bottom. Switch 5 beside the Teensy USB port is disconnected and not used.', crop: 'board' },
-    pw3: { alt: 'Main power switch number 3 at the top of the board, beside the 12 V input number 2 and the motor outputs number 4.', focus: ['#3'], crop: [180, 0, 440, 112] },
+    board: { alt: 'The ME2110 driver board. Sensor connectors 9 to 13 on the left, outputs 6, encoder 7 and SPI 8 on the right, motors 4, the 12 V input 2 and the #3 Power Switch at the top, the track input 1 at the bottom. Switch 5 beside the Teensy USB port is disconnected and not used.', crop: 'board' },
+    pw3: { alt: 'The #3 Power Switch at the top of the board, beside the 12 V input number 2 and the motor outputs number 4.', focus: ['#3'], crop: [180, 0, 440, 112] },
     pw5: { alt: 'Switch number 5 at the bottom of the board, beside the Teensy USB port. It is disconnected and does nothing.', focus: ['#5'], crop: [280, 380, 500, 472] },
-    power: { alt: 'Main power switch number 3 at the top of the board, and switch number 5 at the bottom beside the Teensy USB port, which is disconnected and not used.', focus: ['#3', '#5'], crop: 'board' },
+    power: { alt: 'The #3 Power Switch at the top of the board, and switch number 5 at the bottom beside the Teensy USB port, which is disconnected and not used.', focus: ['#3', '#5'], crop: 'board' },
     track: { alt: 'A pushbutton on connector 1, the track input: COM to D37, NO to GND.', focus: ['#1'],
       parts: [{ kind: 'button', x: 290, y: 520, label: 'readButton(1)', opts: {}, wires: [['COM', '#1.D37', 'a', 2], ['NO', '#1.GND', 'gnd', 1]] }] },
     plugs: { alt: 'Banana plugs on connector 1, the track input. Touching them together closes the circuit.', focus: ['#1'],
@@ -11428,11 +11429,11 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
   add({ id: 'board', task: 0, title: 'The driver board',
     body: ['The Teensy 4.1 sits in the middle. Every wire goes into a numbered screw terminal around the edge: sensors on the left, outputs and switches on the right, motors and power at the top, the track input at the bottom.'],
     fig: 'board' });
-  add({ id: 'sw3', task: 0, title: 'Switch #3 is the main power',
-    body: ['Turn #3 **OFF** before connecting or disconnecting any wire, every time. That includes motors, solenoids and the USB cable.'],
+  add({ id: 'sw3', task: 0, title: 'The #3 Power Switch',
+    body: ['Turn the #3 Power Switch **OFF** before connecting or disconnecting any wire, every time. That includes motors, solenoids and the USB cable.'],
     fig: 'pw3', warn: 'A wire moved with power on can destroy the Teensy.' });
   add({ id: 'sw5', task: 0, title: 'Switch #5 is not used',
-    body: ['Switch #5, beside the Teensy USB port, is disconnected on these boards. It does nothing, so its position does not matter.', 'The manual and older handouts still describe USB POWER and EXT POWER positions. Ignore them: #3 is the only power switch.'],
+    body: ['Switch #5, beside the Teensy USB port, is disconnected on these boards. It does nothing, so its position does not matter.', 'The manual and older handouts still describe USB POWER and EXT POWER positions. Ignore them: the #3 Power Switch is the only power switch.'],
     fig: 'pw5' });
   add({ id: 'ide', task: 0, title: 'Install the Arduino IDE',
     body: ['Download it from **arduino.cc/en/software** and install it.'], ask: 'Is the Arduino IDE installed?' });
@@ -11458,7 +11459,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
   // a short wiring lesson before the first wiring diagram
   add({ id: 'wire1', task: 0, title: 'What the colors mean',
     body: ['In the wiring figures, every pin on the board has a short colored line. The color tells what that pin does. Tap each pin.', 'The colors belong to the pins in the figures, not to the wires. Kit wires come in any color, and wire color means nothing: always go by the label printed beside each pin.'],
-    warn: 'Never connect 3.3V to a green signal pin: it can destroy the Teensy. Before turning #3 ON, check every wire against the figure, pin by pin.',
+    warn: 'Never connect 3.3V to a green signal pin: it can destroy the Teensy. Before turning the #3 Power Switch ON, check every wire against the figure, pin by pin.',
     widget: { type: 'pins' }, need: () => false, manual: null });
   add({ id: 'wire2', task: 0, title: 'A switch closes a loop',
     body: ['Electricity only flows around a complete loop. A switch needs two wires: one to a signal pin (green in the figures), one to GND. Close it and open it.'],
@@ -11472,12 +11473,12 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
       { q: 'The potentiometer\'s middle wire goes to A2, drawn purple. Purple means...', opts: [['An analog input, read as 0 to 1023', true, 'Analog pins read any voltage from 0 to 3.3 V, not just on or off.'], ['Power', false, 'Power is red.'], ['A digital on and off signal', false, 'Digital signals are green. Purple pins read the whole range from 0 to 3.3 V.']] },
     ] }, need: () => false, manual: null });
   add({ id: 'track', task: 0, title: 'Wire a button to the track input', mode: 'KIT', deb: 15,
-    body: ['Turn #3 OFF. Connect the pushbutton to **#1**: one lead to **D37**, the other to **GND**.', 'On the competition track this input starts the match and stops it. Every robot reads it with `robot.readButton(1)`.'],
+    body: ['Turn the #3 Power Switch OFF. Connect the pushbutton to **#1**: one lead to **D37**, the other to **GND**.', 'On the competition track this input starts the match and stops it. Every robot reads it with `robot.readButton(1)`.'],
     fig: 'track' });
   add({ id: 'track2', code: ['robot.debounceInputs(15);', { t: 'int track = robot.readButton(1);', v: S => S.in[1] ? 1 : 0, on: S => !!S.in[1] }],  task: 0, title: 'Press the button', mode: 'KIT', deb: 15,
     body: ['Press it and let go.'], widget: { type: 'inputs', list: [1] }, need: S => both(S, 1), log: 'Input 1 (track)' });
   add({ id: 'in23', code: [btn(2), btn(3)],  task: 0, title: 'Inputs 2 and 3', mode: 'KIT', deb: 15,
-    body: ['These share the encoder port, **#7**. Move the button to ENCA and GND, press it, then to ENCB and GND and press it again. Turn #3 OFF while moving wires.'],
+    body: ['These share the encoder port, **#7**. Move the button to ENCA and GND, press it, then to ENCB and GND and press it again. Turn the #3 Power Switch OFF while moving wires.'],
     fig: 'switch23', widget: { type: 'inputs', list: [2, 3] }, need: S => both(S, 2) && both(S, 3), log: 'Inputs 2 and 3' });
   add({ id: 'in47', code: [btn(4), btn(5), btn(6), btn(7)],  task: 0, title: 'Inputs 4 to 7', mode: 'KIT', deb: 15,
     body: ['The SPI port, **#8**, takes four switches that return to GND on #7. Try the button on each pin.'],
@@ -11490,30 +11491,30 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     fig: 'switches3', widget: { type: 'inputs', list: [1, 2, 3, 4, 5, 6, 7, 8, 9], compact: true }, ask: 'Did all three switches register?', log: 'Three switch types' });
 
   add({ id: 'lidar', code: [{ t: 'int mm = robot.readLIDAR();', v: S => S.lidar, on: S => S.lidar != null && S.lidar >= 0 && S.lidar < 8190 }],  task: 0, title: 'LIDAR', mode: 'KIT', sens: [0, 1],
-    body: ['Turn #3 OFF and wire the LIDAR to **#13**. Turn #3 ON, then press the Teensy reset button so the sensor starts with power on.', 'Move a hand from close to the sensor out to about half a meter.'],
+    body: ['Turn the #3 Power Switch OFF and wire the LIDAR to **#13**. Turn the #3 Power Switch ON, then press the Teensy reset button so the sensor starts with power on.', 'Move a hand from close to the sensor out to about half a meter.'],
     fig: 'lidar', widget: { type: 'distance', key: 'lidar', unit: 'mm', near: 120, far: 400, none: 8190 }, need: S => S.lidarNear && S.lidarFar, log: 'LIDAR',
-    fail: ['Always -1: SDA and SCL are swapped, or #3 was off when the Teensy started. Turn #3 ON and press reset.', '8190 means nothing is in range, which is normal with nothing in front of it.'] });
+    fail: ['Always -1: SDA and SCL are swapped, or the #3 Power Switch was off when the Teensy started. Turn the #3 Power Switch ON and press reset.', '8190 means nothing is in range, which is normal with nothing in front of it.'] });
   add({ id: 'us', code: [{ t: 'int cm = robot.readUltrasonic();', v: S => S.us, on: S => S.us != null && S.us > 0 }],  task: 0, title: 'Ultrasonic sensor', mode: 'KIT', sens: [1, 0],
-    body: ['Turn #3 OFF and wire the sensor to **#9**, straight across. Turn #3 ON.', 'Point it at a wall, then move a hand from close in to more than half a meter away.'],
+    body: ['Turn the #3 Power Switch OFF and wire the sensor to **#9**, straight across. Turn the #3 Power Switch ON.', 'Point it at a wall, then move a hand from close in to more than half a meter away.'],
     fig: 'ultrasonic', widget: { type: 'distance', key: 'us', unit: 'cm', near: 15, far: 50 }, need: S => S.usNear && S.usFar, log: 'Ultrasonic',
-    fail: ['Always -1: TRIG and ECHO are swapped, or #3 is OFF.', 'Soft or angled targets return -1 sometimes. Use a flat, hard surface.'] });
+    fail: ['Always -1: TRIG and ECHO are swapped, or the #3 Power Switch is OFF.', 'Soft or angled targets return -1 sometimes. Use a flat, hard surface.'] });
   add({ id: 'enc', code: ['void encHandler() {', '  robot.doEncoder();', '}', 'attachInterrupt(digitalPinToInterrupt(2), encHandler, CHANGE);', 'attachInterrupt(digitalPinToInterrupt(3), encHandler, CHANGE);', { t: 'long count = robot.encoderCount();', v: S => S.enc }],  task: 0, title: 'Encoder', mode: 'KIT',
-    body: ['Turn #3 OFF. Remove any switches from **#7** and wire the encoder, GND at the top. Turn the shaft one way, then the other.'],
+    body: ['Turn the #3 Power Switch OFF. Remove any switches from **#7** and wire the encoder, GND at the top. Turn the shaft one way, then the other.'],
     fig: 'encoder', widget: { type: 'encoder' }, need: S => S.encUp && S.encDown, log: 'Encoder' });
   add({ id: 'enc2', code: [{ t: 'long count = robot.encoderCount();', v: S => S.enc }],  task: 0, title: 'Counts per turn', mode: 'KIT',
     body: ['Mark the shaft. Press **Zero**, turn exactly one full turn, and enter the count. A robot that measures distance with the encoder needs this number.'],
     widget: { type: 'turn' }, need: (S, P) => +P.notes.cpt > 0, log: 'Counts per turn', result: (S, P) => P.notes.cpt });
   add({ id: 'pot', code: [{ t: 'int pot = robot.readPOT();', v: S => S.pot }],  task: 0, title: 'Potentiometer', mode: 'KIT',
-    body: ['Turn #3 OFF and wire the potentiometer to **#12**: GND, wiper to A2, 3.3 V. Turn the knob all the way one way, then all the way back.'],
+    body: ['Turn the #3 Power Switch OFF and wire the potentiometer to **#12**: GND, wiper to A2, 3.3 V. Turn the knob all the way one way, then all the way back.'],
     fig: 'pot', widget: { type: 'pot' }, need: S => S.potLo && S.potHi, log: 'Potentiometer', result: S => `${S.potMin} to ${S.potMax}` });
 
   add({ id: 'm1', code: [mot(1)],  task: 0, title: 'Motor output M1', mode: 'KIT',
-    body: ['Turn #3 OFF and connect a motor to **M1** on #4. Hold it so it cannot roll away, then turn #3 ON.', 'Hold each button to run it.'],
+    body: ['Turn the #3 Power Switch OFF and connect a motor to **M1** on #4. Hold it so it cannot roll away, then turn the #3 Power Switch ON.', 'Hold each button to run it.'],
     fig: 'motor', widget: { type: 'hold', items: [['Forward', 'M 1 1 180', 'M 1 1 0'], ['Reverse', 'M 1 2 180', 'M 1 2 0']] },
     ask: 'Did the motor turn both ways?', log: 'Motor output M1',
-    fail: ['Nothing at all: is #3 ON with 12 V at #2? Check fuse F2, then F5 (M1).', 'One way only: a loose wire at M1. Check both screw terminals.'] });
+    fail: ['Nothing at all: is the #3 Power Switch ON with 12 V at #2? Check fuse F2, then F5 (M1).', 'One way only: a loose wire at M1. Check both screw terminals.'] });
   add({ id: 'm2', code: [mot(2)],  task: 0, title: 'Motor output M2', mode: 'KIT',
-    body: ['Turn #3 OFF, move the motor to **M2**, then turn #3 ON.'],
+    body: ['Turn the #3 Power Switch OFF, move the motor to **M2**, then turn the #3 Power Switch ON.'],
     fig: 'motor2', widget: { type: 'hold', items: [['Forward', 'M 2 1 180', 'M 2 1 0'], ['Reverse', 'M 2 2 180', 'M 2 2 0']] },
     ask: 'Did the motor turn both ways on M2?', log: 'Motor output M2', fail: ['Check fuse F6 (M2) and both screw terminals.'] });
   add({ id: 'motor2', code: [mot(2)],  task: 0, title: 'The second motor', mode: 'KIT',
@@ -11521,7 +11522,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     widget: { type: 'hold', items: [['Forward', 'M 2 1 180', 'M 2 1 0'], ['Reverse', 'M 2 2 180', 'M 2 2 0']] },
     ask: 'Does the second motor turn both ways?', log: 'Second motor' });
   add({ id: 'sol', code: [dig(1)],  task: 0, title: 'Solenoids', mode: 'KIT',
-    body: ['Turn #3 OFF and connect a solenoid to **DO1** on #6. Turn #3 ON and hold the button. Then try the second solenoid.'],
+    body: ['Turn the #3 Power Switch OFF and connect a solenoid to **DO1** on #6. Turn the #3 Power Switch ON and hold the button. Then try the second solenoid.'],
     fig: 'solenoid', widget: { type: 'hold', items: [['Pull', 'D 1 1', 'D 1 0']] },
     ask: 'Did both solenoids pull and release?', log: 'Solenoids', fail: ['No pull: check fuse F8, the 5 V supply for the MOSFET gates.'] });
   add({ id: 'out', code: [dig(1), dig(2), dig(3), dig(4)],  task: 0, title: 'All four outputs deliver 12 V', mode: 'KIT',
@@ -11529,11 +11530,11 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     fig: 'outputs', widget: { type: 'toggles', items: [1, 2, 3, 4] },
     ask: 'Did DO1 to DO4 each read about 12 V?', log: '12 V on DO1 to DO4' });
   add({ id: 'pneu', code: [dig(1), dig(2)],  task: 0, title: 'Pneumatics', mode: 'KIT',
-    body: ['With #3 OFF, connect the two valves to **DO1** and **DO2**. Connect pump, tank, valves and cylinders with the 6 mm tubing and the tee, then pressurize.'],
+    body: ['With the #3 Power Switch OFF, connect the two valves to **DO1** and **DO2**. Connect pump, tank, valves and cylinders with the 6 mm tubing and the tee, then pressurize.'],
     fig: ['pneumatic', 'valves'], warn: 'Wear safety glasses. Clamp the cylinders away from hands and faces before pressurizing.',
     widget: { type: 'cycle' }, ask: 'Do both valves hold pressure, and do the cylinders extend and retract?', log: 'Pneumatics' });
   add({ id: 'leds', task: 0, title: 'Status lights', mode: 'IDLE',
-    body: ['With #3 ON, every status LED should be lit. A dark one points to a blown fuse. The Mechatronics Manual, Power and Status LEDs, maps each LED to its fuse.'],
+    body: ['With the #3 Power Switch ON, every status LED should be lit. A dark one points to a blown fuse. The Mechatronics Manual, Power and Status LEDs, maps each LED to its fuse.'],
     fig: 'leds', ask: 'Are all the status LEDs lit?', log: 'Status LEDs' });
   add({ id: 't0done', task: 0, title: 'Task 0 complete', mode: 'IDLE', widget: { type: 'summary', task: 0 }, cta: 'Start Task 1' });
 
@@ -11611,7 +11612,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     { part: 'motor', title: 'A complete sketch', explain: true,
       body: ['That is a complete sketch. It compiles and runs, and it does nothing yet. Both boards are running it now.'] },
     { part: 'motor', title: 'Run the motor', viz: ['pwm'],
-      body: ['Connect a motor to **M1** with #3 OFF, then turn #3 ON.', 'Inside `loop()`, tell motor 1 to run forward (direction 1) at speed 150 out of 255. The board switches the motor fully on and off many times a second, and the speed sets how much of each cycle it is on.'],
+      body: ['Connect a motor to **M1** with the #3 Power Switch OFF, then turn the #3 Power Switch ON.', 'Inside `loop()`, tell motor 1 to run forward (direction 1) at speed 150 out of 255. The board switches the motor fully on and off many times a second, and the speed sets how much of each cycle it is on.'],
       op: ['add', 'loop', 'm1', '  robot.moveMotor(1, 1, 150);'], watch: 'The motor on the screen and the motor on the bench both turn.' },
     { part: 'motor', title: 'Reverse it', viz: ['pwm'],
       body: ['Direction 2 is reverse. Retype the line with a 2 as the second number.'],
@@ -11624,7 +11625,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
 
     // ---------------------------------------------------------------- Part 2
     { part: 'button', title: 'Add a switch on input 4', viz: ['path'],
-      body: ['Turn #3 OFF and wire the pushbutton to **SCK1** on #8, and its other lead to **GND** on #7. Turn #3 ON.', 'This line reads the switch on every pass through `loop()` and keeps the answer: 1 for pressed, 0 for released.'],
+      body: ['Turn the #3 Power Switch OFF and wire the pushbutton to **SCK1** on #8, and its other lead to **GND** on #7. Turn the #3 Power Switch ON.', 'This line reads the switch on every pass through `loop()` and keeps the answer: 1 for pressed, 0 for released.'],
       fig: 'switch47', op: ['add', 'loop', 'read', '  int pressed = robot.readButton(4);'], watch: 'Input 4 lights on both boards while the button is held.' },
     { part: 'button', title: 'Run only while pressed', viz: ['path'],
       body: ['An `if` runs its block only when its condition is true. The motor line moves inside it for you.'],
@@ -11648,7 +11649,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
 
     // ---------------------------------------------------------------- Part 4
     { part: 'sense', title: 'Start a new loop()', explain: true,
-      body: ['Part 4 builds the start of the Canvas Task 2 sketch: distance from the ultrasonic sensor sets the motor speed.', 'The switch logic is cleared out of `loop()` for you. Wire the ultrasonic sensor to **#9** with #3 OFF.'],
+      body: ['Part 4 builds the start of the Canvas Task 2 sketch: distance from the ultrasonic sensor sets the motor speed.', 'The switch logic is cleared out of `loop()` for you. Wire the ultrasonic sensor to **#9** with the #3 Power Switch OFF.'],
       fig: 'ultrasonic', given: [['remove', 'read'], ['remove', 'if'], ['remove', 'm1'], ['remove', 'ifEnd'], ['remove', 'stop'], ['remove', 'elseEnd']] },
     { part: 'sense', title: 'Read the distance', viz: ['trace'],
       body: ['`readUltrasonic()` returns centimeters, or -1 when no echo comes back.'],
@@ -11914,7 +11915,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     const f = ob.failBox; f.hidden = false; f.innerHTML = '';
     f.append(h('p', { class: 'obbody' }, h('b', null, 'Check these, then try again.')));
     if (sc.fail) f.append(h('ul', { class: 'oblist' }, sc.fail.map(x => h('li', { html: md(x) }))));
-    else f.append(h('p', { class: 'obbody' }, 'Check every wire in its screw terminal, and that #3 is ON. If a part still fails, ask a TA for a replacement and note it in the log.'));
+    else f.append(h('p', { class: 'obbody' }, 'Check every wire in its screw terminal, and that the #3 Power Switch is ON. If a part still fails, ask a TA for a replacement and note it in the log.'));
     f.append(h('button', { type: 'button', class: 'tqlink', onclick: () => next() }, 'Continue and log it as not working'));
   }
   function tickOnboard() {
@@ -12064,7 +12065,27 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
         say.innerHTML = md(closed ? 'Closed: the switch joins input 4 to GND, so the input drops to 0 V. The library reports that as **1, pressed**.' : 'Open: nothing connects input 4 to anything, so it stays at 3.3 V. The library reports that as **0, released**.'); };
       btn.addEventListener('click', () => { closed = !closed; flips++; upd(); if (flips >= 2) { P.res[sc.id] = true; save(); tickOnboard(); } });
       upd();
-      return { el: h('div', { class: 'wl' }, svg, h('div', { class: 'obcenter' }, btn), say, code.el) };
+      // the voltage at input 4 over the last 6 s, and what readButton(4) returns: one falls as the other rises
+      const wave = h('figure', { class: 'wlwave' }, h('figcaption', { class: 'vzh' }, 'Input 4 over time')), plot = h('div'); wave.append(plot);
+      const hist = [], SPAN = 6000;
+      const drawWave = () => {
+        if (!plot.isConnected) { if (plot._was) clearInterval(wt); return; }
+        plot._was = true;
+        const now = performance.now(); hist.push([now, closed]); while (hist.length && now - hist[0][0] > SPAN + 200) hist.shift();
+        const W = Math.max(280, plot.clientWidth || 520), L = 118, R = 12, X = ts => L + (1 - (now - ts) / SPAN) * (W - L - R);
+        const lane = (y0, hgt, hiWhen) => { let d = '', prev = null; for (const [ts, c] of hist) { const hi = c === hiWhen, y = hi ? y0 : y0 + hgt, x = Math.max(L, X(ts)); d += d ? (prev !== y ? ` L${x.toFixed(1)} ${prev} L${x.toFixed(1)} ${y}` : ` L${x.toFixed(1)} ${y}`) : `M${x.toFixed(1)} ${y}`; prev = y; } return d + (prev != null ? ` L${W - R} ${prev}` : ''); };
+        const t = (x, y, s, o = '') => `<text x="${x}" y="${y}" class="vzt" ${o}>${s}</text>`;
+        plot.innerHTML = `<svg viewBox="0 0 ${W} 150" class="vzsvg" role="img" aria-label="Voltage at input 4 is ${closed ? '0 V' : '3.3 V'} and readButton(4) returns ${closed ? 1 : 0}.">
+          ${t(0, 22, 'Voltage', 'font-weight="600" fill="#1E2329"')}${t(L - 8, 26, '3.3 V', 'text-anchor="end"')}${t(L - 8, 62, '0 V', 'text-anchor="end"')}
+          <line x1="${L}" x2="${W - R}" y1="22" y2="22" stroke="#E3E6EA"/><line x1="${L}" x2="${W - R}" y1="58" y2="58" stroke="#E3E6EA"/>
+          <path d="${lane(22, 36, false)}" fill="none" stroke="#27ae60" stroke-width="3" stroke-linejoin="round"/>
+          ${t(0, 98, 'readButton(4)', 'font-weight="600" fill="#1E2329" font-family="Roboto Mono, monospace"')}${t(L - 8, 102, '1', 'text-anchor="end"')}${t(L - 8, 138, '0', 'text-anchor="end"')}
+          <line x1="${L}" x2="${W - R}" y1="98" y2="98" stroke="#E3E6EA"/><line x1="${L}" x2="${W - R}" y1="134" y2="134" stroke="#E3E6EA"/>
+          <path d="${lane(98, 36, true)}" fill="none" stroke="#1E2329" stroke-width="3" stroke-linejoin="round"/></svg>`;
+      };
+      const wt = setInterval(drawWave, 50); drawWave();
+      const cap = h('p', { class: 'obhint' }, 'Closing the switch pulls the voltage down to 0 V, and the library turns that into 1, pressed. Low voltage means pressed.');
+      return { el: h('div', { class: 'wl' }, svg, h('div', { class: 'obcenter' }, btn), say, wave, cap, code.el), stop() { clearInterval(wt); } };
     },
     // wiring lesson 3: three quick questions, retry until right
     quiz(w, sc) {
@@ -12459,7 +12480,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
       const say = h('p', { class: 'obbody msrsay', role: 'status' }), act = h('div', { class: 'obrow' }), res = h('div', { class: 'msrres' });
       const draw = () => {
         self.ready = S.ready; act.replaceChildren();
-        if (!S.ready) { say.innerHTML = md('Connect the Teensy, with a motor on **M1** and #3 ON, to measure your motor. Without it, Continue skips this measurement.'); }
+        if (!S.ready) { say.innerHTML = md('Connect the Teensy, with a motor on **M1** and the #3 Power Switch ON, to measure your motor. Without it, Continue skips this measurement.'); }
         else if (phase === 1) { say.innerHTML = md('**1. Speed up from 0.** Raise the speed a little at a time. Press **It started** the moment the shaft begins to turn.'); act.append(h('button', { type: 'button', class: 'tpbtn', onclick: () => { R.start = +sl.value; save(); phase = 2; set(255); draw(); } }, 'It started')); }
         else if (phase === 2) { say.innerHTML = md('**2. Slow down from 255.** Lower the speed a little at a time. Press **It stopped** the moment the shaft stops.'); act.append(h('button', { type: 'button', class: 'tpbtn', onclick: () => { R.stop = +sl.value; save(); phase = 3; set(0); draw(); } }, 'It stopped')); }
         else { say.innerHTML = md(`Your motor starts at **${R.start}** and keeps turning down to **${R.stop}**.`); act.append(h('button', { type: 'button', class: 'tqbtn', onclick: () => { delete R.start; delete R.stop; save(); phase = 1; set(0); draw(); } }, 'Measure again')); }
