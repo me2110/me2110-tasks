@@ -2,6 +2,7 @@
 
 ## Mechatronics Trainer v0.4 preview (December 2026)
 
+- Contact bounce is animated: a spring contact arm strikes the fixed contact and rebounds, while the ideal and real signals draw underneath at 1/50 speed with a transition counter (Replay, Pause, reduced motion). Measure the bounce adds a Most transitions stat.
 - Potentiometer check accepts the measured range: it needs a reading near 0 and a top of 500 or more, and records both endpoints, since some kits top out near 600. A fail tip asks for a multimeter reading of the #12 3.3V pin. Task 1 opens with "Mechatronics is messy: does one press register as one count?"
 - LIDAR and ultrasonic screens plot the last 10 seconds as a Logic Sandbox timeline row. Quiz questions wrap instead of clipping.
 - Animation and concept-panel captions keep the height of their longest message, so the page no longer shifts as the text changes (pin functions, debounce, fail-safe, and the Task 2 PWM, mapping, ring buffer and encoder panels).
