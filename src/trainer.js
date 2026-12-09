@@ -933,7 +933,7 @@
       h('div', { class: 'obtask' }, h('span', { class: 'obnum' }, '2'), h('span', null, 'Task 2: ' + TASKS[2] + (done ? '' : ', ' + LS.parts[st.part].title))),
       h('div', { class: 'obbar', role: 'progressbar', 'aria-label': 'Progress through Task 2', 'aria-valuemin': 0, 'aria-valuemax': LS.steps.length + 1, 'aria-valuenow': P.lesson }, h('i', { style: `width:${(P.lesson / (LS.steps.length + 1) * 100).toFixed(1)}%` })),
       pill = h('div', { class: 'tpill' }, h('span', { class: 'tpdot off', 'aria-hidden': 'true' }), h('span', { class: 'tptxt', role: 'status' }), h('button', { type: 'button', class: 'tqbtn', onclick: connect }, 'Connect'))));
-    const left = h('section', { class: 'bdleft' }), right = h('section', { class: 'bdright', 'aria-label': 'The board' });
+    const left = h('section', { class: 'bdleft' }), right = h('section', { class: 'bdright', 'aria-label': 'The board and concept pictures', tabindex: '0' });
     v.append(h('div', { class: 'bdbody' }, left, right));
     right.append(makeBoard(done ? 'enc' : st.part), boardBox = h('p', { class: 'obhint bdstate', role: 'status' }));
     B.tryPwm = null; V.syncTry = null; V.noTry = !done && !!st.measure;
