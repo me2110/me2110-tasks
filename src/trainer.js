@@ -65,6 +65,7 @@
       S.frame = { b: m[1].split('').map(Number), pot: +m[2], enc: +m[3], us: m[4] === '-' ? null : +m[4], lidar: m[5] === '-' ? null : +m[5] };
       sensors(+m[2], +m[3], m[4], m[5]);
     }
+    else if (l === 'WD') wdTripped();
     else if ((m = /^C (\d+)/.exec(l))) { if (+m[1] > S.count) S.countAt = Date.now(); S.count = +m[1]; }
     else if ((m = /^B (CLOSE|OPEN|GLITCH) (\d+) (\d+)/.exec(l))) { S.bounces.push({ kind: m[1], flips: +m[2], us: +m[3] }); if (S.bounces.length > 100) S.bounces.shift(); }
     tick();
@@ -76,6 +77,13 @@
     if (enc - S.encMin >= 24) S.encUp = true; if (S.encMax - enc >= 24) S.encDown = true;
     if (us !== '-') { S.us = +us; if (S.us > 0 && S.us < 15) S.usNear = true; if (S.us > 50 && S.us < 1000) S.usFar = true; }
     if (li !== '-') { S.lidar = +li; if (S.lidar >= 0 && S.lidar < 120) S.lidarNear = true; if (S.lidar > 400 && S.lidar < 8190) S.lidarFar = true; }
+  }
+  // The firmware watchdog turned every output off (the page was in the background, or stalled).
+  // Forget what was sent, so the running sketch sends its outputs again and on-screen switches reset.
+  function wdTripped() {
+    S.cmd = { M: [null, [1, 0], [1, 0]], D: [0, 0, 0, 0, 0] };
+    B.sent = {};
+    if (ob && ob.widget && ob.widget.wd) ob.widget.wd();
   }
   function onStatus(st, detail) {
     S.status = st; S.ready = st === 'ready';
@@ -157,25 +165,31 @@
       pill = h('div', { class: 'tpill' }, h('span', { class: 'tpdot off', 'aria-hidden': 'true' }), h('span', { class: 'tptxt', role: 'status' }), h('button', { type: 'button', class: 'tqbtn', onclick: connect }, 'Connect'))));
     const card = h('div', { class: 'obcard', role: 'main', 'aria-labelledby': 'obtitle' });
     const figs = [].concat(sc.fig || []);
-    if (figs.length) card.append(h('div', { class: 'obfig' + (figs.length > 1 ? ' two' : '') }, figs.map(f => FIG.node(f))));
+    // a screen with a figure and something live (a reading, controls, code) splits into two columns
+    // on a wide window: the figure stays in view on the left while the right side scrolls
+    const split = figs.length && (sc.widget || sc.code), page = card;
+    const side = split ? h('div', { class: 'obside' }) : card, main = split ? h('div', { class: 'obmain' }) : card;
+    if (split) { page.classList.add('split'); page.append(side, main); }
+    if (figs.length) side.append(h('div', { class: 'obfig' + (figs.length > 1 ? ' two' : '') }, figs.map(f => FIG.node(f))));
     // a warning sits right above its figure: under a top figure, or just before a widget that draws one
     const warnEl = sc.warn ? h('p', { class: 'obwarn', html: md(sc.warn) }) : null;
-    if (warnEl && (figs.length || !sc.widget)) card.append(warnEl);
-    card.append(h('h1', { id: 'obtitle', class: 'obtitle', tabindex: '-1' }, sc.title));
-    for (const p of sc.body || []) card.append(h('p', { class: 'obbody', html: md(p) }));
-    if (sc.list) card.append(h('ul', { class: 'oblist' }, sc.list.map(x => h('li', { html: md(x) }))));
+    if (warnEl && (figs.length || !sc.widget)) side.append(warnEl);
+    main.append(h('h1', { id: 'obtitle', class: 'obtitle', tabindex: '-1' }, sc.title));
+    for (const p of sc.body || []) main.append(h('p', { class: 'obbody', html: md(p) }));
+    if (sc.list) main.append(h('ul', { class: 'oblist' }, sc.list.map(x => h('li', { html: md(x) }))));
     clearInterval(codeTimer);
     ob = { sc };
     if (sc.code) {
       ob.code = codeView(sc.code, sc.codeLabel || 'What the trainer sketch runs');
-      card.append(h('p', { class: 'obcodehd' }, sc.codeLabel || 'What the trainer sketch runs'), ob.code.el);
+      main.append(h('p', { class: 'obcodehd' }, sc.codeLabel || 'What the trainer sketch runs'), ob.code.el);
       codeTimer = setInterval(() => { if (ob && ob.code && ob.code.el.isConnected) ob.code.update(); else clearInterval(codeTimer); }, 120);
     }
-    if (sc.widget) { ob.widget = WIDGETS[sc.widget.type](sc.widget, sc); if (warnEl && !figs.length) card.append(warnEl); card.append(ob.widget.el); }
-    for (const p of sc.after || []) card.append(h('p', { class: 'obbody', html: md(p) }));
+    if (sc.widget) { ob.widget = WIDGETS[sc.widget.type](sc.widget, sc); if (warnEl && !figs.length) main.append(warnEl); main.append(ob.widget.el); }
+    if (sc.progress) main.append(h('p', { class: 'obhint' }, 'Continuing from another computer? Load the progress file saved there.'), progressBtns());
+    for (const p of sc.after || []) main.append(h('p', { class: 'obbody', html: md(typeof p === 'function' ? p(S, P) : p) }));
     ob.failBox = h('div', { class: 'obfail', hidden: true });
-    card.append(ob.failBox);
-    v.append(h('div', { class: 'obscroll', tabindex: '0', role: 'region', 'aria-label': sc.title }, card));
+    main.append(ob.failBox);
+    v.append(h('div', { class: 'obscroll', tabindex: '0', role: 'region', 'aria-label': sc.title }, page));
     // footer: Back, and either Continue or a yes / no question
     const foot = h('div', { class: 'obfoot' });
     foot.append(i > 0 && !['t1hello'].includes(sc.id) ? h('button', { type: 'button', class: 'tqbtn', onclick: back }, 'Back') : h('span'));
@@ -204,6 +218,7 @@
     if (ob.widget && ob.widget.tick) ob.widget.tick();
     if (ob.code) ob.code.update();
     const sc = ob.sc;
+    if (sc.keep) { const k = JSON.stringify(P.notes); sc.keep(S, P); if (JSON.stringify(P.notes) !== k) save(); }
     if (!sc.ask && ob.cont) {
       const ok = !sc.need || needMet(sc);
       ob.cont.disabled = !ok;
@@ -413,10 +428,12 @@
     distance(w) {
       const v = h('div'); const t = h('div');
       const L = w.key === 'lidar';
+      const rs = L ? h('button', { type: 'button', class: 'tqbtn', onclick: () => { send('RESTART'); rs.textContent = 'Restarting. The Trainer reconnects on its own.'; setTimeout(() => { rs.textContent = 'Restart the Teensy'; }, 4000); } }, 'Restart the Teensy') : null;
       const tr = tlTrace({ label: L ? 'LIDAR reads' : 'Ultrasonic reads', unit: w.unit, get: () => S.ready ? S[w.key] : null, cap: L ? 1000 : Infinity,
         bad: q => q < 0 || q >= 8190, empty: 'Connect the Teensy to plot readings.',
         note: L ? 'The last 10 seconds of readings, in the same format as the Logic Sandbox timeline. Red ticks mark reads of 8190 (no target) or -1 (no sensor). Values past 1000 mm are clipped to the top edge.' : 'The last 10 seconds of readings, in the same format as the Logic Sandbox timeline. Red ticks mark reads of -1 (no echo).' });
-      return { el: h('div', { class: 'obcenter' }, v, t, tr.el), stop: tr.stop, tick() {
+      return { el: h('div', { class: 'obcenter' }, v, t, rs, tr.el), stop: tr.stop, tick() {
+        if (rs) rs.disabled = !S.ready;
         const x = S[w.key];
         v.replaceChildren(big(x == null ? '–' : x === w.none ? 'none' : String(x), x == null || x === w.none ? '' : w.unit));
         t.replaceChildren(tickRow([[S[w.key + 'Near'], `Closer than ${w.near} ${w.unit}`], [S[w.key + 'Far'], `Farther than ${w.far} ${w.unit}`]]));
@@ -693,7 +710,8 @@
     toggles(w) {
       const st = {};
       const btns = w.items.map(n => h('button', { type: 'button', class: 'obtog', 'aria-pressed': 'false', onclick: e => { st[n] = !st[n]; send(`D ${n} ${st[n] ? 1 : 0}`); e.currentTarget.setAttribute('aria-pressed', String(st[n])); e.currentTarget.classList.toggle('on', st[n]); } }, 'DO' + n));
-      return { el: h('div', { class: 'obcenter' }, h('div', { class: 'obrow' }, btns), h('p', { class: 'obhint' }, 'Each button turns its output on or off.')), tick() { btns.forEach(b => b.disabled = !S.ready); }, stop() { for (const n of w.items) send(`D ${n} 0`); } };
+      return { el: h('div', { class: 'obcenter' }, h('div', { class: 'obrow' }, btns), h('p', { class: 'obhint' }, 'Each button turns its output on or off.')), tick() { btns.forEach(b => b.disabled = !S.ready); }, stop() { for (const n of w.items) send(`D ${n} 0`); },
+        wd() { for (const n of w.items) st[n] = false; btns.forEach(b => { b.setAttribute('aria-pressed', 'false'); b.classList.remove('on'); }); } };
     },
     cycle() {
       let on = false, t = 0, ph = 0;
@@ -702,11 +720,17 @@
     },
     counter(w, sc) {
       const v = h('div'), res = h('div'), key = sc.id;
-      const done = h('button', { type: 'button', class: 'tqbtn', onclick: () => { P.notes[key] = S.count; save(); tickOnboard(); } }, `I pressed it ${w.target} times`);
+      const tk = key + 'Tries';
+      const done = h('button', { type: 'button', class: 'tqbtn', onclick: () => { P.notes[key] = S.count; if (S.count !== w.target) P.notes[tk] = (P.notes[tk] || 0) + 1; save(); tickOnboard(); } }, `I pressed it ${w.target} times`);
       const again = h('button', { type: 'button', class: 'tqbtn', onclick: () => { delete P.notes[key]; delete P.res[key]; save(); send('ZERO'); S.count = 0; tickOnboard(); } }, 'Try again');
-      return { el: h('div', { class: 'obcenter' }, v, h('div', { class: 'obrow' }, done, again), res), tick() {
+      // the filter did not hold twice: this switch bounces longer than the window. Log the count and go on.
+      const logIt = h('button', { type: 'button', class: 'tqlink', hidden: true, onclick: () => { P.res[key] = true; save(); next(); } }, 'Continue and log this count');
+      const why = h('p', { class: 'obhint', hidden: true }, 'Extra counts after two careful tries mean this switch bounces for longer than the window. Note that in the Mechatronics Log: the fix is a longer window, set above the longest bounce measured.');
+      return { el: h('div', { class: 'obcenter' }, v, h('div', { class: 'obrow' }, done, again), res, why, logIt), tick() {
         v.replaceChildren(big(String(S.count), 'counted'));
         const n = P.notes[key];
+        const stuck = !!w.expectExact && n != null && n !== w.target && (P.notes[tk] || 0) >= 2;
+        logIt.hidden = why.hidden = !stuck;
         done.hidden = n != null; again.hidden = n == null;
         res.replaceChildren(n == null ? h('span') : h('p', { class: 'obresult ' + (n === w.target ? 'good' : 'bad') }, n === w.target ? `${n} counted for ${w.target} presses. Every press counted once.` : `${n} counted for ${w.target} presses.` + (w.expectExact ? ' Try again, pressing firmly and slowly.' : '')));
       } };
@@ -768,7 +792,7 @@
       return { el: box, stop() { clearInterval(iv); } };
     },
     bounce() {
-      const chart = h('div'), stats = h('div');
+      const chart = h('div', { class: 'obchart' }), stats = h('div');
       return { el: h('div', { class: 'obcenter' }, chart, stats), tick() {
         const ev = S.bounces.slice(-30), good = S.bounces.filter(b => b.kind !== 'GLITCH');
         const W = 520, Hh = 150, mx = Math.max(1500, ...ev.map(b => b.us)) * 1.1;
@@ -787,7 +811,7 @@
     },
     summary(w) {
       const rows = SC.filter(s => s.task === w.task && s.log).map(s => { const r = P.res[s.id]; const extra = s.result ? s.result(S, P) : ''; return h('li', { class: r === true ? 'ok' : r === 'manual' ? 'man' : r === 'no' ? 'bad' : '' }, h('span', null, s.log), h('em', null, r === true ? (extra || 'works') : r === 'manual' ? 'confirmed by hand' : r === 'no' ? 'not working' : 'skipped')); });
-      return { el: h('div', null, h('ul', { class: 'obsum' }, rows), h('div', { class: 'obrow' }, logBtn(w.task))) };
+      return { el: h('div', null, h('ul', { class: 'obsum' }, rows), h('div', { class: 'obrow' }, logBtn(w.task)), h('p', { class: 'obhint' }, 'Progress is stored in this browser only. Save it to a file to continue on another computer.'), progressBtns()) };
     },
   };
   function logText(task) {
@@ -808,6 +832,23 @@
     const b = h('button', { type: 'button', class: 'tqbtn' }, 'Copy log notes');
     b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(logText(task)); b.textContent = 'Copied'; } catch (_) { download(`Mechatronics_Task${task}_log.txt`, logText(task)); b.textContent = 'Downloaded'; } setTimeout(() => b.textContent = 'Copy log notes', 1600); });
     return b;
+  }
+  // progress lives in this browser. A saved file carries it to another computer or past a cleared browser.
+  function progressBtns() {
+    const msg = h('span', { class: 'obhint', role: 'status' });
+    const inp = h('input', { type: 'file', accept: '.json,application/json', hidden: true, 'aria-label': 'Progress file' });
+    inp.addEventListener('change', async () => {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      try {
+        const d = JSON.parse(await f.text());
+        if (!d || d.app !== 'me2110-trainer' || !d.progress || d.progress.v !== 2) throw new Error('not a Trainer progress file');
+        P = Object.assign(fresh(), d.progress); save(); stopWidget(); stopSim(); setLocked(); render(); applyMode();
+      } catch (e) { msg.textContent = 'That file could not be loaded: ' + e.message + '.'; }
+      inp.value = '';
+    });
+    const sv = h('button', { type: 'button', class: 'tqbtn', onclick: () => { download('ME2110_Trainer_progress.json', JSON.stringify({ app: 'me2110-trainer', saved: new Date().toISOString(), progress: P }, null, 1)); msg.textContent = 'Saved. Keep the file: it restores this progress in any Chrome or Edge browser.'; } }, 'Save progress');
+    const ld = h('button', { type: 'button', class: 'tqbtn', onclick: () => inp.click() }, 'Load progress');
+    return h('div', { class: 'obprog' }, h('div', { class: 'obrow' }, sv, ld, inp), msg);
   }
   function download(name, text) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = name;
@@ -938,7 +979,7 @@
     V.keys = keys || []; V.parts = {};
     const box = h('div', { class: 'vz' }); V.el = box;
     const VZS = { pwm: ['Speed 255 of 255: 100% duty cycle, an average of about 12.0 V from the 12 V supply (dashed green line). Lower average voltage means lower speed and torque.'],
-      map: ['Average 150 cm gives speed 255.'], quad: ['Count -88888. Each edge on A or B is one count (quadrature decoding). B leads A, so the count decreases.'] };
+      map: ['Average 150 cm gives speed 255. The track input is open, so competition mode holds the motor off.'], quad: ['Count -88888. Each edge on A or B is one count (quadrature decoding). B leads A, so the count decreases.'] };
     const make = (k, title, cap) => { const fig = h('div', { class: 'vzfig' }); const c = steadyCap(VZS[k] || [], false); c.className = 'vzcap steadycap'; const p = h('figure', { class: 'vzp', 'data-k': k }, h('figcaption', { class: 'vzh' }, title), fig, c); V.parts[k] = { fig, cap: c }; if (cap) c.set(cap); box.append(p); };
     if (V.keys.includes('pwm')) {
       make('pwm', 'PWM duty cycle');
@@ -1025,12 +1066,13 @@
     if (P_.map) {
       const W = P_.map.fig.clientWidth || 440, H = 210, l = 40, r = 14, tp = 12, b = 40, X = cm => l + Math.min(150, Math.max(0, cm)) / 150 * (W - l - r), Y = s => H - b - s / 255 * (H - tp - b);
       const usesAvg = /constrain\(average/.test(B.code || '');
-      const inp = usesAvg ? B.avg : B.lastRaw, sp = Math.abs(Math.round(o.M1));
+      const lib = B.sim && B.sim.lib, held = !!(lib && lib.compMode && !lib.gateOpen);
+      const inp = usesAvg ? B.avg : B.lastRaw, sp = held ? (lib.reqSpd[1] || 0) : Math.abs(Math.round(o.M1));
       const ticks = [0, 15, 50, 100, 150].map(v => `<line x1="${X(v)}" x2="${X(v)}" y1="${H - b}" y2="${H - b + 4}" stroke="${C.ink3}"/>${svgText(X(v), H - b + 18, v, { anchor: 'middle' })}`).join('') + [50, 255].map(v => `<line x1="${l - 4}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${C.rule}"/>${svgText(l - 8, Y(v) + 5, v, { anchor: 'end' })}`).join('');
       const curve = `<polyline points="${X(0)},${Y(255)} ${X(15)},${Y(255)} ${X(100)},${Y(50)} ${X(150)},${Y(50)}" fill="none" stroke="${C.ink2}" stroke-width="3" stroke-linejoin="round"/>`;
       const dot = inp != null && inp >= 0 ? `<line x1="${X(inp)}" x2="${X(inp)}" y1="${Y(sp)}" y2="${H - b}" stroke="${C.good}" stroke-dasharray="4 4"/><line x1="${l}" x2="${X(inp)}" y1="${Y(sp)}" y2="${Y(sp)}" stroke="${C.good}" stroke-dasharray="4 4"/><circle cx="${X(inp)}" cy="${Y(sp)}" r="7" fill="${C.good}" stroke="#fff" stroke-width="2"/>` : '';
       P_.map.fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="vzsvg" role="img" aria-label="Speed against distance: 255 at 15 cm or closer, falling to 50 at 100 cm or farther.">${ticks}${curve}${svgText(X(1), Y(140), '255 at 15 cm or closer')}${svgText(X(150), Y(50) - 10, '50 at 100 cm or farther', { anchor: 'end' })}${dot}${svgText(W - r, H - 2, 'distance, cm', { anchor: 'end', fill: C.ink3 })}</svg>`;
-      P_.map.cap.set(inp == null ? 'Waiting for a reading.' : inp < 0 ? 'No echo: this pass is skipped.' : `${usesAvg ? 'Average' : 'Reading'} ${inp} cm gives speed ${sp}.`);
+      P_.map.cap.set(inp == null ? 'Waiting for a reading.' : inp < 0 ? 'No echo: this pass is skipped.' : `${usesAvg ? 'Average' : 'Reading'} ${inp} cm gives speed ${sp}.` + (held ? ' The track input is open, so competition mode holds the motor off.' : ''));
     }
     if (P_.trace) {
       const W = P_.trace.fig.clientWidth || 440, H = 160, l = 34, r = 74, tp = 10, b = 22, now = performance.now(), X = ts => l + (1 - (now - ts) / 8000) * (W - l - r), Y = cm => H - b - Math.min(150, Math.max(0, cm)) / 150 * (H - tp - b);
@@ -1341,6 +1383,7 @@
       doc.append(sec);
     }
     doc.append(h('section', { class: 'trsec' }, h('h3', null, 'Tasks 0 to 2'), h('p', null, 'Log notes for the Mechatronics Log:'), h('div', { class: 'obrow' }, logBtn(0), logBtn(1), logBtn(2)),
+      h('p', { class: 'obhint' }, 'Progress is stored in this browser only. Save it to a file to continue on another computer.'), progressBtns(),
       h('p', { class: 'obhint' }, 'To return to the trainer sketch, upload ME2110_Trainer.ino again.'), h('div', { class: 'obrow' }, WIDGETS.firmware().el)));
     v.append(doc);
     return v;

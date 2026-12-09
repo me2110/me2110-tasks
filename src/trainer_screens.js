@@ -21,8 +21,8 @@
   const counting = ms => [`robot.debounceInputs(${ms});`, 'int reading = robot.readButton(1);', 'if (reading == 1 && lastReading == 0) {',
     { t: '  counter++;', v: S => S.count, on: S => Date.now() - S.countAt < 300 }, '}', 'lastReading = reading;'];
   add({ id: 'hello', task: 0, title: 'Mechatronics training',
-    body: ['Four tasks take the kit from loose parts to a verified controller for a competition robot.', 'Each screen covers one step. The Trainer reads the board directly and confirms each step as it completes.'],
-    fig: 'board', cta: 'Begin' });
+    body: ['Tasks 0 to 4 take the kit from loose parts to a verified controller for a competition robot.', 'Each screen covers one step. The Trainer reads the board directly and confirms each step as it completes.'],
+    fig: 'board', cta: 'Begin', progress: true });
   add({ id: 'need', task: 0, title: 'What to have ready',
     list: ['The mechatronics kit and the driver board with its Teensy 4.1', 'The 12 V supply', 'A computer running Chrome or Edge, which the Trainer needs for USB serial (Web Serial)', 'About an hour for Task 0'], });
   add({ id: 'board', task: 0, title: 'The driver board',
@@ -105,9 +105,9 @@
     result: (S, P) => ['push', 'roller', 'arm'].map((k, i) => `${['pushbutton', 'roller', 'long arm'][i]} ${CLS[(P.cls || {})[k + 'Act']] || '?'}, ${CLS[(P.cls || {})[k + 'Con']] || '?'}`).join('; ') });
 
   add({ id: 'lidar', code: [{ t: 'int mm = robot.readLIDAR();', v: S => S.lidar, on: S => S.lidar != null && S.lidar >= 0 && S.lidar < 8190 }],  task: 0, title: 'LIDAR', mode: 'KIT', sens: [0, 1],
-    body: ['Turn the #3 Power Switch OFF and wire the VL53L0X LIDAR to **#13**. Turn the #3 Power Switch ON, then press the Teensy reset button so the sensor initializes with power applied.', 'The sensor measures the time of flight of reflected infrared light. Move a hand from close range out to about half a meter.'],
+    body: ['Turn the #3 Power Switch OFF and wire the VL53L0X LIDAR to **#13**. Turn the #3 Power Switch ON, then press **Restart the Teensy** below. The library starts the sensor once, at the first reading after a restart, so the sensor must have power at that moment.', 'The sensor measures the time of flight of reflected infrared light. Move a hand from close range out to about half a meter.'],
     fig: 'lidar', widget: { type: 'distance', key: 'lidar', unit: 'mm', near: 120, far: 400, none: 8190 }, need: S => S.lidarNear && S.lidarFar, log: 'LIDAR',
-    fail: ['Always -1: SDA and SCL are swapped, or the #3 Power Switch was OFF when the Teensy booted. Turn the #3 Power Switch ON and press reset.', '8190 means no target in range, which is expected with nothing in front of the sensor.'] });
+    fail: ['Always -1: SDA and SCL are swapped, or the sensor had no power when the Teensy started. With the #3 Power Switch ON, press **Restart the Teensy**. If that does not help, power cycle it: unplug the USB cable, wait a few seconds, and plug it back in. The Teensy has no reset button.', '8190 means no target in range, which is expected with nothing in front of the sensor.'] });
   add({ id: 'us', code: [{ t: 'int cm = robot.readUltrasonic();', v: S => S.us, on: S => S.us != null && S.us > 0 }],  task: 0, title: 'Ultrasonic sensor', mode: 'KIT', sens: [1, 0],
     body: ['Turn the #3 Power Switch OFF and wire the ultrasonic sensor to **#9**, pin for pin. Turn the #3 Power Switch ON.', 'The sensor times the echo of an ultrasonic ping. Aim it at a wall, then move a hand from close range out past half a meter.'],
     fig: 'ultrasonic', widget: { type: 'distance', key: 'us', unit: 'cm', near: 15, far: 50 }, need: S => S.usNear && S.usFar, log: 'Ultrasonic',
@@ -120,7 +120,8 @@
     widget: { type: 'turn' }, need: (S, P) => +P.notes.cpt > 0, log: 'Counts per turn', result: (S, P) => P.notes.cpt });
   add({ id: 'pot', code: [{ t: 'int pot = robot.readPOT();', v: S => S.pot }],  task: 0, title: 'Potentiometer', mode: 'KIT',
     body: ['Turn the #3 Power Switch OFF and wire the potentiometer to **#12**: GND, wiper to A2, 3.3 V. As a voltage divider, its wiper ideally sweeps from 0 to 3.3 V. Turn it fully in one direction, then fully back.', 'Real potentiometers rarely span the full 0 to 1023. Some kits top out near 600. Record the measured endpoints: any calibration from reading to angle uses this range, not the ideal one.'],
-    fig: 'pot', widget: { type: 'pot' }, need: S => S.potLo && S.potHi, log: 'Potentiometer range', result: S => `${S.potMin} to ${S.potMax}`,
+    fig: 'pot', widget: { type: 'pot' }, need: S => S.potLo && S.potHi, log: 'Potentiometer range',
+    keep: (S, P) => { if (S.potMax >= S.potMin) P.notes.pot = [S.potMin, S.potMax]; }, result: (S, P) => P.notes.pot ? `${P.notes.pot[0]} to ${P.notes.pot[1]}` : '',
     fail: ['Stuck at 0 or 1023: the wiper is not on A2. The middle lug is the wiper.', 'Range far narrower than expected: check the 3.3V pin of #12 with a multimeter, with the potentiometer connected, and note the reading for the instructor.'] });
 
   add({ id: 'm1', code: [mot(1)],  task: 0, title: 'Motor output M1', mode: 'KIT',
@@ -166,15 +167,19 @@
     widget: { type: 'bouncefig' } });
   add({ id: 'measure', code: ['int r = robot.readButton(1);', 'if (r != last) {', { t: '  flips++;', v: S => { const b = S.bounces[S.bounces.length - 1]; return b ? b.flips + ' flips, ' + (b.us / 1000).toFixed(2) + ' ms' : null; } }, '  lastFlip = micros();', '  last = r;', '}'], codeLabel: 'The timing code on the Teensy',  task: 1, title: 'Measure the bounce', mode: 'BOUNCE',
     body: ['Press and release the button 10 more times. The Teensy timestamps every transition with `micros()` and reports how long each event took to settle.'],
-    widget: { type: 'bounce' }, need: S => S.bounces.filter(b => b.kind !== 'GLITCH').length >= 10, log: 'Bounce measured',
-    result: S => { const u = S.bounces.filter(b => b.kind !== 'GLITCH').map(b => b.us); return u.length ? `longest ${(Math.max(...u) / 1000).toFixed(2)} ms over ${u.length} changes` : ''; } });
+    widget: { type: 'bounce' }, need: S => S.bounces.filter(b => b.kind === 'CLOSE').length >= 10, log: 'Bounce measured',
+    keep: (S, P) => { const g = S.bounces.filter(b => b.kind !== 'GLITCH'); if (g.length) P.notes.bounce = { n: g.length, longest: Math.max(...g.map(b => b.us)), flips: Math.max(...g.map(b => b.flips)) }; },
+    result: (S, P) => { const b = P.notes.bounce; return b ? `longest ${(b.longest / 1000).toFixed(2)} ms over ${b.n} changes, up to ${b.flips} transitions in one change` : ''; } });
   add({ id: 'deb', task: 1, title: 'Enable debouncing', mode: 'IDLE',
     body: ['One line in `setup()` filters every input: a new reading is accepted only after it holds steady for 15 ms.'],
     code: ['void setup() {', '  robot.debounceInputs(15);', '}'], codeLabel: 'In setup()',
-    after: ['A 15 ms window exceeds the bounce just measured, yet adds no perceptible delay to a press.'] });
+    after: [(S, P) => { const b = P.notes.bounce, ms = b ? (b.longest / 1000).toFixed(1) : null;
+      return !b ? 'A 15 ms window exceeds the bounce of a typical switch, yet adds no perceptible delay to a press.'
+        : b.longest < 15000 ? `The longest bounce just measured was ${ms} ms. A 15 ms window covers it, yet adds no perceptible delay to a press.`
+        : `The longest bounce just measured was ${ms} ms, longer than the 15 ms window. Some bounce may still get through in the next step. The window must exceed the longest bounce: record this in the Mechatronics Log.`; }] });
   add({ id: 'a2', code: counting(15), codeLabel: 'The counting code on the Teensy',  task: 1, title: 'Count 10 presses again', mode: 'COUNT', deb: 15, zero: true,
     body: ['Same switch, now with the 15 ms filter.'],
-    widget: { type: 'counter', target: 10, expectExact: true }, need: (S, P) => P.notes.a2 === 10, log: 'Activity 2, 15 ms debounce', result: (S, P) => `${P.notes.a2} counted for 10 presses` });
+    widget: { type: 'counter', target: 10, expectExact: true }, need: (S, P) => P.notes.a2 === 10 || P.res.a2 === true, log: 'Activity 2, 15 ms debounce', result: (S, P) => `${P.notes.a2} counted for 10 presses` });
   add({ id: 'a2how', task: 1, title: 'How the filter works', mode: 'IDLE', widget: { type: 'debanim' },
     list: ['Any change in the raw reading restarts a timer.', 'The library keeps sampling rather than blocking: it times with `millis()`, not `delay()`, so the rest of `loop()` keeps running.', 'Only a reading that holds for the full 15 ms becomes the new state.', 'The count increments only on a confirmed open-to-closed transition.'] });
   add({ id: 't1log', task: 1, title: 'Mechatronics Log entry', mode: 'IDLE',

@@ -160,7 +160,15 @@
     if (spec.leds) svg.querySelectorAll('.led').forEach(l => { if (/^PWR|TRACK/.test(l.dataset.led)) l.classList.add('on'); });
     const wires = document.createElementNS(NS, 'g'), partsG = document.createElementNS(NS, 'g');
     partsG.setAttribute('class', 'tfparts');
-    svg.append(wires, partsG); texts.forEach(t => top.appendChild(t)); svg.append(top);
+    svg.append(wires, partsG);
+    texts.forEach(t => {
+      if (t.classList.contains('pinlbl')) {
+        const w = t.textContent.length * 6 + 4, x = +t.getAttribute('x'), y = +t.getAttribute('y'), an = t.getAttribute('text-anchor');
+        top.insertAdjacentHTML('beforeend', `<rect x="${an === 'end' ? x - w + 2 : an === 'start' ? x - 2 : x - w / 2}" y="${y - 9}" width="${w}" height="12" fill="#fff"/>`);
+      }
+      top.appendChild(t);
+    });
+    svg.append(top);
     svg.insertAdjacentHTML('afterbegin', `<defs><marker id="tfArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="${GREY}"/></marker><marker id="tfArrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="${GOOD}"/></marker></defs>`);
     const bb = [Infinity, Infinity, -Infinity, -Infinity];
     const grow = (a) => { bb[0] = Math.min(bb[0], a[0]); bb[1] = Math.min(bb[1], a[1]); bb[2] = Math.max(bb[2], a[2]); bb[3] = Math.max(bb[3], a[3]); };
