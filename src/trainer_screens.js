@@ -85,7 +85,7 @@
   add({ id: 'failsafe', task: 0, title: 'Fail-safe switch wiring', mode: 'KIT', deb: 15,
     code: ['if (robot.readButton(1) == 0) {', '  robot.moveMotor(1, 1, 0);   // actuated, or a broken circuit: stop', '}'], codeLabel: 'Stop whenever the circuit opens',
     body: ['Wired to NC, a switch carries current whenever it is not actuated. A healthy, idle switch therefore proves itself: the circuit is closed and the input reads 1.', 'Any fault, whether a cut wire, a loose screw terminal or a broken switch, opens the circuit and reads 0, exactly like an actuated switch. A sketch that stops on 0 stops the robot. Wired to NO, the same fault reads exactly like an idle switch, and the robot keeps driving into whatever the limit switch was meant to detect. Use NC wiring for limit switches that stop motion.'],
-    widget: { type: 'failtable' } });
+    widget: { type: 'failsafe' } });
   add({ id: 'failcheck', task: 0, title: 'Check', mode: 'KIT', deb: 15,
     body: ['One question on fail-safe wiring.'],
     widget: { type: 'quiz', items: [
