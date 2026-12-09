@@ -48,6 +48,8 @@
     { part: 'motor', title: 'Slow it down', viz: ['pwm'],
       body: ['Speed is the third number, from 0 to 255. Try 60.'],
       op: ['replace', 'm1', '  robot.moveMotor(1, 2, 60);'], watch: 'Slower: the motor is now on for a smaller share of each cycle, so its average voltage and torque drop. At low speeds that may not be enough to overcome friction and load, and the motor stalls.' },
+    { part: 'motor', title: 'Find your motor\'s stall speed', viz: ['pwm'], explain: true, measure: 'stall',
+      body: ['Every motor needs a minimum speed before it overcomes friction and turns. Below it, the motor gets power but does not move. This measures it on your own motor.', 'The slider takes over motor 1 on both boards while this step is open.'] },
 
     // ---------------------------------------------------------------- Part 2
     { part: 'button', title: 'Add a switch on input 4', viz: ['path'],
@@ -92,6 +94,8 @@
     { part: 'sense', title: 'One ping every 50 ms', viz: ['map', 'trace'],
       body: ['Each ping has to die out before the next one, so the sensor needs about 50 ms between readings. A pause at the end of `loop()` sets that pace: 20 readings a second.'],
       op: ['add', 'drive', 'wait', '  delay(50);'], watch: 'Hold a hand still and watch the gray trace: the readings still jump around. That is sensor noise, and the motor speed jumps with it.' },
+    { part: 'sense', title: 'Measure the noise', viz: ['trace'], explain: true, measure: 'noise',
+      body: ['Hold a flat target, like a book, still at about 50 cm from the sensor. Then record 100 readings, about 5 seconds.', 'Nothing moves, so every difference between readings is noise.'] },
 
     // ---------------------------------------------------------------- Part 5
     { part: 'filter', title: 'Keep the last 20 readings', viz: ['ring', 'trace'],

@@ -302,11 +302,29 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .obcodeview { overflow-x: auto; margin: 6px 0 14px; }
 .obcodeview .bdline { min-width: max-content; }
 .bdtype code.bdtxt { background: #1f272a; color: #dae3e3; border-color: #1f272a; white-space: pre; overflow-x: auto; max-width: 100%; }
-.bdeditor { display: flex; align-items: flex-start; padding: 12px 0; }
-.bdgut { width: 40px; flex: none; text-align: right; padding-right: 14px; color: #6f7c80; font: 12.5px/24px "Roboto Mono", ui-monospace, Menlo, monospace; white-space: pre; padding-top: 0; }
-.bdstack { position: relative; flex: 1; min-width: 0; overflow-x: auto; }
-.bdhl, .bdeditor .bdedit { font: 15px/24px "Roboto Mono", ui-monospace, Menlo, monospace; margin: 0; padding: 0 12px 0 0; white-space: pre; tab-size: 2; letter-spacing: 0; }
-.bdhl { color: #dae3e3; pointer-events: none; position: absolute; inset: 0 auto auto 0; min-width: 100%; }
-.bdeditor .bdedit { position: relative; display: block; min-height: 0; color: transparent; caret-color: #fff; background: transparent; border: 0; outline: none; resize: none; overflow: hidden; }
+.bdeditor { display: flex; align-items: flex-start; padding: 0; overflow: visible; position: relative; }
+.bdgut { width: 40px; flex: none; text-align: right; padding: 8px 4px 8px 0; color: #6f7c80; font: 12.5px/24px "Roboto Mono", ui-monospace, Menlo, monospace; white-space: pre; }
+.bdstack { position: relative; flex: 1; min-width: 0; font: 15px/24px "Roboto Mono", ui-monospace, Menlo, monospace; }
+.bdclip { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: 0 12px 12px 0; }
+.bdbands { position: absolute; inset: 0; pointer-events: none; }
+.bdband { position: absolute; left: 0; right: 0; height: 24px; }
+.bdband.given { background: rgba(234,170,0,.10); }
+.bdband.typing { background: rgba(255,255,255,.09); box-shadow: inset 3px 0 0 #EAAA00; }
+.bdband.ran { background: rgba(31,157,85,.22); box-shadow: inset 3px 0 0 #3FCF7F; }
+.bdhl, .bdeditor .bdedit { font: 15px/24px "Roboto Mono", ui-monospace, Menlo, monospace; margin: 0; padding: 8px 10px; white-space: pre; tab-size: 2; letter-spacing: 0; }
+.bdhl { color: #dae3e3; pointer-events: none; position: absolute; top: 0; left: 0; overflow: visible; }
+.bdghost { color: #8a989c; font-style: italic; }
+.bdeditor .bdedit { position: relative; display: block; width: 100%; min-height: 0; color: transparent; caret-color: #fff; background: transparent; border: 0; outline: none; resize: none; overflow-x: auto; overflow-y: hidden; }
 .bdeditor .bdedit::selection { background: rgba(120,160,255,.35); color: transparent; }
+.bdeditor .bdedit[readonly] { caret-color: transparent; }
 .bdeditor:focus-within { box-shadow: 0 0 0 2px #EAAA00; }
+
+/* Task 2 measurements */
+.msr { margin-top: 14px; border-top: 1px solid var(--rule); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.msrhd { font-size: 14px; color: var(--ink2); }
+.msrval { color: #1E2329; font-weight: 600; font-variant-numeric: tabular-nums; }
+.msrctl { display: flex; align-items: center; gap: 8px; }
+.msrsl { flex: 1; min-width: 0; accent-color: #1E2329; height: 32px; }
+.msrsay { margin: 0; }
+.msrres .obbody { margin: 6px 0 0; }
+.msrfig { margin-top: 4px; }
