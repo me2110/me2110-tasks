@@ -285,13 +285,13 @@
     pins(w, sc) {
       const COLOR = { pwr: ['#c0392b', 'Red: power'], gnd: ['#222', 'Black: ground'], sig: ['#27ae60', 'Green: digital signal'], ana: ['#8e44ad', 'Purple: analog signal'] };
       const INFO = {
-        '3.3V': ['pwr', '**3.3V: power out.** The board supplies 3.3 volts here to run the sensor. Red always marks a positive voltage.'],
-        'GND': ['gnd', '**GND: ground, 0 V.** The return path. Current leaves a power pin, flows through the part and comes back to GND. Every part needs a ground wire.'],
-        'TRIG': ['sig', '**TRIG: digital signal.** The Teensy sends a short pulse here to start a ping. Green pins carry on and off signals between the Teensy and a part.'],
-        'ECHO': ['sig', '**ECHO: digital signal.** The sensor answers on this pin, and the Teensy times how long it stays on.'],
-        'A2': ['ana', '**A2: analog signal.** The Teensy reads any voltage from 0 to 3.3 V here and turns it into a number from 0 to 1023.'],
+        '3.3V': ['pwr', '**3.3V: supply.** A regulated 3.3 V source that powers the sensor. Red marks a supply voltage.'],
+        'GND': ['gnd', '**GND: ground.** The 0 V reference and the return path for current. Every component needs a ground connection.'],
+        'TRIG': ['sig', '**TRIG: digital output.** The Teensy sends a short pulse here to start a ping. Green marks a digital signal, either 0 or 3.3 V.'],
+        'ECHO': ['sig', '**ECHO: digital input.** The sensor holds this pin high for the round-trip time of the ping, and the Teensy converts that pulse width to distance.'],
+        'A2': ['ana', '**A2: analog input.** The analog-to-digital converter maps any voltage from 0 to 3.3 V to a value from 0 to 1023. Purple marks an analog signal.'],
       };
-      const seen = new Set(), out = h('p', { class: 'obbody wlout', role: 'status' }, 'Tap a pin on the board or in the lists.');
+      const seen = new Set(), out = h('p', { class: 'obbody wlout', role: 'status' }, 'Select a pin on the board or in the lists.');
       // the board with the sensor and the potentiometer wired on, pins tappable
       const fs = window.TrainerFigs.figs;
       const fig = window.TrainerFigs.create({ focus: ['#9', '#12'], parts: [...fs.ultrasonic.parts, ...fs.pot.parts], alt: 'The ultrasonic sensor wired to connector 9 and the potentiometer wired to connector 12. Tap a pin to learn what it does.' });
@@ -319,7 +319,7 @@
           b.addEventListener('click', () => pick(num, pn)); btns[num + '.' + pn] = b;
           return b; }));
       const box = h('div', { class: 'wl' }, fig, h('div', { class: 'wlrow' }, block('#9', 'Ultrasonic', ['3.3V', 'TRIG', 'ECHO', 'GND']), block('#12', 'Potentiometer', ['GND', 'A2', '3.3V'])), out, legend,
-        h('p', { class: 'obhint' }, 'Find all four colors to continue.'));
+        h('p', { class: 'obhint' }, 'Identify all four pin types to continue.'));
       if (P.res[sc.id]) legend.querySelectorAll('.wlchip').forEach(c => c.classList.add('seen'));
       return { el: box };
     },
@@ -342,7 +342,7 @@
       const say = h('p', { class: 'obbody', role: 'status' });
       const btn = h('button', { type: 'button', class: 'tpbtn' });
       const upd = () => { draw(); code.update(); btn.textContent = closed ? 'Open the switch' : 'Close the switch';
-        say.innerHTML = md(closed ? 'Closed: the switch joins input 4 to GND, so the input drops to 0 V. The library reports that as **1, pressed**.' : 'Open: nothing connects input 4 to anything, so it stays at 3.3 V. The library reports that as **0, released**.'); };
+        say.innerHTML = md(closed ? 'Closed: the switch connects input 4 to GND and pulls it to 0 V. The library reports **1, pressed**.' : 'Open: the pull-up resistor holds input 4 at 3.3 V. The library reports **0, released**.'); };
       btn.addEventListener('click', () => { closed = !closed; flips++; upd(); if (flips >= 2) { P.res[sc.id] = true; save(); tickOnboard(); } });
       upd();
       // the voltage at input 4 over the last 6 s, and what readButton(4) returns: one falls as the other rises
@@ -364,7 +364,7 @@
           <path d="${lane(98, 36, true)}" fill="none" stroke="#1E2329" stroke-width="3" stroke-linejoin="round"/></svg>`;
       };
       const wt = setInterval(drawWave, 50); drawWave();
-      const cap = h('p', { class: 'obhint' }, 'Closing the switch pulls the voltage down to 0 V, and the library turns that into 1, pressed. Low voltage means pressed.');
+      const cap = h('p', { class: 'obhint' }, 'The input is active-low: 0 V means pressed, and the library inverts it so `readButton()` returns 1.');
       return { el: h('div', { class: 'wl' }, svg, h('div', { class: 'obcenter' }, btn), say, wave, cap, code.el), stop() { clearInterval(wt); } };
     },
     // wiring lesson 3: three quick questions, retry until right
@@ -565,7 +565,7 @@
     });
     FIG.update(boardSvg, st);
     boardSvg.querySelectorAll('.led').forEach(l => { const id = l.dataset.led; l.classList.toggle('on', /^PWR/.test(id) || (id === 'LED23' && !!o.M1) || (id === 'LED22' && !!o.M2) || (id === 'TRACK' && sim && sim.buttons[1])); });
-    if (boardBox) boardBox.textContent = B.err ? 'Stopped: ' + B.err : S.ready ? 'Mirrored on your board' : 'Simulator only. Connect the Teensy to run the real board too.';
+    if (boardBox) boardBox.textContent = B.err ? 'Stopped: ' + B.err : S.ready ? 'Mirrored on the physical board' : 'Simulator only. Connect the Teensy to drive the physical board as well.';
   }
 
   // ---------------------------------------------------------------- concept pictures beside the board
@@ -584,7 +584,7 @@
     const box = h('div', { class: 'vz' }); V.el = box;
     const make = (k, title, cap) => { const fig = h('div', { class: 'vzfig' }); const c = h('p', { class: 'vzcap' }); const p = h('figure', { class: 'vzp', 'data-k': k }, h('figcaption', { class: 'vzh' }, title), fig, c); V.parts[k] = { fig, cap: c }; if (cap) c.textContent = cap; box.append(p); };
     if (V.keys.includes('pwm')) {
-      make('pwm', 'Speed is a share of each cycle');
+      make('pwm', 'PWM duty cycle');
       // try a speed: the slider drives motor 1 on both boards until "Back to the sketch"
       if (!V.noTry) {
         const val = h('output', { class: 'vztryv' }), sl = h('input', { type: 'range', min: 0, max: 255, step: 1, value: 0, class: 'msrsl', 'aria-label': 'Try a motor 1 speed, 0 to 255' });
@@ -595,16 +595,16 @@
           B.tryPwm = +sl.value; B.override = { M1: sign * B.tryPwm }; sync();
         });
         back.addEventListener('click', () => { B.tryPwm = null; B.override = null; sync(); });
-        V.parts.pwm.fig.after(h('div', { class: 'vztry' }, h('label', { class: 'vztryl' }, 'Try a speed ', val), sl, back));
+        V.parts.pwm.fig.after(h('div', { class: 'vztry' }, h('label', { class: 'vztryl' }, 'Set speed ', val), sl, back));
         V.syncTry = () => { if (B.tryPwm == null) { const v = Math.min(255, Math.abs(Math.round(outputs().M1))); if (+sl.value !== v) sl.value = v; } sync(); };
         sync();
       }
     }
-    if (V.keys.includes('gate')) make('gate', 'Competition mode stands between the sketch and the motor');
-    if (V.keys.includes('map')) make('map', 'Distance sets the speed');
-    if (V.keys.includes('ring')) make('ring', 'The last 20 readings');
-    if (V.keys.includes('trace')) make('trace', 'Distance readings, last 8 seconds');
-    if (V.keys.includes('quad')) make('quad', 'Encoder channels A and B');
+    if (V.keys.includes('gate')) make('gate', 'Competition mode gates the motor output');
+    if (V.keys.includes('map')) make('map', 'Distance-to-speed mapping');
+    if (V.keys.includes('ring')) make('ring', 'Ring buffer: the last 20 readings');
+    if (V.keys.includes('trace')) make('trace', 'Ultrasonic readings, last 8 s');
+    if (V.keys.includes('quad')) make('quad', 'Encoder quadrature channels A and B');
     box.hidden = !box.children.length;
     return box;
   }
@@ -651,7 +651,7 @@
       for (let x0 = -per - off; x0 < W; x0 += per) { const x1 = x0 + d * per; path += ` L${x0} ${lo} L${x0} ${sp ? hi : lo} L${x1} ${sp ? hi : lo} L${x1} ${lo}`; }
       const ay = lo - (lo - hi) * d;
       P_.pwm.fig.innerHTML = `<svg viewBox="0 0 ${W} 96" class="vzsvg" role="img" aria-label="Motor power switching on and off. On ${Math.round(d * 100)} percent of each cycle."><defs><clipPath id="vzpc"><rect x="44" y="0" width="${W - 44}" height="96"/></clipPath></defs>${svgText(0, hi + 5, 'on')}${svgText(0, lo + 5, 'off')}<line x1="44" x2="${W}" y1="${lo}" y2="${lo}" stroke="${C.rule}"/><path d="${path}" fill="none" stroke="${C.ink}" stroke-width="2.5" clip-path="url(#vzpc)"/>${sp ? `<line x1="44" x2="${W}" y1="${ay}" y2="${ay}" stroke="${C.good}" stroke-width="2" stroke-dasharray="6 5"/>` : ''}</svg>`;
-      P_.pwm.cap.textContent = sp ? `Speed ${sp} of 255: on for ${Math.round(d * 100)}% of each cycle, so the motor sees about ${(12 * d).toFixed(1)} V on average from the 12 V supply (the dashed green line). Less average voltage, less speed and torque.` : 'Speed 0: the motor is off.';
+      P_.pwm.cap.textContent = sp ? `Speed ${sp} of 255: ${Math.round(d * 100)}% duty cycle, an average of about ${(12 * d).toFixed(1)} V from the 12 V supply (dashed green line). Lower average voltage means lower speed and torque.` : 'Speed 0: the motor is off.';
       if (V.syncTry) V.syncTry();
     }
     if (P_.gate) {
@@ -705,7 +705,7 @@
       const wave = (ch, y0) => { let x = seq.length < 2 ? 30 : 30 + (n - seq.length) * dx, s = st(seq[0])[ch], d = `M${x} ${y0 - s * 26}`; for (let i = 1; i < seq.length; i++) { x += dx; const v = st(seq[i])[ch]; if (v !== s) d += ` L${x} ${y0 - s * 26} L${x} ${y0 - v * 26}`; s = v; } d += ` L${W} ${y0 - s * 26}`; return d; };
       P_.quad.fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="vzsvg" role="img" aria-label="Encoder channels A and B as square waves.">${svgText(0, 38, 'A', { weight: 600 })}${svgText(0, 98, 'B', { weight: 600 })}<path d="${wave(0, 48)}" fill="none" stroke="${C.navy}" stroke-width="2.5"/><path d="${wave(1, 108)}" fill="none" stroke="${C.mid}" stroke-width="2.5"/></svg>`;
       const c = B.sim && B.sim.lib ? B.sim.lib.encCount : 0;
-      P_.quad.cap.textContent = `Count ${c}. Every change on A or B is one count. ` + (B.encDir > 0 ? 'A changed first, so the count goes up.' : B.encDir < 0 ? 'B changed first, so the count goes down.' : 'Turn the encoder.');
+      P_.quad.cap.textContent = `Count ${c}. Each edge on A or B is one count (quadrature decoding). ` + (B.encDir > 0 ? 'A leads B, so the count increases.' : B.encDir < 0 ? 'B leads A, so the count decreases.' : 'Turn the encoder.');
     }
   }
 
@@ -760,14 +760,14 @@
       const say = h('p', { class: 'obbody msrsay', role: 'status' }), act = h('div', { class: 'obrow' }), res = h('div', { class: 'msrres' });
       const draw = () => {
         self.ready = S.ready; act.replaceChildren();
-        if (!S.ready) { say.innerHTML = md('Connect the Teensy, with a motor on **M1** and the #3 Power Switch ON, to measure your motor. Without it, Continue skips this measurement.'); }
+        if (!S.ready) { say.innerHTML = md('Connect the Teensy, with a motor on **M1** and the #3 Power Switch ON, to measure it. Without a connection, Continue skips this measurement.'); }
         else if (phase === 1) { say.innerHTML = md('**1. Speed up from 0.** Raise the speed a little at a time. Press **It started** the moment the shaft begins to turn.'); act.append(h('button', { type: 'button', class: 'tpbtn', onclick: () => { R.start = +sl.value; save(); phase = 2; set(255); draw(); } }, 'It started')); }
         else if (phase === 2) { say.innerHTML = md('**2. Slow down from 255.** Lower the speed a little at a time. Press **It stopped** the moment the shaft stops.'); act.append(h('button', { type: 'button', class: 'tpbtn', onclick: () => { R.stop = +sl.value; save(); phase = 3; set(0); draw(); } }, 'It stopped')); }
-        else { say.innerHTML = md(`Your motor starts at **${R.start}** and keeps turning down to **${R.stop}**.`); act.append(h('button', { type: 'button', class: 'tqbtn', onclick: () => { delete R.start; delete R.stop; save(); phase = 1; set(0); draw(); } }, 'Measure again')); }
+        else { say.innerHTML = md(`Start threshold **${R.start}**, stop threshold **${R.stop}** (of 255).`); act.append(h('button', { type: 'button', class: 'tqbtn', onclick: () => { delete R.start; delete R.stop; save(); phase = 1; set(0); draw(); } }, 'Measure again')); }
         res.replaceChildren();
         if (R.start != null && R.stop != null) res.append(
-          h('p', { class: 'obbody', html: md(R.stop < R.start ? `Getting the shaft moving takes more than keeping it moving: static friction is larger than sliding friction, so the start speed sits ${R.start - R.stop} above the stop speed.` : 'The start and stop speeds came out close. Measure again, raising and lowering in steps of 1 near the threshold.') }),
-          h('p', { class: 'obbody', html: md(`Below about **${R.start}**, a stopped motor may sit and hum without moving. A load on the robot raises both numbers, so leave a margin above them.`) }));
+          h('p', { class: 'obbody', html: md(R.stop < R.start ? `Starting the shaft takes more torque than keeping it turning, because static friction exceeds kinetic friction: the start threshold sits ${R.start - R.stop} above the stop threshold.` : 'The start and stop thresholds came out close. Measure again, stepping by 1 near the threshold.') }),
+          h('p', { class: 'obbody', html: md(`Below about **${R.start}**, a stationary motor draws current and hums without turning. Load on the robot raises both thresholds, so design with margin above them.`) }));
         if (self.gate) self.gate();
       };
       set(phase === 2 ? 255 : 0);
@@ -789,8 +789,8 @@
         for (const v of N.vals) { const c = counts[v] = (counts[v] || 0) + 1; dots += `<circle cx="${X(v).toFixed(1)}" cy="${Hh - 22 - (c - 1) * 5}" r="2.4" fill="#5E6773"/>`; }
         const ticks = [lo, Math.round(N.mean), hi].map(v => `<text x="${X(v)}" y="${Hh - 4}" text-anchor="middle" class="vzt">${v}</text>`).join('');
         fig.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" class="vzsvg" role="img" aria-label="100 readings from ${N.min} to ${N.max} cm"><rect x="${X(N.mean - N.sd)}" y="0" width="${X(N.mean + N.sd) - X(N.mean - N.sd)}" height="${Hh - 16}" fill="#E9F6EF"/><line x1="${X(N.mean)}" x2="${X(N.mean)}" y1="0" y2="${Hh - 16}" stroke="#1F9D55" stroke-width="2"/>${dots}${ticks}</svg>`;
-        res.append(h('p', { class: 'obbody', html: md(`100 readings of a still target: average **${N.mean.toFixed(1)} cm**, from ${N.min} to ${N.max} cm. A typical reading lands within about **±${N.sd.toFixed(1)} cm** of the average (the standard deviation, the green band).`) }),
-          h('p', { class: 'obbody', html: md(`Averaging N readings shrinks that spread by about the square root of N. The 20-reading average built next should hold within about **±${(N.sd / Math.sqrt(20)).toFixed(1)} cm**.`) }));
+        res.append(h('p', { class: 'obbody', html: md(`100 readings of a stationary target: mean **${N.mean.toFixed(1)} cm**, range ${N.min} to ${N.max} cm, standard deviation **${N.sd.toFixed(1)} cm** (the green band).`) }),
+          h('p', { class: 'obbody', html: md(`For independent noise, averaging N readings reduces the standard deviation by a factor of √N. The 20-reading moving average built next should hold to about **±${(N.sd / Math.sqrt(20)).toFixed(1)} cm**.`) }));
       };
       const start = () => {
         B.collect = []; act.replaceChildren();
@@ -936,7 +936,7 @@
     if (names.includes('plugs')) { const b = h('button', { type: 'button', class: 'obtog', 'aria-pressed': String(!!B.manual.b[1]), onclick: () => { B.manual.b[1] = B.manual.b[1] ? 0 : 1; b.classList.toggle('on', !!B.manual.b[1]); b.setAttribute('aria-pressed', String(!!B.manual.b[1])); } }, 'Track closed'); b.classList.toggle('on', !!B.manual.b[1]); box.append(b); }
     if (names.includes('ultrasonic')) { const s = h('input', { type: 'range', min: 5, max: 150, value: B.manual.us, 'aria-label': 'Distance in front of the ultrasonic sensor, cm', oninput: e => { B.manual.us = +e.target.value; } }); box.append(h('label', { class: 'oblbl' }, 'Distance ', s)); }
     if (part === 'enc') { box.append(h('button', { type: 'button', class: 'tqbtn', onclick: () => B.manual.enc -= 6 }, 'Turn back'), h('button', { type: 'button', class: 'tqbtn', onclick: () => B.manual.enc += 6 }, 'Turn forward')); }
-    const wrap = h('div', { class: 'bdmanualw' }, h('p', { class: 'obhint' }, 'Without the Teensy, try the inputs here:'), box);
+    const wrap = h('div', { class: 'bdmanualw' }, h('p', { class: 'obhint' }, 'No Teensy connected. Simulated inputs:'), box);
     const upd = () => { wrap.hidden = S.ready; }; upd(); wrap._upd = upd;
     return wrap;
   }
