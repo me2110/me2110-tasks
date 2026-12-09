@@ -238,15 +238,15 @@
         },
         {
           id: 't0-pot', title: 'Potentiometer (#12)', level: 'guided',
-          goal: 'Confirm the potentiometer reads across its full travel.',
+          goal: 'Confirm the potentiometer reads across its travel and record its actual range.',
           fig: [{ key: 'pot', cap: '5 kΩ rotary potentiometer on connector #12, straight across: GND to GND, wiper to A2, 3.3 V to 3.3 V.', page: 32 }],
-          explain: ['The potentiometer divides 3.3 V according to the knob angle. `robot.readPOT()` returns 0 to 1023 across about 300° of travel. Record the reading at each end: a robot that measures an angle with it needs this calibration.'],
+          explain: ['The potentiometer divides 3.3 V according to the knob angle. `robot.readPOT()` ideally returns 0 to 1023 across about 300° of travel. Real kits often top out lower, some near 600. Record the reading at each end: a robot that measures an angle with it needs this calibration.'],
           demo: 'readPOT', learn: ['readPOT', 'map'],
           do: ['Turn the #3 Power Switch OFF. Wire the potentiometer as in the figure.', 'Upload the potentiometer test below and connect.', 'Turn the knob slowly from one end to the other and back.'],
           sketch: 'ME2110_Potentiometer_Test',
           checks: [
             { id: 'lo', text: 'Reading near 0 at one end (40 or less)', auto: 'pot:lo' },
-            { id: 'hi', text: 'Reading near 1023 at the other end (980 or more)', auto: 'pot:hi' },
+            { id: 'hi', text: 'Reading at the other end recorded (500 or more. Some kits top out near 600.)', auto: 'pot:hi' },
           ],
           record: [{ id: 'range', label: 'Readings at the two ends of travel', kind: 'text' }],
           trouble: ['Stuck near 0 or 1023: the wiper is not on A2. The middle pin of the potentiometer is the wiper.'],

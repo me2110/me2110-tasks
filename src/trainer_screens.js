@@ -119,8 +119,9 @@
     body: ['Mark the shaft, press **Zero**, rotate exactly one revolution, and enter the count. Converting encoder counts to distance or angle requires this number.'],
     widget: { type: 'turn' }, need: (S, P) => +P.notes.cpt > 0, log: 'Counts per turn', result: (S, P) => P.notes.cpt });
   add({ id: 'pot', code: [{ t: 'int pot = robot.readPOT();', v: S => S.pot }],  task: 0, title: 'Potentiometer', mode: 'KIT',
-    body: ['Turn the #3 Power Switch OFF and wire the potentiometer to **#12**: GND, wiper to A2, 3.3 V. As a voltage divider, its wiper sweeps from 0 to 3.3 V. Turn it fully in one direction, then fully back.'],
-    fig: 'pot', widget: { type: 'pot' }, need: S => S.potLo && S.potHi, log: 'Potentiometer', result: S => `${S.potMin} to ${S.potMax}` });
+    body: ['Turn the #3 Power Switch OFF and wire the potentiometer to **#12**: GND, wiper to A2, 3.3 V. As a voltage divider, its wiper ideally sweeps from 0 to 3.3 V. Turn it fully in one direction, then fully back.', 'Real potentiometers rarely span the full 0 to 1023. Some kits top out near 600. Record the measured endpoints: any calibration from reading to angle uses this range, not the ideal one.'],
+    fig: 'pot', widget: { type: 'pot' }, need: S => S.potLo && S.potHi, log: 'Potentiometer range', result: S => `${S.potMin} to ${S.potMax}`,
+    fail: ['Stuck at 0 or 1023: the wiper is not on A2. The middle lug is the wiper.', 'Range far narrower than expected: check the 3.3V pin of #12 with a multimeter, with the potentiometer connected, and note the reading for the instructor.'] });
 
   add({ id: 'm1', code: [mot(1)],  task: 0, title: 'Motor output M1', mode: 'KIT',
     body: ['Turn the #3 Power Switch OFF and connect a motor to **M1** on #4. Secure it so it cannot move, then turn the #3 Power Switch ON.', 'Hold each button to drive the motor; releasing it stops the motor.'],
@@ -153,7 +154,7 @@
   add({ id: 't0done', task: 0, title: 'Task 0 complete', mode: 'IDLE', widget: { type: 'summary', task: 0 }, cta: 'Start Task 1' });
 
   // ================================================================== Task 1: switch bounce
-  add({ id: 't1hello', task: 1, title: 'Does one press register as one count?', mode: 'IDLE',
+  add({ id: 't1hello', task: 1, title: 'Mechatronics is messy: does one press register as one count?', mode: 'IDLE',
     body: ['Software counts a press as a transition from open to closed. Task 1 tests whether a mechanical switch actually produces one clean transition per press.'] });
   add({ id: 't1wire', task: 1, title: 'Switch on the track input', mode: 'IDLE',
     body: ['Put the pushbutton back on **#1**: COM to GND, NO to D37. Optionally, a solenoid on DO1 toggles with each counted press.'], fig: 'track' });

@@ -71,7 +71,7 @@
   }
   function sensors(pot, enc, us, li) {
     S.pot = pot; S.potMin = Math.min(S.potMin, pot); S.potMax = Math.max(S.potMax, pot);
-    if (pot <= 40) S.potLo = true; if (pot >= 980) S.potHi = true;
+    if (pot <= 40) S.potLo = true; if (pot >= 500) S.potHi = true;
     S.enc = enc; S.encMin = S.encMin === null ? enc : Math.min(S.encMin, enc); S.encMax = S.encMax === null ? enc : Math.max(S.encMax, enc);
     if (enc - S.encMin >= 24) S.encUp = true; if (S.encMax - enc >= 24) S.encDown = true;
     if (us !== '-') { S.us = +us; if (S.us > 0 && S.us < 15) S.usNear = true; if (S.us > 50 && S.us < 1000) S.usFar = true; }
@@ -436,7 +436,7 @@
       return { el: h('div', { class: 'obcenter' }, v, bar, t), tick() {
         v.replaceChildren(big(S.pot == null ? '–' : String(S.pot), 'of 1023'));
         if (S.pot != null) { bar.querySelector('i').style.width = (S.pot / 10.23).toFixed(1) + '%'; bar.querySelector('em').style.cssText = `left:${(Math.min(S.potMin, S.potMax) / 10.23).toFixed(1)}%;width:${(Math.max(0, S.potMax - S.potMin) / 10.23).toFixed(1)}%`; }
-        t.replaceChildren(tickRow([[S.potLo, 'Near 0'], [S.potHi, 'Near 1023']]));
+        t.replaceChildren(tickRow([[S.potLo, 'Near 0'], [S.potHi, S.potMax >= 500 ? `Top of the range: ${S.potMax}` : 'Top of the range']]));
       } };
     },
     hold(w) {
