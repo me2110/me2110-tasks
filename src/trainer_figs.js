@@ -75,11 +75,15 @@
       const bb = face === 'B' ? [x - 26, y - 24, x + 26, y + 26] : face === 'T' ? [x - 26, y - 26, x + 26, y + 24] : face === 'L' ? [x - 26, y - 26, x + 24, y + 26] : [x - 24, y - 26, x + 26, y + 26];
       return { svg: ang ? `<g transform="rotate(${ang} ${x} ${y})">${body}</g>` : body, pins, under: face === 'B', bbox: bb };
     },
+    // a limit switch: lever (roller or long arm) on top, three solder lugs underneath, labeled on the body
     limit(x, y, o) {
       const pr = !!o.closed, arm = o.style === 'arm' ? 50 : 30, ty = y - 12 - (pr ? 2 : 13);
-      return { svg: box(x, y, 50, 24) + `<line x1="${x - 18}" y1="${y - 12}" x2="${x - 18 + arm}" y2="${ty}" stroke="${INK}" stroke-width="1.8"/>` + (o.style === 'arm' ? '' : `<circle cx="${x - 18 + arm}" cy="${ty}" r="5" fill="#fff" stroke="${INK}" stroke-width="1.4"/>`) +
-        T(x - 14, y + 26, 'COM', { size: 8, color: GREY, anchor: 'middle' }) + T(x + 6, y + 26, 'NO', { size: 8, color: GREY, anchor: 'middle' }) + T(x + 20, y + 26, 'NC', { size: 8, color: GREY, anchor: 'middle' }),
-        pins: { COM: [x - 14, y + 12], NO: [x + 6, y + 12], NC: [x + 20, y + 12] }, bbox: [x - 28, y - 34, x + 40, y + 30] };
+      const L = [['COM', x - 14], ['NO', x + 2], ['NC', x + 18]];
+      const lug = lx => `<rect x="${lx - 3.5}" y="${y + 10}" width="7" height="16" rx="1.2" fill="#e9ecef" stroke="${INK}" stroke-width="1.2"/><circle cx="${lx}" cy="${y + 20}" r="1.8" fill="#fff" stroke="${INK}" stroke-width="1"/>`;
+      return { svg: L.map(([, lx]) => lug(lx)).join('') + box(x, y, 50, 24) +
+          `<line x1="${x - 18}" y1="${y - 12}" x2="${x - 18 + arm}" y2="${ty}" stroke="${INK}" stroke-width="1.8"/>` + (o.style === 'arm' ? '' : `<circle cx="${x - 18 + arm}" cy="${ty}" r="5" fill="#fff" stroke="${INK}" stroke-width="1.4"/>`) +
+          L.map(([n, lx]) => `<text x="${lx}" y="${y + 6}" text-anchor="middle" font-family="Roboto Mono, monospace" font-size="6.5" font-weight="600" fill="${GREY}">${n === 'COM' ? 'C' : n}</text>`).join(''),
+        pins: { COM: [x - 14, y + 26], NO: [x + 2, y + 26], NC: [x + 18, y + 26] }, under: true, bbox: [x - 28, y - 34, x + 40, y + 30] };
     },
     pot(x, y, o) {
       const a = ((o.value == null ? 512 : o.value) / 1023 * 300 - 150) * Math.PI / 180;
