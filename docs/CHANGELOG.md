@@ -2,6 +2,7 @@
 
 ## Mechatronics Trainer v0.4 preview (December 2026)
 
+- Animation and concept-panel captions keep the height of their longest message, so the page no longer shifts as the text changes (pin functions, debounce, fail-safe, and the Task 2 PWM, mapping, ring buffer and encoder panels).
 - Pin functions is now two screens, one per sensor, and the wiring figure itself shows power and data. Moving dashes run along 3.3V toward the sensor and along GND back to the board at all times. Ultrasonic (#9): a ping runs dashes along TRIG toward the sensor, then along ECHO toward the Teensy for the round trip to a target drawn beside the sensor, with a distance slider and the pulse width. Potentiometer (#12): the A2 wire stays still, the knob slider turns the knob in the figure and labels the wiper voltage.
 - Task 0 switch sequence rebuilt around the track input. The pushbutton is drawn with three lugs (NO, COM in the center, NC). Students wire COM to GND and NO to D37, watch a live trace of the D37 voltage and `readButton(1)`, and classify the switch as momentary or latching; move D37 to NC and watch the trace invert; learn fail-safe (normally closed) wiring, where any broken wire or switch reads as actuated and stops the robot, with a table and a check question; replace the switch with the banana plugs to see that the track supplies only a closed circuit; then classify all three kit switches by action and contacts. The input-by-input screens for inputs 2 to 9 are gone.
 

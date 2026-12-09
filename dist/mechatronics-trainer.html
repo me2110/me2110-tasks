@@ -1499,6 +1499,9 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .wlctl { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 10px; }
 .wlctl .oblbl { flex: 1; min-width: 220px; font-size: 15px; }
 .wlslv { min-width: 52px; text-align: right; font: 600 14px "Roboto Mono", ui-monospace, monospace; color: #1E2329; }
+.steadycap { display: grid; }
+.steadycap > span { grid-area: 1 / 1; }
+.steadycap .scsz { visibility: hidden; }
 
 </style>
 </head>
@@ -12027,6 +12030,14 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     const iv = setInterval(draw, 50); setTimeout(draw, 0);
     return { el: box, stop() { clearInterval(iv); } };
   }
+  // a caption that keeps the height of its longest message, so the page does not shift as it changes.
+  // Every message is laid out invisibly in the same grid cell; only the live one is shown and announced.
+  function steadyCap(samples, live) {
+    const cur = h('span', { class: 'sccur' });
+    const el = h('p', Object.assign({ class: 'obbody dbcap steadycap' }, live === false ? {} : { role: 'status' }), samples.map(s => h('span', { class: 'scsz', 'aria-hidden': 'true' }, s)), cur);
+    el.set = m => { if (cur.textContent !== m) cur.textContent = m; };
+    return el;
+  }
   // power and data, drawn on the wiring figure itself. Moving dashes run along a wire in the direction
   // current or data flows: power and ground always, a signal wire only while it carries data.
   function figFlow(fig) {
@@ -12046,7 +12057,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
   // ultrasonic on #9: a ping drives TRIG toward the sensor, then the sensor holds ECHO high toward the Teensy
   // for the round trip of the sound to a target drawn to the left of the sensor
   function usFlow(fig, onRun) {
-    const F = figFlow(fig), cap = h('p', { class: 'obbody dbcap', role: 'status' });
+    const F = figFlow(fig), cap = steadyCap(["Current flows out on 3.3V and back on GND to power the sensor, whether or not it is measuring. TRIG and ECHO sit at 0 V: no data moves.", "The Teensy drives TRIG high for 10 µs. Data flows from the Teensy to the sensor: start a ping.", "The sensor emits the ping and raises ECHO. Data now flows the other way, from the sensor to the Teensy.", "ECHO stays high while the sound travels back from the target.", "The echo arrives after 8700 µs and ECHO falls. The library divides the pulse width by 58 µs per cm: 150 cm."]);
     const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     // room on the left for the target
     const vb = fig.getAttribute('viewBox').split(' ').map(Number), sxL = -120, room = 150;
@@ -12082,7 +12093,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
         : ph === 'out' ? 'The sensor emits the ping and raises ECHO. Data now flows the other way, from the sensor to the Teensy.'
         : ph === 'back' ? 'ECHO stays high while the sound travels back from the target.'
         : `The echo arrives after ${us} µs and ECHO falls. The library divides the pulse width by 58 µs per cm: ${ping.cm} cm.`;
-      if (cap.textContent !== msg) cap.textContent = msg;
+      cap.set(msg);
     };
     const iv = setInterval(draw, 40); draw();
     return { el: h('div', { class: 'wl' }, cap, h('div', { class: 'wlctl' }, h('label', { class: 'oblbl' }, 'Target distance', sl, slv), pb), code.el), stop() { clearInterval(iv); } };
@@ -12228,7 +12239,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
       const edges = RAW.slice(1).map(e => e[0]);
       const lastEdge = ms => { let e = null; for (const t0 of edges) if (t0 <= ms) e = t0; return e; };
       const filtAt = ms => { let s = 0, cnt = 0; for (const t0 of edges) { const settle = t0 + WIN; const nextEdge = edges.find(x => x > t0); if ((nextEdge == null || nextEdge >= settle) && settle <= ms && rawAt(t0) !== s) { s = rawAt(t0); if (s) cnt++; } } return [s, cnt]; };
-      const box = h('figure', { class: 'wlwave dban' }), plot = h('div'), cap = h('p', { class: 'obbody dbcap', role: 'status' });
+      const box = h('figure', { class: 'wlwave dban' }), plot = h('div'), cap = steadyCap(["Switch open. Raw and debounced readings agree: 0.", "Contacts bouncing. Each raw edge restarts the timer before it reaches 15 ms, so the debounced state does not change.", "Raw reading steady at 1 for 15.0 ms. The timer runs toward 15 ms.", "Held for 15 ms: the debounced state becomes 1 and the count increments once, despite five raw edges.", "Release bounce. Each edge restarts the timer again.", "Raw reading steady at 0 for 15.0 ms.", "Held for 15 ms: the debounced state returns to 0. A release never increments the count."]);
       const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
       let t0 = performance.now(), was = false, paused = reduce, pausedAt = 0;
       const pb = h('button', { type: 'button', class: 'tqbtn' }, paused ? 'Play' : 'Pause');
@@ -12255,13 +12266,13 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
           ${T(W - R, 14, 'count ' + cnt, 'font-weight="600" fill="#1F9D55" text-anchor="end"')}<line x1="${L}" x2="${W - R}" y1="${rows.tim + HI}" y2="${rows.tim + HI}" stroke="#E3E6EA"/>
           <line x1="${X(ms)}" x2="${X(ms)}" y1="18" y2="182" stroke="#003057" stroke-width="1.5" opacity=".5"/>
           ${T(L, 196, '0 ms')}${T(W - R, 196 - 0, END + ' ms', 'text-anchor="end"')}</svg>`;
-        cap.textContent = ms < 10 ? 'Switch open. Raw and debounced readings agree: 0.'
+        cap.set(ms < 10 ? 'Switch open. Raw and debounced readings agree: 0.'
           : ms < 18 ? 'Contacts bouncing. Each raw edge restarts the timer before it reaches 15 ms, so the debounced state does not change.'
           : ms < 33 ? `Raw reading steady at 1 for ${held.toFixed(1)} ms. The timer runs toward 15 ms.`
           : ms < 55 ? 'Held for 15 ms: the debounced state becomes 1 and the count increments once, despite five raw edges.'
           : ms < 60 ? 'Release bounce. Each edge restarts the timer again.'
           : ms < 75 ? `Raw reading steady at 0 for ${held.toFixed(1)} ms.`
-          : 'Held for 15 ms: the debounced state returns to 0. A release never increments the count.';
+          : 'Held for 15 ms: the debounced state returns to 0. A release never increments the count.');
       };
       const iv = setInterval(draw, 40); draw();
       return { el: box, stop() { clearInterval(iv); } };
@@ -12277,7 +12288,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     // idle and the cart drives through its limit switch into the wall. Wired to NC, the break reads as
     // actuated and the cart stops at once.
     failanim() {
-      const box = h('figure', { class: 'wlwave fsan' }), plot = h('div'), cap = h('p', { class: 'obbody dbcap', role: 'status' });
+      const box = h('figure', { class: 'wlwave fsan' }), plot = h('div'), cap = steadyCap(["Both carts drive toward their limit switches. The switch should stop each cart before the wall.", "The signal wire breaks. The NC cart sees an open circuit, the same as an actuated switch, and stops. The NO cart sees no change at all.", "The NO cart presses its switch, but the cut wire cannot carry the signal. readButton(1) still returns 0.", "The NO cart drives into the wall. The NC cart is still stopped where the fault occurred."]);
       const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
       let t0 = performance.now(), paused = reduce, pausedAt = 0, was = false;
       const pb = h('button', { type: 'button', class: 'tqbtn' }, paused ? 'Play' : 'Pause');
@@ -12324,7 +12335,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
           : tt < HIT ? 'The signal wire breaks. The NC cart sees an open circuit, the same as an actuated switch, and stops. The NO cart sees no change at all.'
           : tt < WALL ? 'The NO cart presses its switch, but the cut wire cannot carry the signal. readButton(1) still returns 0.'
           : 'The NO cart drives into the wall. The NC cart is still stopped where the fault occurred.';
-        if (cap.textContent !== msg) cap.textContent = msg;
+        cap.set(msg);
       };
       const iv = setInterval(draw, 40); draw();
       return { el: box, stop() { clearInterval(iv); } };
@@ -12607,7 +12618,9 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
   function vizPanel(keys) {
     V.keys = keys || []; V.parts = {};
     const box = h('div', { class: 'vz' }); V.el = box;
-    const make = (k, title, cap) => { const fig = h('div', { class: 'vzfig' }); const c = h('p', { class: 'vzcap' }); const p = h('figure', { class: 'vzp', 'data-k': k }, h('figcaption', { class: 'vzh' }, title), fig, c); V.parts[k] = { fig, cap: c }; if (cap) c.textContent = cap; box.append(p); };
+    const VZS = { pwm: ['Speed 255 of 255: 100% duty cycle, an average of about 12.0 V from the 12 V supply (dashed green line). Lower average voltage means lower speed and torque.'],
+      map: ['Average 150 cm gives speed 255.'], quad: ['Count -88888. Each edge on A or B is one count (quadrature decoding). B leads A, so the count decreases.'] };
+    const make = (k, title, cap) => { const fig = h('div', { class: 'vzfig' }); const c = steadyCap(VZS[k] || [], false); c.className = 'vzcap steadycap'; const p = h('figure', { class: 'vzp', 'data-k': k }, h('figcaption', { class: 'vzh' }, title), fig, c); V.parts[k] = { fig, cap: c }; if (cap) c.set(cap); box.append(p); };
     if (V.keys.includes('pwm')) {
       make('pwm', 'PWM duty cycle');
       // try a speed: the slider drives motor 1 on both boards until "Back to the sketch"
@@ -12676,7 +12689,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
       for (let x0 = -per - off; x0 < W; x0 += per) { const x1 = x0 + d * per; path += ` L${x0} ${lo} L${x0} ${sp ? hi : lo} L${x1} ${sp ? hi : lo} L${x1} ${lo}`; }
       const ay = lo - (lo - hi) * d;
       P_.pwm.fig.innerHTML = `<svg viewBox="0 0 ${W} 96" class="vzsvg" role="img" aria-label="Motor power switching on and off. On ${Math.round(d * 100)} percent of each cycle."><defs><clipPath id="vzpc"><rect x="44" y="0" width="${W - 44}" height="96"/></clipPath></defs>${svgText(0, hi + 5, 'on')}${svgText(0, lo + 5, 'off')}<line x1="44" x2="${W}" y1="${lo}" y2="${lo}" stroke="${C.rule}"/><path d="${path}" fill="none" stroke="${C.ink}" stroke-width="2.5" clip-path="url(#vzpc)"/>${sp ? `<line x1="44" x2="${W}" y1="${ay}" y2="${ay}" stroke="${C.good}" stroke-width="2" stroke-dasharray="6 5"/>` : ''}</svg>`;
-      P_.pwm.cap.textContent = sp ? `Speed ${sp} of 255: ${Math.round(d * 100)}% duty cycle, an average of about ${(12 * d).toFixed(1)} V from the 12 V supply (dashed green line). Lower average voltage means lower speed and torque.` : 'Speed 0: the motor is off.';
+      P_.pwm.cap.set(sp ? `Speed ${sp} of 255: ${Math.round(d * 100)}% duty cycle, an average of about ${(12 * d).toFixed(1)} V from the 12 V supply (dashed green line). Lower average voltage means lower speed and torque.` : 'Speed 0: the motor is off.');
       if (V.syncTry) V.syncTry();
     }
     if (P_.gate) {
@@ -12698,7 +12711,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
       const curve = `<polyline points="${X(0)},${Y(255)} ${X(15)},${Y(255)} ${X(100)},${Y(50)} ${X(150)},${Y(50)}" fill="none" stroke="${C.ink2}" stroke-width="3" stroke-linejoin="round"/>`;
       const dot = inp != null && inp >= 0 ? `<line x1="${X(inp)}" x2="${X(inp)}" y1="${Y(sp)}" y2="${H - b}" stroke="${C.good}" stroke-dasharray="4 4"/><line x1="${l}" x2="${X(inp)}" y1="${Y(sp)}" y2="${Y(sp)}" stroke="${C.good}" stroke-dasharray="4 4"/><circle cx="${X(inp)}" cy="${Y(sp)}" r="7" fill="${C.good}" stroke="#fff" stroke-width="2"/>` : '';
       P_.map.fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="vzsvg" role="img" aria-label="Speed against distance: 255 at 15 cm or closer, falling to 50 at 100 cm or farther.">${ticks}${curve}${svgText(X(1), Y(140), '255 at 15 cm or closer')}${svgText(X(150), Y(50) - 10, '50 at 100 cm or farther', { anchor: 'end' })}${dot}${svgText(W - r, H - 2, 'distance, cm', { anchor: 'end', fill: C.ink3 })}</svg>`;
-      P_.map.cap.textContent = inp == null ? 'Waiting for a reading.' : inp < 0 ? 'No echo: this pass is skipped.' : `${usesAvg ? 'Average' : 'Reading'} ${inp} cm gives speed ${sp}.`;
+      P_.map.cap.set(inp == null ? 'Waiting for a reading.' : inp < 0 ? 'No echo: this pass is skipped.' : `${usesAvg ? 'Average' : 'Reading'} ${inp} cm gives speed ${sp}.`);
     }
     if (P_.trace) {
       const W = P_.trace.fig.clientWidth || 440, H = 160, l = 34, r = 74, tp = 10, b = 22, now = performance.now(), X = ts => l + (1 - (now - ts) / 8000) * (W - l - r), Y = cm => H - b - Math.min(150, Math.max(0, cm)) / 150 * (H - tp - b);
@@ -12712,7 +12725,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
       P_.trace.fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="vzsvg" role="img" aria-label="Distance readings over the last 8 seconds${avg ? ', with the moving average' : ''}.">${grid}<polyline points="${raw}" fill="none" stroke="${C.ink3}" stroke-width="1.5" stroke-linejoin="round"/>${avg ? `<polyline points="${avg}" fill="none" stroke="${C.ink}" stroke-width="3" stroke-linejoin="round"/>` : ''}${labs}${svgText(l, H - 2, 'cm, newest at the right', { fill: C.ink3 })}</svg>`;
     }
     if (P_.ring) {
-      if (!has('arr')) { P_.ring.fig.replaceChildren(h('p', { class: 'vzempty' }, 'The array appears when it is declared.')); P_.ring.cap.textContent = ''; }
+      if (!has('arr')) { P_.ring.fig.replaceChildren(h('p', { class: 'vzempty' }, 'The array appears when it is declared.')); P_.ring.cap.set(''); }
       else {
         const slot = has('slot') ? (B.slot != null ? B.slot : 0) : null, newest = has('store') && B.k ? (has('wrap') ? (B.k - 1) % 20 : 0) : -1;
         const cells = B.ring.map((v, i) => h('div', { class: 'vzcell' + (i === slot ? ' slot' : '') + (i === newest ? ' new' : '') }, h('small', null, String(i)), h('b', null, String(v))));
@@ -12721,7 +12734,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
         if (slot != null) parts.push(`slot ${slot}`);
         if (has('total')) parts.push(`total ${B.total != null ? B.total : 0}`);
         if (B.avg != null) parts.push(`average = total / 20 = ${B.avg}`);
-        P_.ring.cap.textContent = parts.join('   ');
+        P_.ring.cap.set(parts.join('   '));
       }
     }
     if (P_.quad) {
@@ -12730,7 +12743,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
       const wave = (ch, y0) => { let x = seq.length < 2 ? 30 : 30 + (n - seq.length) * dx, s = st(seq[0])[ch], d = `M${x} ${y0 - s * 26}`; for (let i = 1; i < seq.length; i++) { x += dx; const v = st(seq[i])[ch]; if (v !== s) d += ` L${x} ${y0 - s * 26} L${x} ${y0 - v * 26}`; s = v; } d += ` L${W} ${y0 - s * 26}`; return d; };
       P_.quad.fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="vzsvg" role="img" aria-label="Encoder channels A and B as square waves.">${svgText(0, 38, 'A', { weight: 600 })}${svgText(0, 98, 'B', { weight: 600 })}<path d="${wave(0, 48)}" fill="none" stroke="${C.navy}" stroke-width="2.5"/><path d="${wave(1, 108)}" fill="none" stroke="${C.mid}" stroke-width="2.5"/></svg>`;
       const c = B.sim && B.sim.lib ? B.sim.lib.encCount : 0;
-      P_.quad.cap.textContent = `Count ${c}. Each edge on A or B is one count (quadrature decoding). ` + (B.encDir > 0 ? 'A leads B, so the count increases.' : B.encDir < 0 ? 'B leads A, so the count decreases.' : 'Turn the encoder.');
+      P_.quad.cap.set(`Count ${c}. Each edge on A or B is one count (quadrature decoding). ` + (B.encDir > 0 ? 'A leads B, so the count increases.' : B.encDir < 0 ? 'B leads A, so the count decreases.' : 'Turn the encoder.'));
     }
   }
 
