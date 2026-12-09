@@ -945,7 +945,9 @@
   let boardSvg = null, boardPart = null, boardBox = null;
   function makeBoard(part) {
     const names = LS.parts[part].parts;
-    boardSvg = FIG.create({ parts: names.map(n => LIVE_PARTS[n]), crop: [-140, -80, 700, 600], alt: 'The driver board running the sketch. The motor, switches and sensors show what the sketch sees and does.' });
+    // show only the region of the board this part of the lesson uses, so its labels are readable
+    const CROPS = { motor: [120, -85, 400, 190], button: [120, -85, 720, 480], safety: [110, -85, 720, 590], sense: [-130, -85, 400, 230], filter: [-130, -85, 400, 230], enc: [120, -85, 720, 340] };
+    boardSvg = FIG.create({ parts: names.map(n => LIVE_PARTS[n]), crop: CROPS[part] || [-140, -80, 700, 600], alt: 'The driver board running the sketch. The motor, switches and sensors show what the sketch sees and does.' });
     boardSvg._names = names; boardPart = part;
     return boardSvg;
   }

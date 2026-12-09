@@ -2,6 +2,7 @@
 
 ## Mechatronics Trainer v0.4 preview (December 2026)
 
+- Task 2: the live board is cropped to the region each part of the lesson uses, so the parts, pin labels and LEDs are readable.
 - Add Teensy support and Install the two libraries show the Windows screenshots from the Mechatronics Manual (Fig. 3 and Fig. 6). No macOS screenshots yet.
 - Wide windows (1100 px and up): a screen with a figure and something live (a reading, controls, code) splits into two columns. The figure stays in view on the left while the text, reading and controls scroll on the right.
 - Save progress and Load progress, on the opening screen, the Task 0 and Task 1 summaries and the Tasks 3 and 4 page. Progress downloads as a JSON file and restores in any Chrome or Edge browser.
