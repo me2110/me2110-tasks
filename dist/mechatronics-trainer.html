@@ -11422,148 +11422,148 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
   const counting = ms => [`robot.debounceInputs(${ms});`, 'int reading = robot.readButton(1);', 'if (reading == 1 && lastReading == 0) {',
     { t: '  counter++;', v: S => S.count, on: S => Date.now() - S.countAt < 300 }, '}', 'lastReading = reading;'];
   add({ id: 'hello', task: 0, title: 'Mechatronics training',
-    body: ['Four short tasks take the kit from a box of parts to a controller that runs a competition robot.', 'One thing at a time. The Trainer watches the board and tells you when each step works.'],
+    body: ['Four tasks take the kit from loose parts to a verified controller for a competition robot.', 'Each screen covers one step. The Trainer reads the board directly and confirms each step as it completes.'],
     fig: 'board', cta: 'Begin' });
   add({ id: 'need', task: 0, title: 'What to have ready',
-    list: ['The mechatronics kit and the driver board with its Teensy 4.1', 'The 12 V power supply', 'A computer with Chrome or Edge', 'About an hour for Task 0'], });
+    list: ['The mechatronics kit and the driver board with its Teensy 4.1', 'The 12 V supply', 'A computer running Chrome or Edge, which the Trainer needs for USB serial (Web Serial)', 'About an hour for Task 0'], });
   add({ id: 'board', task: 0, title: 'The driver board',
-    body: ['The Teensy 4.1 sits in the middle. Every wire goes into a numbered screw terminal around the edge: sensors on the left, outputs and switches on the right, motors and power at the top, the track input at the bottom.'],
+    body: ['The Teensy 4.1 microcontroller sits at the center of the driver board. Every external connection lands on a numbered screw terminal: sensors on the left, MOSFET outputs and digital inputs on the right, motors and power along the top, and the track input at the bottom. The numbering matches the Mechatronics Manual, Fig. 2.'],
     fig: 'board' });
   add({ id: 'sw3', task: 0, title: 'The #3 Power Switch',
-    body: ['Turn the #3 Power Switch **OFF** before connecting or disconnecting any wire, every time. That includes motors, solenoids and the USB cable.'],
-    fig: 'pw3', warn: 'A wire moved with power on can destroy the Teensy.' });
+    body: ['The #3 Power Switch cuts both 12 V rails at once. Switch it **OFF** before connecting or disconnecting anything, including motors, solenoids and the USB cable.'],
+    fig: 'pw3', warn: 'Changing wiring with the board powered can destroy the Teensy.' });
   add({ id: 'sw5', task: 0, title: 'Switch #5 is not used',
-    body: ['Switch #5, beside the Teensy USB port, is disconnected on these boards. It does nothing, so its position does not matter.', 'The manual and older handouts still describe USB POWER and EXT POWER positions. Ignore them: the #3 Power Switch is the only power switch.'],
+    body: ['Switch #5, next to the Teensy USB port, is disconnected on current boards, so its position has no effect.', 'The manual and older handouts still describe USB POWER and EXT POWER positions. Disregard them: the #3 Power Switch is the only power switch.'],
     fig: 'pw5' });
   add({ id: 'ide', task: 0, title: 'Install the Arduino IDE',
-    body: ['Download it from **arduino.cc/en/software** and install it.'], ask: 'Is the Arduino IDE installed?' });
+    body: ['Install the desktop Arduino IDE from **arduino.cc/en/software**. The Microsoft Store and Mac App Store versions cannot install the Teensy board package.'], ask: 'Is the Arduino IDE installed?' });
   add({ id: 'teensy', task: 0, title: 'Add Teensy support',
-    body: ['In the Arduino IDE, open **File > Preferences** (on a Mac, **Arduino IDE > Settings**). Paste this into **Additional boards manager URLs**:'],
+    body: ['The Teensy is not an Arduino-brand board, so the IDE needs the Teensyduino package. Open **File > Preferences** (macOS: **Arduino IDE > Settings**) and add this URL under **Additional boards manager URLs**:'],
     widget: { type: 'copy', text: 'https://www.pjrc.com/teensy/package_teensy_index.json' },
     after: ['Then open **Tools > Board > Boards Manager**, search for Teensy, and install **Teensy** by Paul Stoffregen.'],
     ask: 'Is Teensy listed under Tools > Board?' });
   add({ id: 'libs', task: 0, title: 'Install the two libraries',
-    body: ['Download **me2110.zip** and **vl53l0x.zip** from the Canvas Mechatronics Task Prep page.', 'In the Arduino IDE, choose **Sketch > Include Library > Add .ZIP Library** and pick me2110.zip. Repeat for vl53l0x.zip.'],
+    body: ['Download **me2110.zip** and **vl53l0x.zip** from the Canvas Mechatronics Task Prep page. me2110 drives the board, and VL53L0X is the LIDAR driver it depends on.', 'In the IDE, choose **Sketch > Include Library > Add .ZIP Library**, select me2110.zip, then repeat for vl53l0x.zip.'],
     ask: 'Do me2110 and VL53L0X both appear under Sketch > Include Library?',
-    fail: ['On a Mac, unzip both files and copy the two folders into Documents/Arduino/libraries, then restart the IDE.', 'A folder inside a folder will not load. The folder in libraries must hold the .h and .cpp files directly.'] });
+    fail: ['On macOS, unzip both files, copy the two folders into Documents/Arduino/libraries, and restart the IDE.', 'A nested folder will not load: each folder in libraries must contain the .h and .cpp files directly.'] });
   add({ id: 'upload', task: 0, title: 'Upload the trainer sketch',
-    body: ['This one sketch runs every part of Tasks 0 to 2. Upload it once.'],
+    body: ['The trainer sketch runs every check in Tasks 0 to 2 and takes commands from this page over USB. It only needs to be uploaded once.'],
     widget: { type: 'firmware' },
-    after: ['Plug in the Teensy. Choose **Tools > Board > Teensy 4.1** and the Teensy under **Tools > Port**, then press **Upload**.'],
+    after: ['Connect the Teensy, select **Tools > Board > Teensy 4.1** and the Teensy under **Tools > Port**, then click **Upload**.'],
     ask: 'Did the upload finish without errors?',
-    fail: ['Verify works but Upload fails: choose the port again under Tools > Port. It must be chosen again every time the Teensy is unplugged.', 'An error about me2110.h: the library is not installed. Go back one step.'] });
+    fail: ['Verify succeeds but Upload fails: reselect the port under Tools > Port. The selection resets whenever the Teensy is unplugged.', 'An error naming me2110.h means the library is missing. Return to the previous step.'] });
   add({ id: 'connect', code: ['#include <me2110.h>', 'me2110 robot;', 'Serial.begin(115200);'],  task: 0, title: 'Connect the Trainer to the Teensy',
-    body: ['Close the Arduino IDE Serial Monitor first. Only one program can use the Teensy at a time.'],
+    body: ['Close the Arduino IDE Serial Monitor first. A serial port accepts one program at a time.'],
     widget: { type: 'connect' }, need: S => S.ready, manual: null });
 
   // a short wiring lesson before the first wiring diagram
-  add({ id: 'wire1', task: 0, title: 'What the colors mean',
-    body: ['In the wiring figures, every pin on the board has a short colored line. The color tells what that pin does. Tap each pin.', 'The colors belong to the pins in the figures, not to the wires. Kit wires come in any color, and wire color means nothing: always go by the label printed beside each pin.'],
+  add({ id: 'wire1', task: 0, title: 'Pin functions',
+    body: ['Pins are color-coded by function: red for power, black for ground, green for digital signals, purple for analog signals. Tap each pin to see its role.', 'The colors of the wires on the physical sensors are irrelevant. Always go by the label printed beside each pin. When in doubt about which wire is which, check the silkscreened label on the sensor PCB: swapping wires can damage the Teensy.'],
     warn: 'Never connect 3.3V to a green signal pin: it can destroy the Teensy. Before turning the #3 Power Switch ON, check every wire against the figure, pin by pin.',
     widget: { type: 'pins' }, need: () => false, manual: null });
-  add({ id: 'wire2', task: 0, title: 'A switch closes a loop',
-    body: ['Electricity only flows around a complete loop. A switch needs two wires: one to a signal pin (green in the figures), one to GND. Close it and open it.'],
+  add({ id: 'wire2', task: 0, title: 'A switch completes a circuit',
+    body: ['Current flows only around a closed loop, so a switch needs two connections: one to a signal pin (green in the figures) and one to GND. A pull-up resistor holds each digital input at 3.3 V; closing the switch pulls it to 0 V. Close and open the switch.'],
     widget: { type: 'loop' }, need: () => false, manual: null });
-  add({ id: 'wire3', task: 0, title: 'Quick check',
-    body: ['Four questions before wiring the first part.'],
+  add({ id: 'wire3', task: 0, title: 'Check',
+    body: ['Four questions before wiring the first component.'],
     widget: { type: 'quiz', items: [
-      { q: 'In the figures, a pin drawn black is...', opts: [['GND', true, 'Black pins are ground, the 0 V return path.'], ['3.3V', false, 'Power pins are drawn red. Black pins are ground.'], ['A signal pin', false, 'Signal pins are drawn green or purple. Black pins are ground.']] },
-      { q: 'A red wire from the kit should go to...', opts: [['Whatever pin the figure shows: wire color means nothing', true, 'Kit wires come in any color. Follow the pin labels on the board, not the color of the wire.'], ['A 3.3V pin', false, 'Wire color means nothing. Only the pin colors in the figures carry meaning, and only the label on the board decides where a wire goes.'], ['A GND pin', false, 'Wire color means nothing. Follow the pin labels on the board.']] },
-      { q: 'A switch has two wires. They go to...', opts: [['A green signal pin and GND', true, 'Closing the switch pulls the signal pin to 0 V, and the Teensy reads it as pressed.'], ['3.3V and GND', false, 'Pressing it would join power straight to ground: a short circuit that can blow a fuse.'], ['3.3V and a green signal pin', false, 'Never. 3.3 V on a signal pin can destroy the Teensy.']] },
-      { q: 'The potentiometer\'s middle wire goes to A2, drawn purple. Purple means...', opts: [['An analog input, read as 0 to 1023', true, 'Analog pins read any voltage from 0 to 3.3 V, not just on or off.'], ['Power', false, 'Power is red.'], ['A digital on and off signal', false, 'Digital signals are green. Purple pins read the whole range from 0 to 3.3 V.']] },
+      { q: 'In the wiring figures, a black pin is...', opts: [['GND', true, 'Black marks ground, the 0 V reference and return path.'], ['3.3V', false, 'Power pins are red; black marks ground.'], ['A signal pin', false, 'Signal pins are green (digital) or purple (analog); black marks ground.']] },
+      { q: 'A sensor arrives with a red lead. It connects to...', opts: [['The board pin whose label matches the sensor PCB label', true, 'Lead colors carry no meaning. Match the label silkscreened on the sensor PCB to the label beside the board pin.'], ['3.3V', false, 'Lead colors carry no meaning. Match the sensor PCB label to the board label.'], ['GND', false, 'Lead colors carry no meaning. Match the sensor PCB label to the board label.']] },
+      { q: 'A two-terminal switch connects to...', opts: [['A signal pin and GND', true, 'Closing the switch pulls the signal pin from 3.3 V to 0 V, which the library reports as pressed.'], ['3.3V and GND', false, 'Closing it would short the supply directly to ground and can blow a fuse.'], ['3.3V and a signal pin', false, 'Never. 3.3 V applied to a signal pin can destroy the Teensy.']] },
+      { q: 'The potentiometer wiper connects to A2, drawn purple. That pin...', opts: [['Reads any voltage from 0 to 3.3 V as a value from 0 to 1023', true, 'A2 feeds the analog-to-digital converter, so it resolves the full range rather than just high or low.'], ['Supplies power', false, 'Power pins are red.'], ['Reads only high or low', false, 'That describes a digital input, drawn green. Analog pins resolve the full 0 to 3.3 V range.']] },
     ] }, need: () => false, manual: null });
-  add({ id: 'track', task: 0, title: 'Wire a button to the track input', mode: 'KIT', deb: 15,
-    body: ['Turn the #3 Power Switch OFF. Connect the pushbutton to **#1**: one lead to **D37**, the other to **GND**.', 'On the competition track this input starts the match and stops it. Every robot reads it with `robot.readButton(1)`.'],
+  add({ id: 'track', task: 0, title: 'Wire a switch to the track input', mode: 'KIT', deb: 15,
+    body: ['Turn the #3 Power Switch OFF. Connect the pushbutton to **#1**: one terminal to **D37**, the other to **GND**.', 'On the competition track this input starts and stops the match. Every robot reads it with `robot.readButton(1)`.'],
     fig: 'track' });
   add({ id: 'track2', code: ['robot.debounceInputs(15);', { t: 'int track = robot.readButton(1);', v: S => S.in[1] ? 1 : 0, on: S => !!S.in[1] }],  task: 0, title: 'Press the button', mode: 'KIT', deb: 15,
-    body: ['Press it and let go.'], widget: { type: 'inputs', list: [1] }, need: S => both(S, 1), log: 'Input 1 (track)' });
+    body: ['Press and release it.'], widget: { type: 'inputs', list: [1] }, need: S => both(S, 1), log: 'Input 1 (track)' });
   add({ id: 'in23', code: [btn(2), btn(3)],  task: 0, title: 'Inputs 2 and 3', mode: 'KIT', deb: 15,
-    body: ['These share the encoder port, **#7**. Move the button to ENCA and GND, press it, then to ENCB and GND and press it again. Turn the #3 Power Switch OFF while moving wires.'],
+    body: ['Inputs 2 and 3 share the encoder connector, **#7**. With the #3 Power Switch OFF, move the switch to ENCA and GND and press it, then to ENCB and GND and press it again.'],
     fig: 'switch23', widget: { type: 'inputs', list: [2, 3] }, need: S => both(S, 2) && both(S, 3), log: 'Inputs 2 and 3' });
   add({ id: 'in47', code: [btn(4), btn(5), btn(6), btn(7)],  task: 0, title: 'Inputs 4 to 7', mode: 'KIT', deb: 15,
-    body: ['The SPI port, **#8**, takes four switches that return to GND on #7. Try the button on each pin.'],
+    body: ['The SPI connector, **#8**, provides four more digital inputs. It has no ground pin of its own, so the switch returns to GND on #7. Test the switch on each pin.'],
     fig: 'switch47', widget: { type: 'inputs', list: [4, 5, 6, 7] }, need: S => [4, 5, 6, 7].every(n => both(S, n)), log: 'Inputs 4 to 7' });
   add({ id: 'in89', code: [btn(8), btn(9)],  task: 0, title: 'Inputs 8 and 9', mode: 'KIT', deb: 15,
-    body: ['The analog port, **#11**: A0 is input 8, A1 is input 9.'],
+    body: ['On the analog connector, **#11**, A0 and A1 also serve as digital inputs 8 and 9.'],
     fig: 'switch89', widget: { type: 'inputs', list: [8, 9] }, need: S => both(S, 8) && both(S, 9), log: 'Inputs 8 and 9' });
   add({ id: 'sw3types', code: [{ t: S => `int pressed = robot.readButton(${S.lastIn});`, v: S => S.in[S.lastIn] ? 1 : 0, on: S => !!S.in[S.lastIn] }],  task: 0, title: 'All three switches', mode: 'KIT', deb: 15,
-    body: ['The kit has a pushbutton, a roller switch and a long arm switch. The two limit switches are wired on **COM** and **NO**, so they read 1 when pressed.', 'Wire each to any input and press it.'],
+    body: ['The kit includes three switch types: a pushbutton, a roller limit switch and a long-arm limit switch. Wire the limit switches on **COM** and **NO** (normally open) so they read 1 when actuated.', 'Wire each to any input and actuate it.'],
     fig: 'switches3', widget: { type: 'inputs', list: [1, 2, 3, 4, 5, 6, 7, 8, 9], compact: true }, ask: 'Did all three switches register?', log: 'Three switch types' });
 
   add({ id: 'lidar', code: [{ t: 'int mm = robot.readLIDAR();', v: S => S.lidar, on: S => S.lidar != null && S.lidar >= 0 && S.lidar < 8190 }],  task: 0, title: 'LIDAR', mode: 'KIT', sens: [0, 1],
-    body: ['Turn the #3 Power Switch OFF and wire the LIDAR to **#13**. Turn the #3 Power Switch ON, then press the Teensy reset button so the sensor starts with power on.', 'Move a hand from close to the sensor out to about half a meter.'],
+    body: ['Turn the #3 Power Switch OFF and wire the VL53L0X LIDAR to **#13**. Turn the #3 Power Switch ON, then press the Teensy reset button so the sensor initializes with power applied.', 'The sensor measures the time of flight of reflected infrared light. Move a hand from close range out to about half a meter.'],
     fig: 'lidar', widget: { type: 'distance', key: 'lidar', unit: 'mm', near: 120, far: 400, none: 8190 }, need: S => S.lidarNear && S.lidarFar, log: 'LIDAR',
-    fail: ['Always -1: SDA and SCL are swapped, or the #3 Power Switch was off when the Teensy started. Turn the #3 Power Switch ON and press reset.', '8190 means nothing is in range, which is normal with nothing in front of it.'] });
+    fail: ['Always -1: SDA and SCL are swapped, or the #3 Power Switch was OFF when the Teensy booted. Turn the #3 Power Switch ON and press reset.', '8190 means no target in range, which is expected with nothing in front of the sensor.'] });
   add({ id: 'us', code: [{ t: 'int cm = robot.readUltrasonic();', v: S => S.us, on: S => S.us != null && S.us > 0 }],  task: 0, title: 'Ultrasonic sensor', mode: 'KIT', sens: [1, 0],
-    body: ['Turn the #3 Power Switch OFF and wire the sensor to **#9**, straight across. Turn the #3 Power Switch ON.', 'Point it at a wall, then move a hand from close in to more than half a meter away.'],
+    body: ['Turn the #3 Power Switch OFF and wire the ultrasonic sensor to **#9**, pin for pin. Turn the #3 Power Switch ON.', 'The sensor times the echo of an ultrasonic ping. Aim it at a wall, then move a hand from close range out past half a meter.'],
     fig: 'ultrasonic', widget: { type: 'distance', key: 'us', unit: 'cm', near: 15, far: 50 }, need: S => S.usNear && S.usFar, log: 'Ultrasonic',
-    fail: ['Always -1: TRIG and ECHO are swapped, or the #3 Power Switch is OFF.', 'Soft or angled targets return -1 sometimes. Use a flat, hard surface.'] });
+    fail: ['Always -1: TRIG and ECHO are swapped, or the #3 Power Switch is OFF.', 'Soft or angled surfaces sometimes return no echo. Use a flat, hard target.'] });
   add({ id: 'enc', code: ['void encHandler() {', '  robot.doEncoder();', '}', 'attachInterrupt(digitalPinToInterrupt(2), encHandler, CHANGE);', 'attachInterrupt(digitalPinToInterrupt(3), encHandler, CHANGE);', { t: 'long count = robot.encoderCount();', v: S => S.enc }],  task: 0, title: 'Encoder', mode: 'KIT',
-    body: ['Turn the #3 Power Switch OFF. Remove any switches from **#7** and wire the encoder, GND at the top. Turn the shaft one way, then the other.'],
+    body: ['Turn the #3 Power Switch OFF, clear any switches from **#7**, and wire the encoder with GND at the top. Turn the shaft in one direction, then the other.', 'Channels A and B switch a quarter cycle out of phase; the order in which they change gives the direction of rotation.'],
     fig: 'encoder', widget: { type: 'encoder' }, need: S => S.encUp && S.encDown, log: 'Encoder' });
-  add({ id: 'enc2', code: [{ t: 'long count = robot.encoderCount();', v: S => S.enc }],  task: 0, title: 'Counts per turn', mode: 'KIT',
-    body: ['Mark the shaft. Press **Zero**, turn exactly one full turn, and enter the count. A robot that measures distance with the encoder needs this number.'],
+  add({ id: 'enc2', code: [{ t: 'long count = robot.encoderCount();', v: S => S.enc }],  task: 0, title: 'Counts per revolution', mode: 'KIT',
+    body: ['Mark the shaft, press **Zero**, rotate exactly one revolution, and enter the count. Converting encoder counts to distance or angle requires this number.'],
     widget: { type: 'turn' }, need: (S, P) => +P.notes.cpt > 0, log: 'Counts per turn', result: (S, P) => P.notes.cpt });
   add({ id: 'pot', code: [{ t: 'int pot = robot.readPOT();', v: S => S.pot }],  task: 0, title: 'Potentiometer', mode: 'KIT',
-    body: ['Turn the #3 Power Switch OFF and wire the potentiometer to **#12**: GND, wiper to A2, 3.3 V. Turn the knob all the way one way, then all the way back.'],
+    body: ['Turn the #3 Power Switch OFF and wire the potentiometer to **#12**: GND, wiper to A2, 3.3 V. As a voltage divider, its wiper sweeps from 0 to 3.3 V. Turn it fully in one direction, then fully back.'],
     fig: 'pot', widget: { type: 'pot' }, need: S => S.potLo && S.potHi, log: 'Potentiometer', result: S => `${S.potMin} to ${S.potMax}` });
 
   add({ id: 'm1', code: [mot(1)],  task: 0, title: 'Motor output M1', mode: 'KIT',
-    body: ['Turn the #3 Power Switch OFF and connect a motor to **M1** on #4. Hold it so it cannot roll away, then turn the #3 Power Switch ON.', 'Hold each button to run it.'],
+    body: ['Turn the #3 Power Switch OFF and connect a motor to **M1** on #4. Secure it so it cannot move, then turn the #3 Power Switch ON.', 'Hold each button to drive the motor; releasing it stops the motor.'],
     fig: 'motor', widget: { type: 'hold', items: [['Forward', 'M 1 1 180', 'M 1 1 0'], ['Reverse', 'M 1 2 180', 'M 1 2 0']] },
     ask: 'Did the motor turn both ways?', log: 'Motor output M1',
-    fail: ['Nothing at all: is the #3 Power Switch ON with 12 V at #2? Check fuse F2, then F5 (M1).', 'One way only: a loose wire at M1. Check both screw terminals.'] });
+    fail: ['No motion: confirm the #3 Power Switch is ON with 12 V at #2, then check fuses F2 and F5 (M1).', 'One direction only: a loose lead at M1. Check both screw terminals.'] });
   add({ id: 'm2', code: [mot(2)],  task: 0, title: 'Motor output M2', mode: 'KIT',
     body: ['Turn the #3 Power Switch OFF, move the motor to **M2**, then turn the #3 Power Switch ON.'],
     fig: 'motor2', widget: { type: 'hold', items: [['Forward', 'M 2 1 180', 'M 2 1 0'], ['Reverse', 'M 2 2 180', 'M 2 2 0']] },
     ask: 'Did the motor turn both ways on M2?', log: 'Motor output M2', fail: ['Check fuse F6 (M2) and both screw terminals.'] });
-  add({ id: 'motor2', code: [mot(2)],  task: 0, title: 'The second motor', mode: 'KIT',
-    body: ['Swap in the other motor from the kit and run it once.'],
+  add({ id: 'motor2', code: [mot(2)],  task: 0, title: 'Second motor', mode: 'KIT',
+    body: ['Swap in the second motor from the kit and run it in both directions.'],
     widget: { type: 'hold', items: [['Forward', 'M 2 1 180', 'M 2 1 0'], ['Reverse', 'M 2 2 180', 'M 2 2 0']] },
     ask: 'Does the second motor turn both ways?', log: 'Second motor' });
   add({ id: 'sol', code: [dig(1)],  task: 0, title: 'Solenoids', mode: 'KIT',
-    body: ['Turn the #3 Power Switch OFF and connect a solenoid to **DO1** on #6. Turn the #3 Power Switch ON and hold the button. Then try the second solenoid.'],
+    body: ['Turn the #3 Power Switch OFF and connect a solenoid to **DO1** on #6. DO1 to DO4 are MOSFET switches that apply 12 V across a load. Turn the #3 Power Switch ON and hold the button, then repeat with the second solenoid.'],
     fig: 'solenoid', widget: { type: 'hold', items: [['Pull', 'D 1 1', 'D 1 0']] },
-    ask: 'Did both solenoids pull and release?', log: 'Solenoids', fail: ['No pull: check fuse F8, the 5 V supply for the MOSFET gates.'] });
-  add({ id: 'out', code: [dig(1), dig(2), dig(3), dig(4)],  task: 0, title: 'All four outputs deliver 12 V', mode: 'KIT',
-    body: ['Turn each output on and measure it with a voltmeter, + to -. A solenoid also pulls below 12 V, so only the meter proves it.'],
+    ask: 'Did both solenoids pull and release?', log: 'Solenoids', fail: ['No pull: check fuse F8, which protects the 5 V supply for the MOSFET gates.'] });
+  add({ id: 'out', code: [dig(1), dig(2), dig(3), dig(4)],  task: 0, title: 'Verify 12 V on all four outputs', mode: 'KIT',
+    body: ['Switch each output on and measure it with a voltmeter, + to -. A solenoid can still pull at reduced voltage, so only the meter confirms the full 12 V.'],
     fig: 'outputs', widget: { type: 'toggles', items: [1, 2, 3, 4] },
     ask: 'Did DO1 to DO4 each read about 12 V?', log: '12 V on DO1 to DO4' });
   add({ id: 'pneu', code: [dig(1), dig(2)],  task: 0, title: 'Pneumatics', mode: 'KIT',
-    body: ['With the #3 Power Switch OFF, connect the two valves to **DO1** and **DO2**. Connect pump, tank, valves and cylinders with the 6 mm tubing and the tee, then pressurize.'],
-    fig: ['pneumatic', 'valves'], warn: 'Wear safety glasses. Clamp the cylinders away from hands and faces before pressurizing.',
+    body: ['With the #3 Power Switch OFF, connect the two valves to **DO1** and **DO2**. Plumb the pump, tank, valves and cylinders with the 6 mm tubing and the tee, then pressurize.'],
+    fig: ['pneumatic', 'valves'], warn: 'Wear safety glasses. Secure the cylinders, pointed away from hands and faces, before pressurizing.',
     widget: { type: 'cycle' }, ask: 'Do both valves hold pressure, and do the cylinders extend and retract?', log: 'Pneumatics' });
   add({ id: 'leds', task: 0, title: 'Status lights', mode: 'IDLE',
-    body: ['With the #3 Power Switch ON, every status LED should be lit. A dark one points to a blown fuse. The Mechatronics Manual, Power and Status LEDs, maps each LED to its fuse.'],
+    body: ['With the #3 Power Switch ON, every status LED should light. A dark LED indicates a blown fuse; the Mechatronics Manual section Power and Status LEDs maps each LED to its fuse.'],
     fig: 'leds', ask: 'Are all the status LEDs lit?', log: 'Status LEDs' });
   add({ id: 't0done', task: 0, title: 'Task 0 complete', mode: 'IDLE', widget: { type: 'summary', task: 0 }, cta: 'Start Task 1' });
 
   // ================================================================== Task 1: switch bounce
-  add({ id: 't1hello', task: 1, title: 'Does one press read as one press?', mode: 'IDLE',
-    body: ['A program counts a button press when the input changes from open to closed. Task 1 tests whether that is as simple as it sounds.'] });
-  add({ id: 't1wire', task: 1, title: 'The button on the track input', mode: 'IDLE',
-    body: ['Keep the pushbutton on **#1**: D37 and GND. A solenoid on DO1 will toggle with each counted press, if you want to see it.'], fig: 'track' });
-  add({ id: 'a1', code: counting(0), codeLabel: 'The counting code on the Teensy',  task: 1, title: 'Press the button 10 times', mode: 'COUNT', deb: 0, zero: true,
-    body: ['Slowly, one press at a time. The Teensy counts every change from open to closed.'],
+  add({ id: 't1hello', task: 1, title: 'Does one press register as one count?', mode: 'IDLE',
+    body: ['Software counts a press as a transition from open to closed. Task 1 tests whether a mechanical switch actually produces one clean transition per press.'] });
+  add({ id: 't1wire', task: 1, title: 'Switch on the track input', mode: 'IDLE',
+    body: ['Leave the pushbutton on **#1** (D37 and GND). Optionally, a solenoid on DO1 toggles with each counted press.'], fig: 'track' });
+  add({ id: 'a1', code: counting(0), codeLabel: 'The counting code on the Teensy',  task: 1, title: 'Count 10 presses', mode: 'COUNT', deb: 0, zero: true,
+    body: ['Press slowly, one press at a time. The Teensy counts every open-to-closed transition, with no filtering.'],
     widget: { type: 'counter', target: 10 }, need: (S, P) => P.notes.a1 != null, log: 'Activity 1, no debouncing', result: (S, P) => `${P.notes.a1} counted for 10 presses` });
-  add({ id: 'a1why', task: 1, title: 'Contacts bounce', mode: 'IDLE',
-    body: ['A switch is two pieces of metal. When they meet, they bounce apart and together several times in a few milliseconds before they settle. The Teensy reads millions of times a second, so it sees each bounce as a new press.'],
+  add({ id: 'a1why', task: 1, title: 'Contact bounce', mode: 'IDLE',
+    body: ['When the contacts of a mechanical switch close, they rebound, making and breaking contact several times over a few milliseconds before settling. The Teensy samples the input far faster than that, so each rebound registers as a separate press.'],
     widget: { type: 'bouncefig' } });
   add({ id: 'measure', code: ['int r = robot.readButton(1);', 'if (r != last) {', { t: '  flips++;', v: S => { const b = S.bounces[S.bounces.length - 1]; return b ? b.flips + ' flips, ' + (b.us / 1000).toFixed(2) + ' ms' : null; } }, '  lastFlip = micros();', '  last = r;', '}'], codeLabel: 'The timing code on the Teensy',  task: 1, title: 'Measure the bounce', mode: 'BOUNCE',
-    body: ['Press and release the button 10 more times. The Teensy times how long the contacts bounce each time.'],
+    body: ['Press and release the button 10 more times. The Teensy timestamps every transition with `micros()` and reports how long each event took to settle.'],
     widget: { type: 'bounce' }, need: S => S.bounces.filter(b => b.kind !== 'GLITCH').length >= 10, log: 'Bounce measured',
     result: S => { const u = S.bounces.filter(b => b.kind !== 'GLITCH').map(b => b.us); return u.length ? `longest ${(Math.max(...u) / 1000).toFixed(2)} ms over ${u.length} changes` : ''; } });
-  add({ id: 'deb', task: 1, title: 'Turn on debouncing', mode: 'IDLE',
-    body: ['One line in `setup()` filters every input. A new reading only counts after it holds steady for 15 ms.'],
+  add({ id: 'deb', task: 1, title: 'Enable debouncing', mode: 'IDLE',
+    body: ['One line in `setup()` filters every input: a new reading is accepted only after it holds steady for 15 ms.'],
     code: ['void setup() {', '  robot.debounceInputs(15);', '}'], codeLabel: 'In setup()',
-    after: ['15 ms is longer than the bounce just measured, and still short enough that a press feels instant.'] });
-  add({ id: 'a2', code: counting(15), codeLabel: 'The counting code on the Teensy',  task: 1, title: 'Press the button 10 times again', mode: 'COUNT', deb: 15, zero: true,
-    body: ['Same button, now with the 15 ms filter.'],
+    after: ['A 15 ms window exceeds the bounce just measured, yet adds no perceptible delay to a press.'] });
+  add({ id: 'a2', code: counting(15), codeLabel: 'The counting code on the Teensy',  task: 1, title: 'Count 10 presses again', mode: 'COUNT', deb: 15, zero: true,
+    body: ['Same switch, now with the 15 ms filter.'],
     widget: { type: 'counter', target: 10, expectExact: true }, need: (S, P) => P.notes.a2 === 10, log: 'Activity 2, 15 ms debounce', result: (S, P) => `${P.notes.a2} counted for 10 presses` });
   add({ id: 'a2how', task: 1, title: 'How the filter works', mode: 'IDLE',
-    list: ['Any change in the raw reading restarts a timer.', 'The library keeps watching instead of acting. It times with millis(), never delay(), so the rest of loop() keeps running.', 'Only a reading that holds for the full 15 ms becomes the new state.', 'The count goes up only on a confirmed change from open to closed.'] });
-  add({ id: 't1log', task: 1, title: 'For the Mechatronics Log', mode: 'IDLE',
-    body: ['Explain the difference between the two counts: what went wrong, and what caused it.'],
+    list: ['Any change in the raw reading restarts a timer.', 'The library keeps sampling rather than blocking: it times with `millis()`, not `delay()`, so the rest of `loop()` keeps running.', 'Only a reading that holds for the full 15 ms becomes the new state.', 'The count increments only on a confirmed open-to-closed transition.'] });
+  add({ id: 't1log', task: 1, title: 'Mechatronics Log entry', mode: 'IDLE',
+    body: ['Explain the discrepancy between the two counts: the observed symptom and its root cause.'],
     widget: { type: 'note', key: 'rca', placeholder: 'Root cause analysis' }, need: (S, P) => (P.notes.rca || '').trim().length > 30, log: 'Root cause analysis', result: (S, P) => P.notes.rca });
   add({ id: 't1done', task: 1, title: 'Task 1 complete', mode: 'IDLE', widget: { type: 'summary', task: 1 }, cta: 'Start Task 2' });
 })();
@@ -11587,133 +11587,133 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
   const L = window.TrainerLessons = {};
 
   L.parts = {
-    motor: { title: 'Part 1: Make something move', parts: ['motor'] },
-    button: { title: 'Part 2: React to a switch', parts: ['motor', 'button4'] },
+    motor: { title: 'Part 1: Drive a motor', parts: ['motor'] },
+    button: { title: 'Part 2: Respond to a switch', parts: ['motor', 'button4'] },
     safety: { title: 'Part 3: The track input', parts: ['motor', 'button4', 'plugs'] },
-    sense: { title: 'Part 4: Distance controls speed', parts: ['motor', 'ultrasonic'], sens: [1, 0] },
-    filter: { title: 'Part 5: Smooth the reading', parts: ['motor', 'ultrasonic'], sens: [1, 0] },
+    sense: { title: 'Part 4: Distance sets speed', parts: ['motor', 'ultrasonic'], sens: [1, 0] },
+    filter: { title: 'Part 5: Filter the sensor', parts: ['motor', 'ultrasonic'], sens: [1, 0] },
     enc: { title: 'Activity', parts: ['motor', 'encoder', 'do1', 'do2'] },
   };
 
   L.steps = [
     // ---------------------------------------------------------------- Part 1
-    { part: 'motor', title: 'Every sketch starts with the library',
-      body: ['The first line brings in the me2110 library, the code that knows how the driver board is wired.', 'Normally a lot of code goes into the messiness of physical inputs, like switch bounce, and into following the competition rules. The me2110 library already has that code working, and each of those jobs takes a single line. Smoothing a noisy sensor is built by hand in Part 5, so the idea behind it is clear.', 'The next steps walk through the key concepts behind a competition-ready robot. The trainer sketch stays on the Teensy: the sketch typed below runs in the browser and drives the real board through it.'],
+    { part: 'motor', title: 'Include the library',
+      body: ['The first line includes the me2110 library, which encodes how the driver board is wired.', 'Handling the messiness of physical inputs, such as switch bounce, and complying with the competition rules would normally take substantial code. The me2110 library implements both, and each takes a single line. Sensor smoothing is built by hand in Part 5 so the method is clear.', 'The steps that follow cover the concepts behind a competition-ready robot. The trainer sketch stays on the Teensy: the sketch typed here runs in the browser and drives the physical board through it.'],
       op: ['add', 'top', 'inc', '#include <me2110.h>'] },
-    { part: 'motor', title: 'Create the robot',
-      body: ['This line makes an object named `robot`. Every command to the board goes through it, as in `robot.moveMotor(...)`.'],
+    { part: 'motor', title: 'Instantiate the robot object',
+      body: ['This line creates `robot`, an instance of the `me2110` class. Every command to the board is a method call on it, such as `robot.moveMotor(...)`.'],
       op: ['add', 'inc', 'obj', 'me2110 robot;'] },
     { part: 'motor', title: 'setup() runs once',
-      body: ['Everything between the braces of `setup()` runs once, when the Teensy powers on. The closing brace is added for you.'],
+      body: ['The body of `setup()` runs once, at power-up or reset; initialization belongs here. The closing brace is added automatically.'],
       op: ['add', 'obj', 'setup', 'void setup() {'], given: [['add', 'setup', 'setupEnd', '}']] },
-    { part: 'motor', title: 'loop() runs forever',
-      body: ['After `setup()`, the Teensy runs `loop()` over and over, thousands of times a second, for as long as it has power.'],
+    { part: 'motor', title: 'loop() runs continuously',
+      body: ['After `setup()` returns, `loop()` executes repeatedly, typically thousands of times per second, for as long as the board has power.'],
       op: ['add', 'setupEnd', 'loop', 'void loop() {'], given: [['add', 'loop', 'loopEnd', '}']] },
-    { part: 'motor', title: 'A complete sketch', explain: true,
-      body: ['That is a complete sketch. It compiles and runs, and it does nothing yet. Both boards are running it now.'] },
+    { part: 'motor', title: 'A minimal sketch', explain: true,
+      body: ['This is a complete, valid sketch. It compiles and runs but does nothing yet. The simulator and the board are both running it now.'] },
     { part: 'motor', title: 'Run the motor', viz: ['pwm'],
-      body: ['Connect a motor to **M1** with the #3 Power Switch OFF, then turn the #3 Power Switch ON.', 'Inside `loop()`, tell motor 1 to run forward (direction 1) at speed 150 out of 255. The board switches the motor fully on and off many times a second, and the speed sets how much of each cycle it is on.'],
-      op: ['add', 'loop', 'm1', '  robot.moveMotor(1, 1, 150);'], watch: 'The motor on the screen and the motor on the bench both turn.' },
-    { part: 'motor', title: 'Reverse it', viz: ['pwm'],
-      body: ['Direction 2 is reverse. Retype the line with a 2 as the second number.'],
-      op: ['replace', 'm1', '  robot.moveMotor(1, 2, 150);'], watch: 'Both motors turn the other way.' },
-    { part: 'motor', title: 'Slow it down', viz: ['pwm'],
-      body: ['Speed is the third number, from 0 to 255. Try 60.'],
-      op: ['replace', 'm1', '  robot.moveMotor(1, 2, 60);'], watch: 'Slower: the motor is now on for a smaller share of each cycle, so its average voltage and torque drop. At low speeds that may not be enough to overcome friction and load, and the motor stalls.' },
-    { part: 'motor', title: 'Find your motor\'s stall speed', viz: ['pwm'], explain: true, measure: 'stall',
-      body: ['Every motor needs a minimum speed before it overcomes friction and turns. Below it, the motor gets power but does not move. This measures it on your own motor.', 'The slider takes over motor 1 on both boards while this step is open.'] },
+      body: ['With the #3 Power Switch OFF, connect a motor to **M1**, then turn the #3 Power Switch ON.', 'Inside `loop()`, command motor 1 forward (direction 1) at speed 150 of 255. The driver uses pulse-width modulation (PWM): it switches the motor fully on and off at a fixed frequency, and the speed value sets the duty cycle, the fraction of each period the motor is on.'],
+      op: ['add', 'loop', 'm1', '  robot.moveMotor(1, 1, 150);'], watch: 'The simulated motor and the bench motor both turn.' },
+    { part: 'motor', title: 'Reverse direction', viz: ['pwm'],
+      body: ['Direction 2 is reverse. Rewrite the line with 2 as the second argument.'],
+      op: ['replace', 'm1', '  robot.moveMotor(1, 2, 150);'], watch: 'Both motors reverse.' },
+    { part: 'motor', title: 'Reduce the speed', viz: ['pwm'],
+      body: ['The third argument sets speed, from 0 to 255. Try 60.'],
+      op: ['replace', 'm1', '  robot.moveMotor(1, 2, 60);'], watch: 'The motor slows: a lower duty cycle means a lower average voltage, and with it less speed and torque. At low duty cycles the torque may not overcome static friction and load, and the motor stalls.' },
+    { part: 'motor', title: 'Measure the stall threshold', viz: ['pwm'], explain: true, measure: 'stall',
+      body: ['Every motor needs a minimum duty cycle to overcome static friction and start turning. Below it, current flows but the shaft does not move. This step measures that threshold on the motor in hand.', 'While this step is open, the slider controls motor 1 on both boards.'] },
 
     // ---------------------------------------------------------------- Part 2
-    { part: 'button', title: 'Add a switch on input 4', viz: ['path'],
-      body: ['Turn the #3 Power Switch OFF and wire the pushbutton to **SCK1** on #8, and its other lead to **GND** on #7. Turn the #3 Power Switch ON.', 'This line reads the switch on every pass through `loop()` and keeps the answer: 1 for pressed, 0 for released.'],
+    { part: 'button', title: 'Read a switch on input 4', viz: ['path'],
+      body: ['Turn the #3 Power Switch OFF. Wire the pushbutton between **SCK1** on #8 and **GND** on #7, then turn the #3 Power Switch ON.', 'This line samples the switch on every pass through `loop()` and stores the result: 1 when pressed, 0 when released.'],
       fig: 'switch47', op: ['add', 'loop', 'read', '  int pressed = robot.readButton(4);'], watch: 'Input 4 lights on both boards while the button is held.' },
     { part: 'button', title: 'Run only while pressed', viz: ['path'],
-      body: ['An `if` runs its block only when its condition is true. The motor line moves inside it for you.'],
+      body: ['An `if` statement executes its block only when its condition is true. The motor command moves inside the block automatically.'],
       op: ['add', 'read', 'if', '  if (pressed == 1) {'], given: [['remove', 'm1'], ['add', 'if', 'm1', '    robot.moveMotor(1, 1, 150);'], ['add', 'm1', 'ifEnd', '  }']],
-      watch: 'The lines that are running light up in the sketch. Press the button: the line inside the `if` lights and the motor runs. Release it: the motor keeps running. Nothing told it to stop.' },
-    { part: 'button', title: 'Stop when released', viz: ['path'],
-      body: ['`else` runs when the condition is false. Turn the closing brace into an else.'],
+      watch: 'Executing lines are highlighted in the sketch. Press the button: the line inside the `if` lights and the motor runs. Release it: the motor keeps running, because nothing commands it to stop.' },
+    { part: 'button', title: 'Stop on release', viz: ['path'],
+      body: ['`else` executes when the condition is false. Convert the closing brace into an `else`.'],
       op: ['replace', 'ifEnd', '  } else {'], given: [['add', 'ifEnd', 'stop', '    robot.moveMotor(1, 1, 0);'], ['add', 'stop', 'elseEnd', '  }']],
-      watch: 'Press and release: the light moves between the `if` line and the `else` line. The motor runs only while the button is held.' },
+      watch: 'Press and release: the highlight alternates between the `if` and `else` branches. The motor now runs only while the button is held.' },
     { part: 'button', title: 'Reverse instead of stopping', viz: ['path'],
-      body: ['Change the else line to run the motor in reverse.'],
+      body: ['Change the `else` branch to drive the motor in reverse.'],
       op: ['replace', 'stop', '    robot.moveMotor(1, 2, 150);'], watch: 'Held: forward. Released: reverse.' },
 
     // ---------------------------------------------------------------- Part 3
-    { part: 'safety', title: 'The track decides when anything moves', viz: ['path', 'gate'],
-      body: ['On the competition track, the track input (#1) closes for the 40 s match and opens to stop every robot. Competition mode makes the library hold every output off while it is open, whatever the sketch says.', 'Connect the banana plugs to **#1** (or keep the button from Task 1 there).'],
-      op: ['add', 'setup', 'comp', '  robot.competitionMode(true);'], watch: 'The motor stops, though the `moveMotor` lines still run. The library holds the motor off while the track is open. Touch the plugs together (or hold the button on #1): it runs again. Let go: it stops at once.' },
-    { part: 'safety', title: 'Filter the switches', viz: ['path', 'gate'],
-      body: ['The same 15 ms debounce from Task 1, for every input.'],
+    { part: 'safety', title: 'The track input gates every output', viz: ['path', 'gate'],
+      body: ['During a match the track input (#1) closes for 40 s, then opens to stop every robot. Competition mode makes the library hold all outputs off while the input is open, regardless of what the sketch commands.', 'Connect the banana plugs to **#1**, or leave the pushbutton from Task 1 there.'],
+      op: ['add', 'setup', 'comp', '  robot.competitionMode(true);'], watch: 'The motor stops even though the `moveMotor` lines still execute: the library is holding the output off. Short the plugs (or hold the button on #1) and it runs; release and it stops immediately.' },
+    { part: 'safety', title: 'Debounce the inputs', viz: ['path', 'gate'],
+      body: ['The 15 ms debounce window from Task 1, applied to every input.'],
       op: ['add', 'comp', 'deb', '  robot.debounceInputs(15);'] },
 
     // ---------------------------------------------------------------- Part 4
     { part: 'sense', title: 'Start a new loop()', explain: true,
-      body: ['Part 4 builds the start of the Canvas Task 2 sketch: distance from the ultrasonic sensor sets the motor speed.', 'The switch logic is cleared out of `loop()` for you. Wire the ultrasonic sensor to **#9** with the #3 Power Switch OFF.'],
+      body: ['Part 4 builds the core of the Canvas Task 2 sketch: ultrasonic distance sets motor speed.', 'The switch logic has been cleared from `loop()`. With the #3 Power Switch OFF, wire the ultrasonic sensor to **#9**.'],
       fig: 'ultrasonic', given: [['remove', 'read'], ['remove', 'if'], ['remove', 'm1'], ['remove', 'ifEnd'], ['remove', 'stop'], ['remove', 'elseEnd']] },
     { part: 'sense', title: 'Read the distance', viz: ['trace'],
-      body: ['`readUltrasonic()` returns centimeters, or -1 when no echo comes back.'],
-      op: ['add', 'loop', 'd', '  int d = robot.readUltrasonic();'], watch: 'Move a hand in front of the sensor. The reading on the screen follows it.' },
-    { part: 'sense', title: 'Skip failed readings', viz: ['trace'],
-      body: ['A -1 is not a distance. `return` ends this pass through `loop()` early, and the next pass tries again.'],
+      body: ['`readUltrasonic()` returns the distance in centimeters, or -1 when no echo returns.'],
+      op: ['add', 'loop', 'd', '  int d = robot.readUltrasonic();'], watch: 'Move a hand in front of the sensor; the trace follows it.' },
+    { part: 'sense', title: 'Discard failed readings', viz: ['trace'],
+      body: ['A -1 is an error code, not a distance. `return` ends the current pass through `loop()` early, and the next pass tries again.'],
       op: ['add', 'd', 'skip', '  if (d < 0) return;'] },
-    { part: 'sense', title: 'Closer means faster', viz: ['map', 'trace'],
-      body: ['`constrain` keeps the distance between 15 and 100 cm. `map` then turns 100 cm into speed 50 and 15 cm into speed 255.'],
+    { part: 'sense', title: 'Map distance to speed', viz: ['map', 'trace'],
+      body: ['`constrain` clamps the distance to 15 to 100 cm, and `map` scales that range linearly onto speeds 255 to 50, so a closer target drives the motor faster.'],
       op: ['add', 'skip', 'speed', '  int speed = map(constrain(d, 15, 100), 100, 15, 50, 255);'] },
-    { part: 'sense', title: 'Drive it', viz: ['map', 'trace'],
-      body: ['Send the speed to motor 1. Close the track input to let it run.'],
-      op: ['add', 'speed', 'drive', '  robot.moveMotor(1, 1, speed);'], watch: 'Bring a hand closer: the motor speeds up. The dot on the graph shows where the reading lands on the line.' },
+    { part: 'sense', title: 'Drive the motor', viz: ['map', 'trace'],
+      body: ['Send the computed speed to motor 1, and close the track input to enable it.'],
+      op: ['add', 'speed', 'drive', '  robot.moveMotor(1, 1, speed);'], watch: 'Move a hand closer and the motor speeds up. The dot on the graph marks the operating point on the mapping.' },
     { part: 'sense', title: 'One ping every 50 ms', viz: ['map', 'trace'],
-      body: ['Each ping has to die out before the next one, so the sensor needs about 50 ms between readings. A pause at the end of `loop()` sets that pace: 20 readings a second.'],
-      op: ['add', 'drive', 'wait', '  delay(50);'], watch: 'Hold a hand still and watch the gray trace: the readings still jump around. That is sensor noise, and the motor speed jumps with it.' },
+      body: ['Each ping must decay before the next, so the sensor needs roughly 50 ms between readings. A delay at the end of `loop()` sets that rate: 20 readings per second.'],
+      op: ['add', 'drive', 'wait', '  delay(50);'], watch: 'Hold a hand still and watch the gray trace: the readings still fluctuate. That is sensor noise, and the motor speed follows it.' },
     { part: 'sense', title: 'Measure the noise', viz: ['trace'], explain: true, measure: 'noise',
-      body: ['Hold a flat target, like a book, still at about 50 cm from the sensor. Then record 100 readings, about 5 seconds.', 'Nothing moves, so every difference between readings is noise.'] },
+      body: ['Hold a flat target, such as a book, still about 50 cm from the sensor, then record 100 readings (about 5 seconds).', 'With nothing moving, all variation between readings is noise.'] },
 
     // ---------------------------------------------------------------- Part 5
-    { part: 'filter', title: 'Keep the last 20 readings', viz: ['ring', 'trace'],
-      body: ['The fix for the noise is a moving average: keep the last 20 readings, one second of them, and use their mean. These lines go above `setup()`, so they last between passes.'],
+    { part: 'filter', title: 'Store the last 20 readings', viz: ['ring', 'trace'],
+      body: ['A moving average suppresses the noise: keep the last 20 readings (one second of data) and use their mean. These declarations go above `setup()` so they persist between passes.'],
       op: ['add', 'obj', 'n', 'const int N = 20;'] },
     { part: 'filter', title: 'An array to hold them', viz: ['ring', 'trace'],
-      body: ['An array is a row of numbered boxes. `readings[0]` is the first, `readings[19]` the last.'],
+      body: ['An array is an indexed block of variables, `readings[0]` through `readings[19]`.'],
       op: ['add', 'n', 'arr', 'int readings[N];'] },
-    { part: 'filter', title: 'Where the next reading goes', viz: ['ring', 'trace'], body: ['`slot` counts 0 to 19 and starts over. Each new reading replaces the oldest one: a ring buffer.'],
+    { part: 'filter', title: 'Track the write position', viz: ['ring', 'trace'], body: ['`slot` cycles from 0 to 19 and wraps around, so each new reading overwrites the oldest. This structure is a ring buffer.'],
       op: ['add', 'arr', 'slot', 'int slot = 0;'] },
-    { part: 'filter', title: 'A running total', viz: ['ring', 'trace'], body: ['Keeping the sum saves adding up 20 numbers on every pass.'],
+    { part: 'filter', title: 'Maintain a running total', viz: ['ring', 'trace'], body: ['Updating the sum incrementally avoids re-adding all 20 values on every pass.'],
       op: ['add', 'slot', 'total', 'long total = 0;'] },
-    { part: 'filter', title: 'Take out the oldest', viz: ['ring', 'trace'], body: ['Inside `loop()`, after the -1 check.'],
+    { part: 'filter', title: 'Subtract the oldest reading', viz: ['ring', 'trace'], body: ['Inside `loop()`, after the -1 check.'],
       op: ['add', 'skip', 'sub', '  total = total - readings[slot];'] },
-    { part: 'filter', title: 'Put in the newest', viz: ['ring', 'trace'],
+    { part: 'filter', title: 'Store the newest reading', viz: ['ring', 'trace'],
       op: ['add', 'sub', 'store', '  readings[slot] = d;'] },
     { part: 'filter', title: 'Add it to the total', viz: ['ring', 'trace'],
       op: ['add', 'store', 'add', '  total = total + d;'] },
-    { part: 'filter', title: 'Move to the next slot', viz: ['ring', 'trace'], body: ['`%` is the remainder: when slot reaches 20 it wraps back to 0.'],
+    { part: 'filter', title: 'Advance the slot', viz: ['ring', 'trace'], body: ['`%` is the modulo operator: when `slot` reaches 20 it wraps to 0.'],
       op: ['add', 'add', 'wrap', '  slot = (slot + 1) % N;'] },
-    { part: 'filter', title: 'The average', viz: ['ring', 'trace'],
+    { part: 'filter', title: 'Compute the average', viz: ['ring', 'trace'],
       op: ['add', 'wrap', 'avg', '  int average = total / N;'] },
     { part: 'filter', title: 'Use the average', viz: ['map', 'trace'],
-      body: ['Change the speed line to use `average` instead of `d`.'],
-      op: ['replace', 'speed', '  int speed = map(constrain(average, 15, 100), 100, 15, 50, 255);'], watch: 'Hold a hand still: the dark average line stays flat while the gray readings jump. Move it: the average follows about half a second behind. That lag is the price of smoothing.' },
+      body: ['Change the speed calculation to use `average` instead of `d`.'],
+      op: ['replace', 'speed', '  int speed = map(constrain(average, 15, 100), 100, 15, 50, 255);'], watch: 'Hold a hand still: the dark average trace stays flat while the gray readings fluctuate. Move it: the average follows with about half a second of lag. Lag is the cost of filtering.' },
     { part: 'filter', title: 'This is the core of the Canvas sketch', viz: ['ring', 'trace'], explain: true,
-      body: ['The Canvas Task 2 sketch is this sketch with three additions: trend detection (forward when the target moves away, reverse when it approaches), a too-close stop with hysteresis, and tolerance for a few missed echoes.', 'Next: run the full Canvas sketch on both boards, then rework it so the encoder drives the motor.'] },
+      body: ['The full Canvas Task 2 sketch adds three features to this one: trend detection (forward as the target recedes, reverse as it approaches), a minimum-distance stop with hysteresis, and tolerance for occasional missed echoes.', 'Next, run the full Canvas sketch on both boards, then adapt it so the encoder drives the motor.'] },
   ];
 
   // The encoder activity: free editing, judged by the simulator check and the live board.
   L.activity = {
     title: 'Activity: encoder control of a motor',
     viz: ['quad'],
-    body: ['Rework the Canvas ultrasonic sketch so the encoder drives the motor. It runs on both boards as you edit.'],
+    body: ['Adapt the Canvas ultrasonic sketch so the encoder controls the motor. The sketch runs on both boards as it is edited.'],
     requirements: [
-      'Clockwise rotation drives the motor forward, with speed growing as the count grows. Counterclockwise drives it in reverse.',
-      'A home position, a count near zero, stops the motor.',
-      'DO1 lights while moving forward and DO2 while in reverse.',
-      'Smooth, proportional control as the encoder turns.',
+      'Clockwise rotation drives the motor forward, with speed proportional to the count; counterclockwise drives it in reverse.',
+      'A deadband around zero (the home position) stops the motor.',
+      'DO1 is on while driving forward and DO2 while in reverse.',
+      'Control is smooth and proportional across the range.',
     ],
     hints: [
       'Remove the whole moving-average system: numReadings, usReadings[], readIndex, usTotal, usAverage, the seeding loop in setup() and the ring-buffer update in loop(). The encoder count is already exact.',
       'Remove the no-echo timeout handling. The encoder never times out.',
       'Add the encoder setup: an encHandler() function that calls robot.doEncoder(), and attachInterrupt() for pins 2 and 3 in setup().',
       'Read robot.encoderCount() where the sketch read the ultrasonic sensor.',
-      'Re-tune the thresholds. Counts are not centimeters: choose the home band and the count for full speed.',
+      'Retune the thresholds: counts are not centimeters. Choose the home deadband and the count that maps to full speed.',
     ],
   };
 })();
@@ -12007,13 +12007,13 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     pins(w, sc) {
       const COLOR = { pwr: ['#c0392b', 'Red: power'], gnd: ['#222', 'Black: ground'], sig: ['#27ae60', 'Green: digital signal'], ana: ['#8e44ad', 'Purple: analog signal'] };
       const INFO = {
-        '3.3V': ['pwr', '**3.3V: power out.** The board supplies 3.3 volts here to run the sensor. Red always marks a positive voltage.'],
-        'GND': ['gnd', '**GND: ground, 0 V.** The return path. Current leaves a power pin, flows through the part and comes back to GND. Every part needs a ground wire.'],
-        'TRIG': ['sig', '**TRIG: digital signal.** The Teensy sends a short pulse here to start a ping. Green pins carry on and off signals between the Teensy and a part.'],
-        'ECHO': ['sig', '**ECHO: digital signal.** The sensor answers on this pin, and the Teensy times how long it stays on.'],
-        'A2': ['ana', '**A2: analog signal.** The Teensy reads any voltage from 0 to 3.3 V here and turns it into a number from 0 to 1023.'],
+        '3.3V': ['pwr', '**3.3V: supply.** A regulated 3.3 V source that powers the sensor. Red marks a supply voltage.'],
+        'GND': ['gnd', '**GND: ground.** The 0 V reference and the return path for current. Every component needs a ground connection.'],
+        'TRIG': ['sig', '**TRIG: digital output.** The Teensy sends a short pulse here to start a ping. Green marks a digital signal, either 0 or 3.3 V.'],
+        'ECHO': ['sig', '**ECHO: digital input.** The sensor holds this pin high for the round-trip time of the ping, and the Teensy converts that pulse width to distance.'],
+        'A2': ['ana', '**A2: analog input.** The analog-to-digital converter maps any voltage from 0 to 3.3 V to a value from 0 to 1023. Purple marks an analog signal.'],
       };
-      const seen = new Set(), out = h('p', { class: 'obbody wlout', role: 'status' }, 'Tap a pin on the board or in the lists.');
+      const seen = new Set(), out = h('p', { class: 'obbody wlout', role: 'status' }, 'Select a pin on the board or in the lists.');
       // the board with the sensor and the potentiometer wired on, pins tappable
       const fs = window.TrainerFigs.figs;
       const fig = window.TrainerFigs.create({ focus: ['#9', '#12'], parts: [...fs.ultrasonic.parts, ...fs.pot.parts], alt: 'The ultrasonic sensor wired to connector 9 and the potentiometer wired to connector 12. Tap a pin to learn what it does.' });
@@ -12041,7 +12041,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
           b.addEventListener('click', () => pick(num, pn)); btns[num + '.' + pn] = b;
           return b; }));
       const box = h('div', { class: 'wl' }, fig, h('div', { class: 'wlrow' }, block('#9', 'Ultrasonic', ['3.3V', 'TRIG', 'ECHO', 'GND']), block('#12', 'Potentiometer', ['GND', 'A2', '3.3V'])), out, legend,
-        h('p', { class: 'obhint' }, 'Find all four colors to continue.'));
+        h('p', { class: 'obhint' }, 'Identify all four pin types to continue.'));
       if (P.res[sc.id]) legend.querySelectorAll('.wlchip').forEach(c => c.classList.add('seen'));
       return { el: box };
     },
@@ -12064,7 +12064,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
       const say = h('p', { class: 'obbody', role: 'status' });
       const btn = h('button', { type: 'button', class: 'tpbtn' });
       const upd = () => { draw(); code.update(); btn.textContent = closed ? 'Open the switch' : 'Close the switch';
-        say.innerHTML = md(closed ? 'Closed: the switch joins input 4 to GND, so the input drops to 0 V. The library reports that as **1, pressed**.' : 'Open: nothing connects input 4 to anything, so it stays at 3.3 V. The library reports that as **0, released**.'); };
+        say.innerHTML = md(closed ? 'Closed: the switch connects input 4 to GND and pulls it to 0 V. The library reports **1, pressed**.' : 'Open: the pull-up resistor holds input 4 at 3.3 V. The library reports **0, released**.'); };
       btn.addEventListener('click', () => { closed = !closed; flips++; upd(); if (flips >= 2) { P.res[sc.id] = true; save(); tickOnboard(); } });
       upd();
       // the voltage at input 4 over the last 6 s, and what readButton(4) returns: one falls as the other rises
@@ -12086,7 +12086,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
           <path d="${lane(98, 36, true)}" fill="none" stroke="#1E2329" stroke-width="3" stroke-linejoin="round"/></svg>`;
       };
       const wt = setInterval(drawWave, 50); drawWave();
-      const cap = h('p', { class: 'obhint' }, 'Closing the switch pulls the voltage down to 0 V, and the library turns that into 1, pressed. Low voltage means pressed.');
+      const cap = h('p', { class: 'obhint' }, 'The input is active-low: 0 V means pressed, and the library inverts it so `readButton()` returns 1.');
       return { el: h('div', { class: 'wl' }, svg, h('div', { class: 'obcenter' }, btn), say, wave, cap, code.el), stop() { clearInterval(wt); } };
     },
     // wiring lesson 3: three quick questions, retry until right
@@ -12287,7 +12287,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     });
     FIG.update(boardSvg, st);
     boardSvg.querySelectorAll('.led').forEach(l => { const id = l.dataset.led; l.classList.toggle('on', /^PWR/.test(id) || (id === 'LED23' && !!o.M1) || (id === 'LED22' && !!o.M2) || (id === 'TRACK' && sim && sim.buttons[1])); });
-    if (boardBox) boardBox.textContent = B.err ? 'Stopped: ' + B.err : S.ready ? 'Mirrored on your board' : 'Simulator only. Connect the Teensy to run the real board too.';
+    if (boardBox) boardBox.textContent = B.err ? 'Stopped: ' + B.err : S.ready ? 'Mirrored on the physical board' : 'Simulator only. Connect the Teensy to drive the physical board as well.';
   }
 
   // ---------------------------------------------------------------- concept pictures beside the board
@@ -12306,7 +12306,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     const box = h('div', { class: 'vz' }); V.el = box;
     const make = (k, title, cap) => { const fig = h('div', { class: 'vzfig' }); const c = h('p', { class: 'vzcap' }); const p = h('figure', { class: 'vzp', 'data-k': k }, h('figcaption', { class: 'vzh' }, title), fig, c); V.parts[k] = { fig, cap: c }; if (cap) c.textContent = cap; box.append(p); };
     if (V.keys.includes('pwm')) {
-      make('pwm', 'Speed is a share of each cycle');
+      make('pwm', 'PWM duty cycle');
       // try a speed: the slider drives motor 1 on both boards until "Back to the sketch"
       if (!V.noTry) {
         const val = h('output', { class: 'vztryv' }), sl = h('input', { type: 'range', min: 0, max: 255, step: 1, value: 0, class: 'msrsl', 'aria-label': 'Try a motor 1 speed, 0 to 255' });
@@ -12317,16 +12317,16 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
           B.tryPwm = +sl.value; B.override = { M1: sign * B.tryPwm }; sync();
         });
         back.addEventListener('click', () => { B.tryPwm = null; B.override = null; sync(); });
-        V.parts.pwm.fig.after(h('div', { class: 'vztry' }, h('label', { class: 'vztryl' }, 'Try a speed ', val), sl, back));
+        V.parts.pwm.fig.after(h('div', { class: 'vztry' }, h('label', { class: 'vztryl' }, 'Set speed ', val), sl, back));
         V.syncTry = () => { if (B.tryPwm == null) { const v = Math.min(255, Math.abs(Math.round(outputs().M1))); if (+sl.value !== v) sl.value = v; } sync(); };
         sync();
       }
     }
-    if (V.keys.includes('gate')) make('gate', 'Competition mode stands between the sketch and the motor');
-    if (V.keys.includes('map')) make('map', 'Distance sets the speed');
-    if (V.keys.includes('ring')) make('ring', 'The last 20 readings');
-    if (V.keys.includes('trace')) make('trace', 'Distance readings, last 8 seconds');
-    if (V.keys.includes('quad')) make('quad', 'Encoder channels A and B');
+    if (V.keys.includes('gate')) make('gate', 'Competition mode gates the motor output');
+    if (V.keys.includes('map')) make('map', 'Distance-to-speed mapping');
+    if (V.keys.includes('ring')) make('ring', 'Ring buffer: the last 20 readings');
+    if (V.keys.includes('trace')) make('trace', 'Ultrasonic readings, last 8 s');
+    if (V.keys.includes('quad')) make('quad', 'Encoder quadrature channels A and B');
     box.hidden = !box.children.length;
     return box;
   }
@@ -12373,7 +12373,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
       for (let x0 = -per - off; x0 < W; x0 += per) { const x1 = x0 + d * per; path += ` L${x0} ${lo} L${x0} ${sp ? hi : lo} L${x1} ${sp ? hi : lo} L${x1} ${lo}`; }
       const ay = lo - (lo - hi) * d;
       P_.pwm.fig.innerHTML = `<svg viewBox="0 0 ${W} 96" class="vzsvg" role="img" aria-label="Motor power switching on and off. On ${Math.round(d * 100)} percent of each cycle."><defs><clipPath id="vzpc"><rect x="44" y="0" width="${W - 44}" height="96"/></clipPath></defs>${svgText(0, hi + 5, 'on')}${svgText(0, lo + 5, 'off')}<line x1="44" x2="${W}" y1="${lo}" y2="${lo}" stroke="${C.rule}"/><path d="${path}" fill="none" stroke="${C.ink}" stroke-width="2.5" clip-path="url(#vzpc)"/>${sp ? `<line x1="44" x2="${W}" y1="${ay}" y2="${ay}" stroke="${C.good}" stroke-width="2" stroke-dasharray="6 5"/>` : ''}</svg>`;
-      P_.pwm.cap.textContent = sp ? `Speed ${sp} of 255: on for ${Math.round(d * 100)}% of each cycle, so the motor sees about ${(12 * d).toFixed(1)} V on average from the 12 V supply (the dashed green line). Less average voltage, less speed and torque.` : 'Speed 0: the motor is off.';
+      P_.pwm.cap.textContent = sp ? `Speed ${sp} of 255: ${Math.round(d * 100)}% duty cycle, an average of about ${(12 * d).toFixed(1)} V from the 12 V supply (dashed green line). Lower average voltage means lower speed and torque.` : 'Speed 0: the motor is off.';
       if (V.syncTry) V.syncTry();
     }
     if (P_.gate) {
@@ -12427,7 +12427,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
       const wave = (ch, y0) => { let x = seq.length < 2 ? 30 : 30 + (n - seq.length) * dx, s = st(seq[0])[ch], d = `M${x} ${y0 - s * 26}`; for (let i = 1; i < seq.length; i++) { x += dx; const v = st(seq[i])[ch]; if (v !== s) d += ` L${x} ${y0 - s * 26} L${x} ${y0 - v * 26}`; s = v; } d += ` L${W} ${y0 - s * 26}`; return d; };
       P_.quad.fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="vzsvg" role="img" aria-label="Encoder channels A and B as square waves.">${svgText(0, 38, 'A', { weight: 600 })}${svgText(0, 98, 'B', { weight: 600 })}<path d="${wave(0, 48)}" fill="none" stroke="${C.navy}" stroke-width="2.5"/><path d="${wave(1, 108)}" fill="none" stroke="${C.mid}" stroke-width="2.5"/></svg>`;
       const c = B.sim && B.sim.lib ? B.sim.lib.encCount : 0;
-      P_.quad.cap.textContent = `Count ${c}. Every change on A or B is one count. ` + (B.encDir > 0 ? 'A changed first, so the count goes up.' : B.encDir < 0 ? 'B changed first, so the count goes down.' : 'Turn the encoder.');
+      P_.quad.cap.textContent = `Count ${c}. Each edge on A or B is one count (quadrature decoding). ` + (B.encDir > 0 ? 'A leads B, so the count increases.' : B.encDir < 0 ? 'B leads A, so the count decreases.' : 'Turn the encoder.');
     }
   }
 
@@ -12482,14 +12482,14 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
       const say = h('p', { class: 'obbody msrsay', role: 'status' }), act = h('div', { class: 'obrow' }), res = h('div', { class: 'msrres' });
       const draw = () => {
         self.ready = S.ready; act.replaceChildren();
-        if (!S.ready) { say.innerHTML = md('Connect the Teensy, with a motor on **M1** and the #3 Power Switch ON, to measure your motor. Without it, Continue skips this measurement.'); }
+        if (!S.ready) { say.innerHTML = md('Connect the Teensy, with a motor on **M1** and the #3 Power Switch ON, to measure it. Without a connection, Continue skips this measurement.'); }
         else if (phase === 1) { say.innerHTML = md('**1. Speed up from 0.** Raise the speed a little at a time. Press **It started** the moment the shaft begins to turn.'); act.append(h('button', { type: 'button', class: 'tpbtn', onclick: () => { R.start = +sl.value; save(); phase = 2; set(255); draw(); } }, 'It started')); }
         else if (phase === 2) { say.innerHTML = md('**2. Slow down from 255.** Lower the speed a little at a time. Press **It stopped** the moment the shaft stops.'); act.append(h('button', { type: 'button', class: 'tpbtn', onclick: () => { R.stop = +sl.value; save(); phase = 3; set(0); draw(); } }, 'It stopped')); }
-        else { say.innerHTML = md(`Your motor starts at **${R.start}** and keeps turning down to **${R.stop}**.`); act.append(h('button', { type: 'button', class: 'tqbtn', onclick: () => { delete R.start; delete R.stop; save(); phase = 1; set(0); draw(); } }, 'Measure again')); }
+        else { say.innerHTML = md(`Start threshold **${R.start}**, stop threshold **${R.stop}** (of 255).`); act.append(h('button', { type: 'button', class: 'tqbtn', onclick: () => { delete R.start; delete R.stop; save(); phase = 1; set(0); draw(); } }, 'Measure again')); }
         res.replaceChildren();
         if (R.start != null && R.stop != null) res.append(
-          h('p', { class: 'obbody', html: md(R.stop < R.start ? `Getting the shaft moving takes more than keeping it moving: static friction is larger than sliding friction, so the start speed sits ${R.start - R.stop} above the stop speed.` : 'The start and stop speeds came out close. Measure again, raising and lowering in steps of 1 near the threshold.') }),
-          h('p', { class: 'obbody', html: md(`Below about **${R.start}**, a stopped motor may sit and hum without moving. A load on the robot raises both numbers, so leave a margin above them.`) }));
+          h('p', { class: 'obbody', html: md(R.stop < R.start ? `Starting the shaft takes more torque than keeping it turning, because static friction exceeds kinetic friction: the start threshold sits ${R.start - R.stop} above the stop threshold.` : 'The start and stop thresholds came out close. Measure again, stepping by 1 near the threshold.') }),
+          h('p', { class: 'obbody', html: md(`Below about **${R.start}**, a stationary motor draws current and hums without turning. Load on the robot raises both thresholds, so design with margin above them.`) }));
         if (self.gate) self.gate();
       };
       set(phase === 2 ? 255 : 0);
@@ -12511,8 +12511,8 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
         for (const v of N.vals) { const c = counts[v] = (counts[v] || 0) + 1; dots += `<circle cx="${X(v).toFixed(1)}" cy="${Hh - 22 - (c - 1) * 5}" r="2.4" fill="#5E6773"/>`; }
         const ticks = [lo, Math.round(N.mean), hi].map(v => `<text x="${X(v)}" y="${Hh - 4}" text-anchor="middle" class="vzt">${v}</text>`).join('');
         fig.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" class="vzsvg" role="img" aria-label="100 readings from ${N.min} to ${N.max} cm"><rect x="${X(N.mean - N.sd)}" y="0" width="${X(N.mean + N.sd) - X(N.mean - N.sd)}" height="${Hh - 16}" fill="#E9F6EF"/><line x1="${X(N.mean)}" x2="${X(N.mean)}" y1="0" y2="${Hh - 16}" stroke="#1F9D55" stroke-width="2"/>${dots}${ticks}</svg>`;
-        res.append(h('p', { class: 'obbody', html: md(`100 readings of a still target: average **${N.mean.toFixed(1)} cm**, from ${N.min} to ${N.max} cm. A typical reading lands within about **±${N.sd.toFixed(1)} cm** of the average (the standard deviation, the green band).`) }),
-          h('p', { class: 'obbody', html: md(`Averaging N readings shrinks that spread by about the square root of N. The 20-reading average built next should hold within about **±${(N.sd / Math.sqrt(20)).toFixed(1)} cm**.`) }));
+        res.append(h('p', { class: 'obbody', html: md(`100 readings of a stationary target: mean **${N.mean.toFixed(1)} cm**, range ${N.min} to ${N.max} cm, standard deviation **${N.sd.toFixed(1)} cm** (the green band).`) }),
+          h('p', { class: 'obbody', html: md(`For independent noise, averaging N readings reduces the standard deviation by a factor of √N. The 20-reading moving average built next should hold to about **±${(N.sd / Math.sqrt(20)).toFixed(1)} cm**.`) }));
       };
       const start = () => {
         B.collect = []; act.replaceChildren();
@@ -12658,7 +12658,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     if (names.includes('plugs')) { const b = h('button', { type: 'button', class: 'obtog', 'aria-pressed': String(!!B.manual.b[1]), onclick: () => { B.manual.b[1] = B.manual.b[1] ? 0 : 1; b.classList.toggle('on', !!B.manual.b[1]); b.setAttribute('aria-pressed', String(!!B.manual.b[1])); } }, 'Track closed'); b.classList.toggle('on', !!B.manual.b[1]); box.append(b); }
     if (names.includes('ultrasonic')) { const s = h('input', { type: 'range', min: 5, max: 150, value: B.manual.us, 'aria-label': 'Distance in front of the ultrasonic sensor, cm', oninput: e => { B.manual.us = +e.target.value; } }); box.append(h('label', { class: 'oblbl' }, 'Distance ', s)); }
     if (part === 'enc') { box.append(h('button', { type: 'button', class: 'tqbtn', onclick: () => B.manual.enc -= 6 }, 'Turn back'), h('button', { type: 'button', class: 'tqbtn', onclick: () => B.manual.enc += 6 }, 'Turn forward')); }
-    const wrap = h('div', { class: 'bdmanualw' }, h('p', { class: 'obhint' }, 'Without the Teensy, try the inputs here:'), box);
+    const wrap = h('div', { class: 'bdmanualw' }, h('p', { class: 'obhint' }, 'No Teensy connected. Simulated inputs:'), box);
     const upd = () => { wrap.hidden = S.ready; }; upd(); wrap._upd = upd;
     return wrap;
   }

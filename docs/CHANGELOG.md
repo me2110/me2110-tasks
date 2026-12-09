@@ -2,6 +2,8 @@
 
 ## Mechatronics Trainer v0.4 preview (December 2026)
 
+- Text rewritten throughout Tasks 0 to 2 for a university engineering audience: precise terms (pull-up, active-low, duty cycle, quadrature, ring buffer, modulo, standard deviation), shorter and more direct sentences, fewer simplifications. Pin colors are introduced as function codes; sensor lead colors are irrelevant and the PCB silkscreen decides.
+
 - The pushbutton in the wiring figures is drawn as the kit part: plunger on top and two solder lugs underneath, wired at the lugs. On the track figure it sits upright with the wires coming around from below; beside a side connector it turns so the lugs face the connector, with readButton(n) labels beside it.
 
 - Task 0 has a short wiring lesson before the first wiring figure: tap the pins of #9 and #12 to learn what red (power), black (ground), green (digital signal) and purple (analog signal) mean; close and open a switch to see the loop it makes between a signal pin and GND; then three quick questions.
