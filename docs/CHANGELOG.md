@@ -2,6 +2,7 @@
 
 ## Mechatronics Trainer v0.4 preview (December 2026)
 
+- Pin functions is now two screens, one per sensor. Each pairs the tappable wiring figure with an animated schematic. Ultrasonic (#9): current circulates on 3.3V and GND at all times, a ping drives TRIG toward the sensor, then ECHO is held high toward the Teensy for the round trip, with a distance slider and a timing strip. Potentiometer (#12): current runs through the whole track at a constant rate, the wiper taps a voltage, and A2 samples it with almost no current, with a knob slider.
 - Task 0 switch sequence rebuilt around the track input. The pushbutton is drawn with three lugs (NO, COM in the center, NC). Students wire COM to GND and NO to D37, watch a live trace of the D37 voltage and `readButton(1)`, and classify the switch as momentary or latching; move D37 to NC and watch the trace invert; learn fail-safe (normally closed) wiring, where any broken wire or switch reads as actuated and stops the robot, with a table and a check question; replace the switch with the banana plugs to see that the track supplies only a closed circuit; then classify all three kit switches by action and contacts. The input-by-input screens for inputs 2 to 9 are gone.
 
 - Text rewritten throughout Tasks 0 to 2 for a university engineering audience: precise terms (pull-up, active-low, duty cycle, quadrature, ring buffer, modulo, standard deviation), shorter and more direct sentences, fewer simplifications. Pin colors are introduced as function codes; sensor lead colors are irrelevant and the PCB silkscreen decides.
