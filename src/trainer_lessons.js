@@ -44,17 +44,17 @@
       op: ['add', 'loop', 'm1', '  robot.moveMotor(1, 1, 150);'], watch: 'The simulated motor and the bench motor both turn.' },
     { part: 'motor', title: 'Reverse direction', viz: ['pwm'],
       body: ['Direction 2 is reverse. Rewrite the line with 2 as the second argument.'],
-      op: ['replace', 'm1', '  robot.moveMotor(1, 2, 150);'], watch: 'Both motors reverse.' },
+      op: ['replace', 'm1', '  robot.moveMotor(1, 2, 150);'], watch: 'Motor 1 reverses, in the simulator and on the bench.' },
     { part: 'motor', title: 'Reduce the speed', viz: ['pwm'],
       body: ['The third argument sets speed, from 0 to 255. Try 60.'],
       op: ['replace', 'm1', '  robot.moveMotor(1, 2, 60);'], watch: 'The motor slows: a lower duty cycle means a lower average voltage, and with it less speed and torque. At low duty cycles the torque may not overcome static friction and load, and the motor stalls.' },
     { part: 'motor', title: 'Measure the stall threshold', viz: ['pwm'], explain: true, measure: 'stall',
-      body: ['Every motor needs a minimum duty cycle to overcome static friction and start turning. Below it, current flows but the shaft does not move. This step measures that threshold on the motor in hand.', 'While this step is open, the slider controls motor 1 on both boards.'] },
+      body: ['Every motor needs a minimum duty cycle to overcome static friction and start turning. Below it, current flows but the shaft does not move. This step measures that threshold on the motor in hand.', 'While this step is open, the slider controls motor 1 in the simulator and on the physical board.'] },
 
     // ---------------------------------------------------------------- Part 2
     { part: 'button', title: 'Read a switch on input 4', viz: ['path'],
       body: ['Turn the #3 Power Switch OFF. Wire the pushbutton between **SCK1** on #8 and **GND** on #7, then turn the #3 Power Switch ON.', 'This line samples the switch on every pass through `loop()` and stores the result: 1 when pressed, 0 when released.'],
-      fig: 'switch47', op: ['add', 'loop', 'read', '  int pressed = robot.readButton(4);'], watch: 'Input 4 lights on both boards while the button is held.' },
+      fig: 'switch47', op: ['add', 'loop', 'read', '  int pressed = robot.readButton(4);'], watch: 'Input 4 lights in the simulator and on the physical board while the button is held.' },
     { part: 'button', title: 'Run only while pressed', viz: ['path'],
       body: ['An `if` statement executes its block only when its condition is true. The motor command moves inside the block automatically.'],
       op: ['add', 'read', 'if', '  if (pressed == 1) {'], given: [['remove', 'm1'], ['add', 'if', 'm1', '    robot.moveMotor(1, 1, 150);'], ['add', 'm1', 'ifEnd', '  }']],
@@ -122,14 +122,14 @@
       body: ['Change the speed calculation to use `average` instead of `d`.'],
       op: ['replace', 'speed', '  int speed = map(constrain(average, 15, 100), 100, 15, 50, 255);'], watch: 'Hold a hand still: the dark average trace stays flat while the gray readings fluctuate. Move it: the average follows with about half a second of lag. Lag is the cost of filtering.' },
     { part: 'filter', title: 'This is the core of the Canvas sketch', viz: ['ring', 'trace'], explain: true,
-      body: ['The full Canvas Task 2 sketch adds three features to this one: trend detection (forward as the target recedes, reverse as it approaches), a minimum-distance stop with hysteresis, and tolerance for occasional missed echoes.', 'Next, run the full Canvas sketch on both boards, then adapt it so the encoder drives the motor.'] },
+      body: ['The full Canvas Task 2 sketch adds three features to this one: trend detection (forward as the target recedes, reverse as it approaches), a minimum-distance stop with hysteresis, and tolerance for occasional missed echoes.', 'Next, run the full Canvas sketch in the simulator and on the physical board, then adapt it so the encoder drives the motor.'] },
   ];
 
   // The encoder activity: free editing, judged by the simulator check and the live board.
   L.activity = {
     title: 'Activity: encoder control of a motor',
     viz: ['quad'],
-    body: ['Adapt the Canvas ultrasonic sketch so the encoder controls the motor. The sketch runs on both boards as it is edited.'],
+    body: ['Adapt the Canvas ultrasonic sketch so the encoder controls the motor. The sketch runs in the simulator and on the physical board as it is edited.'],
     requirements: [
       'Clockwise rotation drives the motor forward, with speed proportional to the count; counterclockwise drives it in reverse.',
       'A deadband around zero (the home position) stops the motor.',
