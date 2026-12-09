@@ -71,23 +71,34 @@
       { q: 'A two-terminal switch connects to...', opts: [['A signal pin and GND', true, 'Closing the switch pulls the signal pin from 3.3 V to 0 V, which the library reports as pressed.'], ['3.3V and GND', false, 'Closing it would short the supply directly to ground and can blow a fuse.'], ['3.3V and a signal pin', false, 'Never. 3.3 V applied to a signal pin can destroy the Teensy.']] },
       { q: 'The potentiometer wiper connects to A2, drawn purple. That pin...', opts: [['Reads any voltage from 0 to 3.3 V as a value from 0 to 1023', true, 'A2 feeds the analog-to-digital converter, so it resolves the full range rather than just high or low.'], ['Supplies power', false, 'Power pins are red.'], ['Reads only high or low', false, 'That describes a digital input, drawn green. Analog pins resolve the full 0 to 3.3 V range.']] },
     ] }, need: () => false, manual: null });
+  const ev1 = S => (S.ev1 || []).filter(x => x[0] >= (S.enter || 0));
+  const CLS = { momentary: 'momentary', latching: 'latching', no: 'NO only', nc: 'NC only', both: 'NO and NC' };
   add({ id: 'track', task: 0, title: 'Wire a switch to the track input', mode: 'KIT', deb: 15,
-    body: ['Turn the #3 Power Switch OFF. Connect the pushbutton to **#1**: one terminal to **D37**, the other to **GND**.', 'On the competition track this input starts and stops the match. Every robot reads it with `robot.readButton(1)`.'],
+    body: ['Turn the #3 Power Switch OFF. The pushbutton has three lugs: **COM** (common, in the center), **NO** (normally open) and **NC** (normally closed). COM connects to NO while the switch is actuated and to NC while it is not.', 'Wire COM to **GND** on #1 and NO to **D37**. On the competition track this input starts and stops the match, and every robot reads it with `robot.readButton(1)`.'],
     fig: 'track' });
-  add({ id: 'track2', code: ['robot.debounceInputs(15);', { t: 'int track = robot.readButton(1);', v: S => S.in[1] ? 1 : 0, on: S => !!S.in[1] }],  task: 0, title: 'Press the button', mode: 'KIT', deb: 15,
-    body: ['Press and release it.'], widget: { type: 'inputs', list: [1] }, need: S => both(S, 1), log: 'Input 1 (track)' });
-  add({ id: 'in23', code: [btn(2), btn(3)],  task: 0, title: 'Inputs 2 and 3', mode: 'KIT', deb: 15,
-    body: ['Inputs 2 and 3 share the encoder connector, **#7**. With the #3 Power Switch OFF, move the switch to ENCA and GND and press it, then to ENCB and GND and press it again.'],
-    fig: 'switch23', widget: { type: 'inputs', list: [2, 3] }, need: S => both(S, 2) && both(S, 3), log: 'Inputs 2 and 3' });
-  add({ id: 'in47', code: [btn(4), btn(5), btn(6), btn(7)],  task: 0, title: 'Inputs 4 to 7', mode: 'KIT', deb: 15,
-    body: ['The SPI connector, **#8**, provides four more digital inputs. It has no ground pin of its own, so the switch returns to GND on #7. Test the switch on each pin.'],
-    fig: 'switch47', widget: { type: 'inputs', list: [4, 5, 6, 7] }, need: S => [4, 5, 6, 7].every(n => both(S, n)), log: 'Inputs 4 to 7' });
-  add({ id: 'in89', code: [btn(8), btn(9)],  task: 0, title: 'Inputs 8 and 9', mode: 'KIT', deb: 15,
-    body: ['On the analog connector, **#11**, A0 and A1 also serve as digital inputs 8 and 9.'],
-    fig: 'switch89', widget: { type: 'inputs', list: [8, 9] }, need: S => both(S, 8) && both(S, 9), log: 'Inputs 8 and 9' });
-  add({ id: 'sw3types', code: [{ t: S => `int pressed = robot.readButton(${S.lastIn});`, v: S => S.in[S.lastIn] ? 1 : 0, on: S => !!S.in[S.lastIn] }],  task: 0, title: 'All three switches', mode: 'KIT', deb: 15,
-    body: ['The kit includes three switch types: a pushbutton, a roller limit switch and a long-arm limit switch. Wire the limit switches on **COM** and **NO** (normally open) so they read 1 when actuated.', 'Wire each to any input and actuate it.'],
-    fig: 'switches3', widget: { type: 'inputs', list: [1, 2, 3, 4, 5, 6, 7, 8, 9], compact: true }, ask: 'Did all three switches register?', log: 'Three switch types' });
+  add({ id: 'track2', code: ['robot.debounceInputs(15);', { t: 'int track = robot.readButton(1);', v: S => S.in[1] ? 1 : 0, on: S => !!S.in[1] }], task: 0, title: 'Read the switch', mode: 'KIT', deb: 15,
+    body: ['Turn the #3 Power Switch ON. Press the button once and release it while watching the trace.', 'A momentary switch returns to its rest state on release. A latching switch holds its new state until it is actuated again.'],
+    widget: { type: 'sw1' }, need: (S, P) => ev1(S).length >= 2 && !!(P.cls && P.cls.sw1), log: 'Pushbutton on the track input (NO)', result: (S, P) => P.cls && P.cls.sw1 ? CLS[P.cls.sw1] : '' });
+  add({ id: 'tracknc', code: [{ t: 'int track = robot.readButton(1);', v: S => S.in[1] ? 1 : 0, on: S => !!S.in[1] }], task: 0, title: 'Normally open and normally closed', mode: 'KIT', deb: 15,
+    body: ['Turn the #3 Power Switch OFF and move the D37 wire from the NO lug to the **NC** lug. Leave COM on GND. Turn the #3 Power Switch ON.', 'The NC contact is closed at rest, so the input now reads 1 until the switch is actuated. Press and release the button: the trace inverts.'],
+    fig: 'tracknc', widget: { type: 'wave1' }, need: S => ev1(S).length >= 2 && !!S.in[1], log: 'Pushbutton on the track input (NC)' });
+  add({ id: 'failsafe', task: 0, title: 'Fail-safe switch wiring', mode: 'KIT', deb: 15,
+    code: ['if (robot.readButton(1) == 0) {', '  robot.moveMotor(1, 1, 0);   // actuated, or a broken circuit: stop', '}'], codeLabel: 'Stop whenever the circuit opens',
+    body: ['Wired to NC, a switch carries current whenever it is not actuated. A healthy, idle switch therefore proves itself: the circuit is closed and the input reads 1.', 'Any fault, whether a cut wire, a loose screw terminal or a broken switch, opens the circuit and reads 0, exactly like an actuated switch. A sketch that stops on 0 stops the robot. Wired to NO, the same fault reads exactly like an idle switch, and the robot keeps driving into whatever the limit switch was meant to detect. Use NC wiring for limit switches that stop motion.'],
+    widget: { type: 'failtable' } });
+  add({ id: 'failcheck', task: 0, title: 'Check', mode: 'KIT', deb: 15,
+    body: ['One question on fail-safe wiring.'],
+    widget: { type: 'quiz', items: [
+      { q: 'A limit switch wired to NC has its signal wire cut mid-run. `readButton()` returns...', opts: [['0, the same as actuated, so a sketch that stops on 0 stops the robot', true, 'The pull-up resistor holds the open input at 3.3 V, which reads 0, so the fault is indistinguishable from a deliberate actuation and fails safe.'], ['1, so the robot keeps moving', false, 'A cut wire opens the circuit. Only a closed circuit reads 1.'], ['A random value, because the input floats', false, 'The pull-up resistor holds an open input at 3.3 V, so it reads a steady 0, not noise.']] },
+    ] }, need: () => false, manual: null });
+  add({ id: 'plugs', task: 0, title: 'The track is only a closed circuit', mode: 'KIT', deb: 15,
+    body: ['Turn the #3 Power Switch OFF, remove the switch from #1, and connect the banana plugs: one to D37, one to GND. Turn the #3 Power Switch ON, touch the plug tips together, then separate them.', 'The plugs do exactly what the switch did. The competition track works the same way: it supplies no power, no data and no signal, only a closed circuit between D37 and GND for the duration of the match.'],
+    fig: 'plugs', widget: { type: 'wave1' }, need: S => ev1(S).length >= 2, log: 'Banana plugs on the track input' });
+  add({ id: 'sw3types', task: 0, title: 'Classify the three switches', mode: 'KIT', deb: 15,
+    body: ['The kit includes a pushbutton, a roller limit switch and a long-arm limit switch. Test each one on #1, COM to GND, first with D37 on NO and then on NC.', 'For each switch, record whether it is momentary or latching, and which contacts it has.'],
+    fig: 'switches3', widget: { type: 'swtypes' },
+    need: (S, P) => ev1(S).length >= 2 && ['push', 'roller', 'arm'].every(k => P.cls && P.cls[k + 'Act'] && P.cls[k + 'Con']), log: 'Three switch types',
+    result: (S, P) => ['push', 'roller', 'arm'].map((k, i) => `${['pushbutton', 'roller', 'long arm'][i]} ${CLS[(P.cls || {})[k + 'Act']] || '?'}, ${CLS[(P.cls || {})[k + 'Con']] || '?'}`).join('; ') });
 
   add({ id: 'lidar', code: [{ t: 'int mm = robot.readLIDAR();', v: S => S.lidar, on: S => S.lidar != null && S.lidar >= 0 && S.lidar < 8190 }],  task: 0, title: 'LIDAR', mode: 'KIT', sens: [0, 1],
     body: ['Turn the #3 Power Switch OFF and wire the VL53L0X LIDAR to **#13**. Turn the #3 Power Switch ON, then press the Teensy reset button so the sensor initializes with power applied.', 'The sensor measures the time of flight of reflected infrared light. Move a hand from close range out to about half a meter.'],
@@ -141,7 +152,7 @@
   add({ id: 't1hello', task: 1, title: 'Does one press register as one count?', mode: 'IDLE',
     body: ['Software counts a press as a transition from open to closed. Task 1 tests whether a mechanical switch actually produces one clean transition per press.'] });
   add({ id: 't1wire', task: 1, title: 'Switch on the track input', mode: 'IDLE',
-    body: ['Leave the pushbutton on **#1** (D37 and GND). Optionally, a solenoid on DO1 toggles with each counted press.'], fig: 'track' });
+    body: ['Put the pushbutton back on **#1**: COM to GND, NO to D37. Optionally, a solenoid on DO1 toggles with each counted press.'], fig: 'track' });
   add({ id: 'a1', code: counting(0), codeLabel: 'The counting code on the Teensy',  task: 1, title: 'Count 10 presses', mode: 'COUNT', deb: 0, zero: true,
     body: ['Press slowly, one press at a time. The Teensy counts every open-to-closed transition, with no filtering.'],
     widget: { type: 'counter', target: 10 }, need: (S, P) => P.notes.a1 != null, log: 'Activity 1, no debouncing', result: (S, P) => `${P.notes.a1} counted for 10 presses` });

@@ -376,3 +376,20 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .obscroll:focus-visible, .obcodeview:focus-visible { outline: 2px solid #EAAA00; outline-offset: -2px; }
 .dbctl { display: flex; justify-content: flex-end; margin-top: 4px; }
 @media (max-width: 400px) { .seg { flex-wrap: wrap; max-width: 100%; } .segb { padding: 0 9px; } }
+
+/* switch classification and fail-safe table */
+.chg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.chl { font-weight: 600; font-size: 14px; color: #1E2329; min-width: 72px; }
+.cho { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; color: #1E2329; cursor: pointer; min-height: 32px; }
+.cho input { width: 18px; height: 18px; accent-color: #1E2329; margin: 0; }
+.swcards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.swcard { border: 1px solid var(--rule); border-radius: 12px; padding: 10px 12px; margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.swcard legend { font-weight: 600; padding: 0 4px; }
+.wltablew { overflow-x: auto; }
+.wltable { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+.wltable caption { text-align: left; font-weight: 600; padding-bottom: 6px; color: #1E2329; }
+.wltable th, .wltable td { border-bottom: 1px solid var(--rule); padding: 8px 10px; text-align: left; vertical-align: top; }
+.wltable thead th { color: var(--ink2); font-weight: 600; font-size: 13.5px; }
+.wltable tr.fault th, .wltable tr.fault td { background: #FBF3E6; }
+.wltable tr.fault td:last-child { color: #1F7A45; font-weight: 600; }
+.wltable tr.fault td:nth-child(2) { color: #B32A1E; font-weight: 600; }

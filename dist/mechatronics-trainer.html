@@ -1477,6 +1477,23 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .dbctl { display: flex; justify-content: flex-end; margin-top: 4px; }
 @media (max-width: 400px) { .seg { flex-wrap: wrap; max-width: 100%; } .segb { padding: 0 9px; } }
 
+/* switch classification and fail-safe table */
+.chg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.chl { font-weight: 600; font-size: 14px; color: #1E2329; min-width: 72px; }
+.cho { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; color: #1E2329; cursor: pointer; min-height: 32px; }
+.cho input { width: 18px; height: 18px; accent-color: #1E2329; margin: 0; }
+.swcards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.swcard { border: 1px solid var(--rule); border-radius: 12px; padding: 10px 12px; margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.swcard legend { font-weight: 600; padding: 0 4px; }
+.wltablew { overflow-x: auto; }
+.wltable { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+.wltable caption { text-align: left; font-weight: 600; padding-bottom: 6px; color: #1E2329; }
+.wltable th, .wltable td { border-bottom: 1px solid var(--rule); padding: 8px 10px; text-align: left; vertical-align: top; }
+.wltable thead th { color: var(--ink2); font-weight: 600; font-size: 13.5px; }
+.wltable tr.fault th, .wltable tr.fault td { background: #FBF3E6; }
+.wltable tr.fault td:last-child { color: #1F7A45; font-weight: 600; }
+.wltable tr.fault td:nth-child(2) { color: #B32A1E; font-weight: 600; }
+
 </style>
 </head>
 <body>
@@ -11194,24 +11211,28 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
   }
   const box = (x, y, w, h, fill, r = 5) => `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${r}" fill="${fill || FILL}" stroke="${INK}" stroke-width="1.6"/>`;
   const PARTS = {
-    // the kit pushbutton: plunger on top, two solder lugs underneath. face says which way the lugs
-    // point: 'B' (default, upright: wires come around from below), or 'L', 'R', 'T' to face the
-    // connector the wires come from, with the plunger pointing away.
+    // the kit pushbutton: plunger on top, three solder lugs underneath: NO (normally open), COM
+    // (common, in the center) and NC (normally closed). o.order lists the lugs left to right, so a
+    // figure can turn the switch to keep its wires from crossing. face says which way the lugs point:
+    // 'B' (default, upright: wires come around from below), or 'L', 'R', 'T' to face the connector.
     button(x, y, o) {
       const pr = !!o.closed, face = o.face || 'B', ang = { B: 0, L: 90, R: -90, T: 180 }[face] || 0;
+      const order = o.order || ['NO', 'COM', 'NC'], DX = [-13, 0, 13];
       const lug = lx => `<rect x="${lx - 3.5}" y="${y + 10}" width="7" height="14" rx="1.2" fill="#e9ecef" stroke="${INK}" stroke-width="1.2"/><circle cx="${lx}" cy="${y + 19}" r="1.8" fill="#fff" stroke="${INK}" stroke-width="1"/>`;
-      const body = lug(x - 9) + lug(x + 9) + `<rect x="${x - 22}" y="${y - 11}" width="44" height="22" rx="6" fill="#5f6368" stroke="${INK}" stroke-width="1.6"/>` +
+      const tag = (lx, s) => `<text x="${lx}" y="${y + 7}" text-anchor="middle" font-family="Roboto Mono, monospace" font-size="6.5" font-weight="600" fill="#fff">${s === 'COM' ? 'C' : s}</text>`;
+      const body = DX.map(d => lug(x + d)).join('') + `<rect x="${x - 22}" y="${y - 11}" width="44" height="22" rx="6" fill="#5f6368" stroke="${INK}" stroke-width="1.6"/>` +
+        DX.map((d, i) => tag(x + d, order[i])).join('') +
         `<rect x="${x - 7}" y="${y - 11 - (pr ? 3 : 9)}" width="14" height="${pr ? 3 : 9}" rx="2" fill="${pr ? GOOD : '#c0392b'}" stroke="${INK}" stroke-width="1.2"/>`;
       const rot = (dx, dy) => { const a = ang * Math.PI / 180, c = Math.round(Math.cos(a)), s = Math.round(Math.sin(a)); return [x + dx * c - dy * s, y + dx * s + dy * c]; };
-      const [l, r] = o.order || ['COM', 'NO'];
+      const pins = {}; order.forEach((n, i) => pins[n] = rot(DX[i], 24));
       const bb = face === 'B' ? [x - 26, y - 24, x + 26, y + 26] : face === 'T' ? [x - 26, y - 26, x + 26, y + 24] : face === 'L' ? [x - 26, y - 26, x + 24, y + 26] : [x - 24, y - 26, x + 26, y + 26];
-      return { svg: ang ? `<g transform="rotate(${ang} ${x} ${y})">${body}</g>` : body, pins: { [l]: rot(-9, 24), [r]: rot(9, 24) }, under: face === 'B', bbox: bb };
+      return { svg: ang ? `<g transform="rotate(${ang} ${x} ${y})">${body}</g>` : body, pins, under: face === 'B', bbox: bb };
     },
     limit(x, y, o) {
       const pr = !!o.closed, arm = o.style === 'arm' ? 50 : 30, ty = y - 12 - (pr ? 2 : 13);
       return { svg: box(x, y, 50, 24) + `<line x1="${x - 18}" y1="${y - 12}" x2="${x - 18 + arm}" y2="${ty}" stroke="${INK}" stroke-width="1.8"/>` + (o.style === 'arm' ? '' : `<circle cx="${x - 18 + arm}" cy="${ty}" r="5" fill="#fff" stroke="${INK}" stroke-width="1.4"/>`) +
-        T(x - 14, y + 26, 'COM', { size: 8, color: GREY, anchor: 'middle' }) + T(x + 6, y + 26, 'NO', { size: 8, color: GREY, anchor: 'middle' }) + T(x + 20, y + 26, 'NC', { size: 8, color: '#9aa0a6', anchor: 'middle' }),
-        pins: { COM: [x - 14, y + 12], NO: [x + 6, y + 12] }, bbox: [x - 28, y - 34, x + 40, y + 30] };
+        T(x - 14, y + 26, 'COM', { size: 8, color: GREY, anchor: 'middle' }) + T(x + 6, y + 26, 'NO', { size: 8, color: GREY, anchor: 'middle' }) + T(x + 20, y + 26, 'NC', { size: 8, color: GREY, anchor: 'middle' }),
+        pins: { COM: [x - 14, y + 12], NO: [x + 6, y + 12], NC: [x + 20, y + 12] }, bbox: [x - 28, y - 34, x + 40, y + 30] };
     },
     pot(x, y, o) {
       const a = ((o.value == null ? 512 : o.value) / 1023 * 300 - 150) * Math.PI / 180;
@@ -11302,9 +11323,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
       const drops = {};
       if (r.under && (pt.wires || []).length) {
         const ws = pt.wires.map(([pp, ref, col, lane], k) => { const b = PINS[ref], ln = lane == null ? k : lane; const cx = b.dir === 'L' ? b.x - (8 + ln * 9) : b.dir === 'R' ? b.x + (8 + ln * 9) : b.x; return { pp, cx }; });
-        const side = ws.reduce((s, w) => s + w.cx, 0) / ws.length > pt.x ? 1 : -1;
-        const lugs = Object.values(r.pins).sort((p, q) => side * (q[0] - p[0]));   // nearest lug first
-        ws.sort((p, q) => Math.abs(p.cx - pt.x) - Math.abs(q.cx - pt.x)).forEach((w, i) => { r.pins[w.pp] = lugs[Math.min(i, lugs.length - 1)]; drops[w.pp] = 10 + i * 10; });
+        ws.sort((p, q) => Math.abs(p.cx - pt.x) - Math.abs(q.cx - pt.x)).forEach((w, i) => { drops[w.pp] = 10 + i * 10; });
       }
       (pt.wires || []).forEach(([pp, ref, col, lane], k) => {
         const a = r.pins[pp], b = PINS[ref]; if (!a || !b) throw new Error('wire ' + pp + ' ' + ref);
@@ -11341,14 +11360,16 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
   };
 
   // ------------------------------------------------------------------ the figures, by key
-  const btn = (n, x, y, sig, gnd, col, lanes, face) => ({ kind: 'button', x, y, label: `readButton(${n})`, lx: x + ((face || 'L') === 'L' ? 1 : -1) * 82, ly: y + 5, opts: { face: face || 'L' }, wires: [['COM', sig, col, lanes[0]], ['NO', gnd, 'gnd', lanes[1]]] });
+  const btn = (n, x, y, sig, gnd, col, lanes, face) => ({ kind: 'button', x, y, label: `readButton(${n})`, lx: x + ((face || 'L') === 'L' ? 1 : -1) * 82, ly: y + 5, opts: { face: face || 'L' }, wires: [['NO', sig, col, lanes[0]], ['COM', gnd, 'gnd', lanes[1]]] });
   TF.figs = {
     board: { alt: 'The ME2110 driver board. Sensor connectors 9 to 13 on the left, outputs 6, encoder 7 and SPI 8 on the right, motors 4, the 12 V input 2 and the #3 Power Switch at the top, the track input 1 at the bottom. Switch 5 beside the Teensy USB port is disconnected and not used.', crop: 'board' },
     pw3: { alt: 'The #3 Power Switch at the top of the board, beside the 12 V input number 2 and the motor outputs number 4.', focus: ['#3'], crop: [180, 0, 440, 112] },
     pw5: { alt: 'Switch number 5 at the bottom of the board, beside the Teensy USB port. It is disconnected and does nothing.', focus: ['#5'], crop: [280, 380, 500, 472] },
     power: { alt: 'The #3 Power Switch at the top of the board, and switch number 5 at the bottom beside the Teensy USB port, which is disconnected and not used.', focus: ['#3', '#5'], crop: 'board' },
-    track: { alt: 'A pushbutton on connector 1, the track input: COM to D37, NO to GND.', focus: ['#1'],
-      parts: [{ kind: 'button', x: 290, y: 520, label: 'readButton(1)', opts: {}, wires: [['COM', '#1.D37', 'a', 2], ['NO', '#1.GND', 'gnd', 1]] }] },
+    track: { alt: 'A pushbutton on connector 1, the track input: COM, the center lug, to GND, and NO to D37.', focus: ['#1'],
+      parts: [{ kind: 'button', x: 290, y: 520, label: 'readButton(1)', opts: { order: ['NO', 'COM', 'NC'] }, wires: [['NO', '#1.D37', 'a', 2], ['COM', '#1.GND', 'gnd', 1]] }] },
+    tracknc: { alt: 'The pushbutton on connector 1 wired to its normally closed contact: COM to GND, and NC to D37.', focus: ['#1'],
+      parts: [{ kind: 'button', x: 290, y: 520, label: 'readButton(1)', opts: { order: ['NC', 'COM', 'NO'] }, wires: [['NC', '#1.D37', 'a', 2], ['COM', '#1.GND', 'gnd', 1]] }] },
     plugs: { alt: 'Banana plugs on connector 1, the track input. Touching them together closes the circuit.', focus: ['#1'],
       parts: [{ kind: 'plugs', x: 199, y: 540, wires: [['D37', '#1.D37', 'pwr', 2], ['GND', '#1.GND', 'gnd', 1]] }] },
     switch23: { alt: 'Two switches on connector 7, the encoder port. readButton(2) on ENCA, readButton(3) on ENCB, both to GND.', focus: ['#7'],
@@ -11357,7 +11378,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
       parts: [btn(4, 760, 300, '#8.SCK1', '#7.GND', 'c', [2, 8]), btn(5, 760, 355, '#8.MOSI1', '#7.GND', 'a', [3, 8]), btn(6, 760, 410, '#8.MISO1', '#7.GND', 'b', [4, 8]), btn(7, 760, 465, '#8.CS1', '#7.GND', 'd', [5, 8])] },
     switch89: { alt: 'Two switches on connector 11, the analog port. A0 is input 8, A1 is input 9, both to GND.', focus: ['#11'],
       parts: [btn(8, -60, 228, '#11.A0', '#11.GND', 'c', [4, 1], 'R'), btn(9, -60, 310, '#11.A1', '#11.GND', 'b', [3, 1], 'R')] },
-    switches3: { alt: 'The three switches in the kit: the pushbutton, the roller limit switch and the long arm limit switch. The limit switches are wired on COM and NO.', crop: [40, 590, 330, 680],
+    switches3: { alt: 'The three switches in the kit: the pushbutton, the roller limit switch and the long arm limit switch, each with COM, NO and NC terminals.', crop: [40, 590, 330, 680],
       parts: [{ kind: 'button', x: 80, y: 640, label: 'Pushbutton', opts: { face: 'B' } }, { kind: 'limit', x: 175, y: 640, label: 'Roller', ly: 608 }, { kind: 'limit', x: 275, y: 640, label: 'Long arm', ly: 608, opts: { style: 'arm' } }] },
     pot: { alt: 'Potentiometer on connector 12, straight across: GND to GND, the wiper to A2, 3.3 V to 3.3 V.', focus: ['#12'],
       parts: [{ kind: 'pot', x: -40, y: 329, label: 'readPOT()', wires: [['GND', '#12.GND', 'gnd', 0], ['A2', '#12.A2', 'c', 0], ['3.3V', '#12.3.3V', 'pwr', 0]] }] },
@@ -11480,23 +11501,34 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
       { q: 'A two-terminal switch connects to...', opts: [['A signal pin and GND', true, 'Closing the switch pulls the signal pin from 3.3 V to 0 V, which the library reports as pressed.'], ['3.3V and GND', false, 'Closing it would short the supply directly to ground and can blow a fuse.'], ['3.3V and a signal pin', false, 'Never. 3.3 V applied to a signal pin can destroy the Teensy.']] },
       { q: 'The potentiometer wiper connects to A2, drawn purple. That pin...', opts: [['Reads any voltage from 0 to 3.3 V as a value from 0 to 1023', true, 'A2 feeds the analog-to-digital converter, so it resolves the full range rather than just high or low.'], ['Supplies power', false, 'Power pins are red.'], ['Reads only high or low', false, 'That describes a digital input, drawn green. Analog pins resolve the full 0 to 3.3 V range.']] },
     ] }, need: () => false, manual: null });
+  const ev1 = S => (S.ev1 || []).filter(x => x[0] >= (S.enter || 0));
+  const CLS = { momentary: 'momentary', latching: 'latching', no: 'NO only', nc: 'NC only', both: 'NO and NC' };
   add({ id: 'track', task: 0, title: 'Wire a switch to the track input', mode: 'KIT', deb: 15,
-    body: ['Turn the #3 Power Switch OFF. Connect the pushbutton to **#1**: one terminal to **D37**, the other to **GND**.', 'On the competition track this input starts and stops the match. Every robot reads it with `robot.readButton(1)`.'],
+    body: ['Turn the #3 Power Switch OFF. The pushbutton has three lugs: **COM** (common, in the center), **NO** (normally open) and **NC** (normally closed). COM connects to NO while the switch is actuated and to NC while it is not.', 'Wire COM to **GND** on #1 and NO to **D37**. On the competition track this input starts and stops the match, and every robot reads it with `robot.readButton(1)`.'],
     fig: 'track' });
-  add({ id: 'track2', code: ['robot.debounceInputs(15);', { t: 'int track = robot.readButton(1);', v: S => S.in[1] ? 1 : 0, on: S => !!S.in[1] }],  task: 0, title: 'Press the button', mode: 'KIT', deb: 15,
-    body: ['Press and release it.'], widget: { type: 'inputs', list: [1] }, need: S => both(S, 1), log: 'Input 1 (track)' });
-  add({ id: 'in23', code: [btn(2), btn(3)],  task: 0, title: 'Inputs 2 and 3', mode: 'KIT', deb: 15,
-    body: ['Inputs 2 and 3 share the encoder connector, **#7**. With the #3 Power Switch OFF, move the switch to ENCA and GND and press it, then to ENCB and GND and press it again.'],
-    fig: 'switch23', widget: { type: 'inputs', list: [2, 3] }, need: S => both(S, 2) && both(S, 3), log: 'Inputs 2 and 3' });
-  add({ id: 'in47', code: [btn(4), btn(5), btn(6), btn(7)],  task: 0, title: 'Inputs 4 to 7', mode: 'KIT', deb: 15,
-    body: ['The SPI connector, **#8**, provides four more digital inputs. It has no ground pin of its own, so the switch returns to GND on #7. Test the switch on each pin.'],
-    fig: 'switch47', widget: { type: 'inputs', list: [4, 5, 6, 7] }, need: S => [4, 5, 6, 7].every(n => both(S, n)), log: 'Inputs 4 to 7' });
-  add({ id: 'in89', code: [btn(8), btn(9)],  task: 0, title: 'Inputs 8 and 9', mode: 'KIT', deb: 15,
-    body: ['On the analog connector, **#11**, A0 and A1 also serve as digital inputs 8 and 9.'],
-    fig: 'switch89', widget: { type: 'inputs', list: [8, 9] }, need: S => both(S, 8) && both(S, 9), log: 'Inputs 8 and 9' });
-  add({ id: 'sw3types', code: [{ t: S => `int pressed = robot.readButton(${S.lastIn});`, v: S => S.in[S.lastIn] ? 1 : 0, on: S => !!S.in[S.lastIn] }],  task: 0, title: 'All three switches', mode: 'KIT', deb: 15,
-    body: ['The kit includes three switch types: a pushbutton, a roller limit switch and a long-arm limit switch. Wire the limit switches on **COM** and **NO** (normally open) so they read 1 when actuated.', 'Wire each to any input and actuate it.'],
-    fig: 'switches3', widget: { type: 'inputs', list: [1, 2, 3, 4, 5, 6, 7, 8, 9], compact: true }, ask: 'Did all three switches register?', log: 'Three switch types' });
+  add({ id: 'track2', code: ['robot.debounceInputs(15);', { t: 'int track = robot.readButton(1);', v: S => S.in[1] ? 1 : 0, on: S => !!S.in[1] }], task: 0, title: 'Read the switch', mode: 'KIT', deb: 15,
+    body: ['Turn the #3 Power Switch ON. Press the button once and release it while watching the trace.', 'A momentary switch returns to its rest state on release. A latching switch holds its new state until it is actuated again.'],
+    widget: { type: 'sw1' }, need: (S, P) => ev1(S).length >= 2 && !!(P.cls && P.cls.sw1), log: 'Pushbutton on the track input (NO)', result: (S, P) => P.cls && P.cls.sw1 ? CLS[P.cls.sw1] : '' });
+  add({ id: 'tracknc', code: [{ t: 'int track = robot.readButton(1);', v: S => S.in[1] ? 1 : 0, on: S => !!S.in[1] }], task: 0, title: 'Normally open and normally closed', mode: 'KIT', deb: 15,
+    body: ['Turn the #3 Power Switch OFF and move the D37 wire from the NO lug to the **NC** lug. Leave COM on GND. Turn the #3 Power Switch ON.', 'The NC contact is closed at rest, so the input now reads 1 until the switch is actuated. Press and release the button: the trace inverts.'],
+    fig: 'tracknc', widget: { type: 'wave1' }, need: S => ev1(S).length >= 2 && !!S.in[1], log: 'Pushbutton on the track input (NC)' });
+  add({ id: 'failsafe', task: 0, title: 'Fail-safe switch wiring', mode: 'KIT', deb: 15,
+    code: ['if (robot.readButton(1) == 0) {', '  robot.moveMotor(1, 1, 0);   // actuated, or a broken circuit: stop', '}'], codeLabel: 'Stop whenever the circuit opens',
+    body: ['Wired to NC, a switch carries current whenever it is not actuated. A healthy, idle switch therefore proves itself: the circuit is closed and the input reads 1.', 'Any fault, whether a cut wire, a loose screw terminal or a broken switch, opens the circuit and reads 0, exactly like an actuated switch. A sketch that stops on 0 stops the robot. Wired to NO, the same fault reads exactly like an idle switch, and the robot keeps driving into whatever the limit switch was meant to detect. Use NC wiring for limit switches that stop motion.'],
+    widget: { type: 'failtable' } });
+  add({ id: 'failcheck', task: 0, title: 'Check', mode: 'KIT', deb: 15,
+    body: ['One question on fail-safe wiring.'],
+    widget: { type: 'quiz', items: [
+      { q: 'A limit switch wired to NC has its signal wire cut mid-run. `readButton()` returns...', opts: [['0, the same as actuated, so a sketch that stops on 0 stops the robot', true, 'The pull-up resistor holds the open input at 3.3 V, which reads 0, so the fault is indistinguishable from a deliberate actuation and fails safe.'], ['1, so the robot keeps moving', false, 'A cut wire opens the circuit. Only a closed circuit reads 1.'], ['A random value, because the input floats', false, 'The pull-up resistor holds an open input at 3.3 V, so it reads a steady 0, not noise.']] },
+    ] }, need: () => false, manual: null });
+  add({ id: 'plugs', task: 0, title: 'The track is only a closed circuit', mode: 'KIT', deb: 15,
+    body: ['Turn the #3 Power Switch OFF, remove the switch from #1, and connect the banana plugs: one to D37, one to GND. Turn the #3 Power Switch ON, touch the plug tips together, then separate them.', 'The plugs do exactly what the switch did. The competition track works the same way: it supplies no power, no data and no signal, only a closed circuit between D37 and GND for the duration of the match.'],
+    fig: 'plugs', widget: { type: 'wave1' }, need: S => ev1(S).length >= 2, log: 'Banana plugs on the track input' });
+  add({ id: 'sw3types', task: 0, title: 'Classify the three switches', mode: 'KIT', deb: 15,
+    body: ['The kit includes a pushbutton, a roller limit switch and a long-arm limit switch. Test each one on #1, COM to GND, first with D37 on NO and then on NC.', 'For each switch, record whether it is momentary or latching, and which contacts it has.'],
+    fig: 'switches3', widget: { type: 'swtypes' },
+    need: (S, P) => ev1(S).length >= 2 && ['push', 'roller', 'arm'].every(k => P.cls && P.cls[k + 'Act'] && P.cls[k + 'Con']), log: 'Three switch types',
+    result: (S, P) => ['push', 'roller', 'arm'].map((k, i) => `${['pushbutton', 'roller', 'long arm'][i]} ${CLS[(P.cls || {})[k + 'Act']] || '?'}, ${CLS[(P.cls || {})[k + 'Con']] || '?'}`).join('; ') });
 
   add({ id: 'lidar', code: [{ t: 'int mm = robot.readLIDAR();', v: S => S.lidar, on: S => S.lidar != null && S.lidar >= 0 && S.lidar < 8190 }],  task: 0, title: 'LIDAR', mode: 'KIT', sens: [0, 1],
     body: ['Turn the #3 Power Switch OFF and wire the VL53L0X LIDAR to **#13**. Turn the #3 Power Switch ON, then press the Teensy reset button so the sensor initializes with power applied.', 'The sensor measures the time of flight of reflected infrared light. Move a hand from close range out to about half a meter.'],
@@ -11550,7 +11582,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
   add({ id: 't1hello', task: 1, title: 'Does one press register as one count?', mode: 'IDLE',
     body: ['Software counts a press as a transition from open to closed. Task 1 tests whether a mechanical switch actually produces one clean transition per press.'] });
   add({ id: 't1wire', task: 1, title: 'Switch on the track input', mode: 'IDLE',
-    body: ['Leave the pushbutton on **#1** (D37 and GND). Optionally, a solenoid on DO1 toggles with each counted press.'], fig: 'track' });
+    body: ['Put the pushbutton back on **#1**: COM to GND, NO to D37. Optionally, a solenoid on DO1 toggles with each counted press.'], fig: 'track' });
   add({ id: 'a1', code: counting(0), codeLabel: 'The counting code on the Teensy',  task: 1, title: 'Count 10 presses', mode: 'COUNT', deb: 0, zero: true,
     body: ['Press slowly, one press at a time. The Teensy counts every open-to-closed transition, with no filtering.'],
     widget: { type: 'counter', target: 10 }, need: (S, P) => P.notes.a1 != null, log: 'Activity 1, no debouncing', result: (S, P) => `${P.notes.a1} counted for 10 presses` });
@@ -11787,7 +11819,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
   function onLine(l) {
     let m;
     if ((m = /^E (\d) ([01])/.exec(l))) {
-      const n = +m[1], v = +m[2]; S.in[n] = v; if (v) S.lastIn = n;
+      const n = +m[1], v = +m[2]; S.in[n] = v; if (v) S.lastIn = n; if (n === 1) { (S.ev1 = S.ev1 || []).push([Date.now(), v]); if (S.ev1.length > 400) S.ev1.splice(0, 200); }
       const s = S.seen[n] || (S.seen[n] = {});
       if (v) s.closed = true; else if (s.closed) s.released = true;
     } else if ((m = /^S (-?\d+) (-?\d+) (\S+) (\S+)/.exec(l))) sensors(+m[1], +m[2], m[3], m[4]);
@@ -11878,6 +11910,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
 
   let codeTimer = 0;
   function onboardView() {
+    S.enter = Date.now();
     const sc = screen(), i = SC.indexOf(sc), inTask = SC.filter(s => s.task === sc.task), k = inTask.indexOf(sc);
     const v = h('div', { class: 'ob' });
     v.append(h('div', { class: 'obtop' },
@@ -11944,6 +11977,42 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
   // ------------------------------------------------------------------ widgets
   const big = (v, unit) => h('div', { class: 'obbig' }, h('b', null, v), unit ? h('span', null, unit) : null);
   const tickRow = items => h('div', { class: 'obticks' }, items.map(([ok, label]) => h('span', { class: 'obtick' + (ok ? ' ok' : '') }, label)));
+  // a labeled single-choice group (radio buttons)
+  function choice(label, opts, get, setv) {
+    const name = 'ch' + Math.random().toString(36).slice(2, 8);
+    const g = h('div', { class: 'chg', role: 'radiogroup', 'aria-label': label }, h('span', { class: 'chl' }, label));
+    opts.forEach(([v, txt]) => {
+      const inp = h('input', { type: 'radio', name, value: v }); if (get() === v) inp.checked = true;
+      inp.addEventListener('change', () => { if (inp.checked) setv(v); });
+      g.append(h('label', { class: 'cho' }, inp, h('span', null, txt)));
+    });
+    return g;
+  }
+  // the voltage at D37 and readButton(1) over the last 6 s, from the board
+  function liveWave1() {
+    const box = h('figure', { class: 'wlwave' }, h('figcaption', { class: 'vzh' }, 'Track input #1 over time')), plot = h('div'), now1 = h('p', { class: 'obhint', role: 'status' });
+    box.append(plot, now1);
+    const hist = [], SPAN = 6000; let was = false;
+    const draw = () => {
+      if (!plot.isConnected) { if (was) clearInterval(iv); return; } was = true;
+      const now = performance.now(), c = !!S.in[1];
+      hist.push([now, c]); while (hist.length && now - hist[0][0] > SPAN + 200) hist.shift();
+      const W = Math.max(280, plot.clientWidth || 520), L = 118, R = 12, X = ts => L + (1 - (now - ts) / SPAN) * (W - L - R);
+      const lane = (y0, hgt, hiWhen) => { let d = '', prev = null; for (const [ts, cl] of hist) { const y = cl === hiWhen ? y0 : y0 + hgt, x = Math.max(L, X(ts)); d += d ? (prev !== y ? ` L${x.toFixed(1)} ${prev} L${x.toFixed(1)} ${y}` : ` L${x.toFixed(1)} ${y}`) : `M${x.toFixed(1)} ${y}`; prev = y; } return d + (prev != null ? ` L${W - R} ${prev}` : ''); };
+      const T = (x, y, s, o = '') => `<text x="${x}" y="${y}" class="vzt" ${o}>${s}</text>`;
+      plot.innerHTML = `<svg viewBox="0 0 ${W} 150" class="vzsvg" role="img" aria-label="${S.ready ? `D37 is at ${c ? '0 V' : '3.3 V'}; readButton(1) returns ${c ? 1 : 0}.` : 'No board connected.'}">
+        ${T(0, 22, 'D37 voltage', 'font-weight="600" fill="#1E2329"')}${T(L - 8, 26, '3.3 V', 'text-anchor="end"')}${T(L - 8, 62, '0 V', 'text-anchor="end"')}
+        <line x1="${L}" x2="${W - R}" y1="22" y2="22" stroke="#E3E6EA"/><line x1="${L}" x2="${W - R}" y1="58" y2="58" stroke="#E3E6EA"/>
+        <path d="${lane(22, 36, false)}" fill="none" stroke="#27ae60" stroke-width="3" stroke-linejoin="round"/>
+        ${T(0, 98, 'readButton(1)', 'font-weight="600" fill="#1E2329" font-family="Roboto Mono, monospace"')}${T(L - 8, 102, '1', 'text-anchor="end"')}${T(L - 8, 138, '0', 'text-anchor="end"')}
+        <line x1="${L}" x2="${W - R}" y1="98" y2="98" stroke="#E3E6EA"/><line x1="${L}" x2="${W - R}" y1="134" y2="134" stroke="#E3E6EA"/>
+        <path d="${lane(98, 36, true)}" fill="none" stroke="#1E2329" stroke-width="3" stroke-linejoin="round"/></svg>`;
+      const t2 = S.ready ? (c ? 'Circuit closed: D37 at 0 V, readButton(1) = 1.' : 'Circuit open: D37 at 3.3 V, readButton(1) = 0.') : 'Connect the Teensy to see the input.';
+      if (now1.textContent !== t2) now1.textContent = t2;
+    };
+    const iv = setInterval(draw, 50); setTimeout(draw, 0);
+    return { el: box, stop() { clearInterval(iv); } };
+  }
   const WIDGETS = {
     copy(w) {
       const b = h('button', { type: 'button', class: 'tqbtn' }, 'Copy');
@@ -12098,6 +12167,30 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
       };
       const iv = setInterval(draw, 40); draw();
       return { el: box, stop() { clearInterval(iv); } };
+    },
+    // live trace of the track input (D37) from the board: the voltage and what readButton(1) returns
+    wave1(w) { const lw = liveWave1(); return { el: lw.el, stop: lw.stop }; },
+    // the first switch: watch the trace, then classify it as momentary or latching
+    sw1(w, sc) {
+      const lw = liveWave1(), q = choice('This switch is', [['momentary', 'Momentary: returns when released'], ['latching', 'Latching: holds until actuated again']], () => (P.cls || {}).sw1, v => { (P.cls = P.cls || {}).sw1 = v; save(); tickOnboard(); });
+      return { el: h('div', { class: 'wl' }, lw.el, q), stop: lw.stop };
+    },
+    // fail-safe wiring: what the input reads in each case, NO against NC
+    failtable() {
+      const rows = [['Not actuated', '0 (open)', '1 (closed)'], ['Actuated', '1 (closed)', '0 (open)'], ['Wire cut or switch broken', '0: looks idle, robot keeps moving', '0: looks actuated, robot stops']];
+      return { el: h('div', { class: 'wltablew', tabindex: '0', role: 'region', 'aria-label': 'readButton(1) for normally open and normally closed wiring' }, h('table', { class: 'wltable' },
+        h('caption', null, 'What readButton(1) returns'),
+        h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Switch state'), h('th', { scope: 'col' }, 'Wired to NO'), h('th', { scope: 'col' }, 'Wired to NC'))),
+        h('tbody', null, rows.map((r, i) => h('tr', { class: i === 2 ? 'fault' : '' }, h('th', { scope: 'row' }, r[0]), h('td', null, r[1]), h('td', null, r[2])))))) };
+    },
+    // the three switch types: classify each one's action and contacts
+    swtypes(w, sc) {
+      const lw = liveWave1(), cls = () => (P.cls = P.cls || {});
+      const set = (k, v) => { cls()[k] = v; save(); tickOnboard(); };
+      const cards = [['push', 'Pushbutton'], ['roller', 'Roller limit switch'], ['arm', 'Long-arm limit switch']].map(([k, name]) => h('fieldset', { class: 'swcard' }, h('legend', null, name),
+        choice('Action', [['momentary', 'Momentary'], ['latching', 'Latching']], () => cls()[k + 'Act'], v => set(k + 'Act', v)),
+        choice('Contacts', [['no', 'NO only'], ['nc', 'NC only'], ['both', 'NO and NC']], () => cls()[k + 'Con'], v => set(k + 'Con', v))));
+      return { el: h('div', { class: 'wl' }, lw.el, h('div', { class: 'swcards' }, cards)), stop: lw.stop };
     },
     // wiring lesson 2: a switch closes a loop between a signal pin and GND
     loop(w, sc) {
@@ -12313,7 +12406,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
   // the live board: the simulator's board drawing with this part's kit attached
   const LIVE_PARTS = {
     motor: { kind: 'motor', x: 221, y: -30, wires: [['a', '#4M1.a', 'pwr', 0], ['b', '#4M1.b', 'gnd', 0]] },
-    button4: { kind: 'button', x: 640, y: 400, label: 'Input 4', lx: 672, ly: 452, opts: { face: 'L' }, wires: [['COM', '#8.SCK1', 'c', 2], ['NO', '#7.GND', 'gnd', 5]] },
+    button4: { kind: 'button', x: 640, y: 400, label: 'Input 4', lx: 672, ly: 452, opts: { face: 'L' }, wires: [['NO', '#8.SCK1', 'c', 2], ['COM', '#7.GND', 'gnd', 5]] },
     plugs: { kind: 'plugs', x: 199, y: 540, label: 'Track #1', lx: 272, ly: 566, wires: [['D37', '#1.D37', 'pwr', 2], ['GND', '#1.GND', 'gnd', 1]] },
     ultrasonic: { kind: 'ultrasonic', x: -70, y: 147, wires: [['Vcc', '#9.3.3V', 'pwr', 0], ['TRIG', '#9.TRIG', 'a', 0], ['ECHO', '#9.ECHO', 'd', 0], ['GND', '#9.GND', 'gnd', 0]] },
     encoder: { kind: 'encoder', x: 640, y: 279, label: 'Encoder', wires: [['GND', '#7.GND', 'gnd', 0], ['ENCB', '#7.ENCB', 'b', 0], ['ENCA', '#7.ENCA', 'd', 0]] },

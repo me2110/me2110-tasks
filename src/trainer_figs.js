@@ -58,24 +58,28 @@
   }
   const box = (x, y, w, h, fill, r = 5) => `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${r}" fill="${fill || FILL}" stroke="${INK}" stroke-width="1.6"/>`;
   const PARTS = {
-    // the kit pushbutton: plunger on top, two solder lugs underneath. face says which way the lugs
-    // point: 'B' (default, upright: wires come around from below), or 'L', 'R', 'T' to face the
-    // connector the wires come from, with the plunger pointing away.
+    // the kit pushbutton: plunger on top, three solder lugs underneath: NO (normally open), COM
+    // (common, in the center) and NC (normally closed). o.order lists the lugs left to right, so a
+    // figure can turn the switch to keep its wires from crossing. face says which way the lugs point:
+    // 'B' (default, upright: wires come around from below), or 'L', 'R', 'T' to face the connector.
     button(x, y, o) {
       const pr = !!o.closed, face = o.face || 'B', ang = { B: 0, L: 90, R: -90, T: 180 }[face] || 0;
+      const order = o.order || ['NO', 'COM', 'NC'], DX = [-13, 0, 13];
       const lug = lx => `<rect x="${lx - 3.5}" y="${y + 10}" width="7" height="14" rx="1.2" fill="#e9ecef" stroke="${INK}" stroke-width="1.2"/><circle cx="${lx}" cy="${y + 19}" r="1.8" fill="#fff" stroke="${INK}" stroke-width="1"/>`;
-      const body = lug(x - 9) + lug(x + 9) + `<rect x="${x - 22}" y="${y - 11}" width="44" height="22" rx="6" fill="#5f6368" stroke="${INK}" stroke-width="1.6"/>` +
+      const tag = (lx, s) => `<text x="${lx}" y="${y + 7}" text-anchor="middle" font-family="Roboto Mono, monospace" font-size="6.5" font-weight="600" fill="#fff">${s === 'COM' ? 'C' : s}</text>`;
+      const body = DX.map(d => lug(x + d)).join('') + `<rect x="${x - 22}" y="${y - 11}" width="44" height="22" rx="6" fill="#5f6368" stroke="${INK}" stroke-width="1.6"/>` +
+        DX.map((d, i) => tag(x + d, order[i])).join('') +
         `<rect x="${x - 7}" y="${y - 11 - (pr ? 3 : 9)}" width="14" height="${pr ? 3 : 9}" rx="2" fill="${pr ? GOOD : '#c0392b'}" stroke="${INK}" stroke-width="1.2"/>`;
       const rot = (dx, dy) => { const a = ang * Math.PI / 180, c = Math.round(Math.cos(a)), s = Math.round(Math.sin(a)); return [x + dx * c - dy * s, y + dx * s + dy * c]; };
-      const [l, r] = o.order || ['COM', 'NO'];
+      const pins = {}; order.forEach((n, i) => pins[n] = rot(DX[i], 24));
       const bb = face === 'B' ? [x - 26, y - 24, x + 26, y + 26] : face === 'T' ? [x - 26, y - 26, x + 26, y + 24] : face === 'L' ? [x - 26, y - 26, x + 24, y + 26] : [x - 24, y - 26, x + 26, y + 26];
-      return { svg: ang ? `<g transform="rotate(${ang} ${x} ${y})">${body}</g>` : body, pins: { [l]: rot(-9, 24), [r]: rot(9, 24) }, under: face === 'B', bbox: bb };
+      return { svg: ang ? `<g transform="rotate(${ang} ${x} ${y})">${body}</g>` : body, pins, under: face === 'B', bbox: bb };
     },
     limit(x, y, o) {
       const pr = !!o.closed, arm = o.style === 'arm' ? 50 : 30, ty = y - 12 - (pr ? 2 : 13);
       return { svg: box(x, y, 50, 24) + `<line x1="${x - 18}" y1="${y - 12}" x2="${x - 18 + arm}" y2="${ty}" stroke="${INK}" stroke-width="1.8"/>` + (o.style === 'arm' ? '' : `<circle cx="${x - 18 + arm}" cy="${ty}" r="5" fill="#fff" stroke="${INK}" stroke-width="1.4"/>`) +
-        T(x - 14, y + 26, 'COM', { size: 8, color: GREY, anchor: 'middle' }) + T(x + 6, y + 26, 'NO', { size: 8, color: GREY, anchor: 'middle' }) + T(x + 20, y + 26, 'NC', { size: 8, color: '#9aa0a6', anchor: 'middle' }),
-        pins: { COM: [x - 14, y + 12], NO: [x + 6, y + 12] }, bbox: [x - 28, y - 34, x + 40, y + 30] };
+        T(x - 14, y + 26, 'COM', { size: 8, color: GREY, anchor: 'middle' }) + T(x + 6, y + 26, 'NO', { size: 8, color: GREY, anchor: 'middle' }) + T(x + 20, y + 26, 'NC', { size: 8, color: GREY, anchor: 'middle' }),
+        pins: { COM: [x - 14, y + 12], NO: [x + 6, y + 12], NC: [x + 20, y + 12] }, bbox: [x - 28, y - 34, x + 40, y + 30] };
     },
     pot(x, y, o) {
       const a = ((o.value == null ? 512 : o.value) / 1023 * 300 - 150) * Math.PI / 180;
@@ -166,9 +170,7 @@
       const drops = {};
       if (r.under && (pt.wires || []).length) {
         const ws = pt.wires.map(([pp, ref, col, lane], k) => { const b = PINS[ref], ln = lane == null ? k : lane; const cx = b.dir === 'L' ? b.x - (8 + ln * 9) : b.dir === 'R' ? b.x + (8 + ln * 9) : b.x; return { pp, cx }; });
-        const side = ws.reduce((s, w) => s + w.cx, 0) / ws.length > pt.x ? 1 : -1;
-        const lugs = Object.values(r.pins).sort((p, q) => side * (q[0] - p[0]));   // nearest lug first
-        ws.sort((p, q) => Math.abs(p.cx - pt.x) - Math.abs(q.cx - pt.x)).forEach((w, i) => { r.pins[w.pp] = lugs[Math.min(i, lugs.length - 1)]; drops[w.pp] = 10 + i * 10; });
+        ws.sort((p, q) => Math.abs(p.cx - pt.x) - Math.abs(q.cx - pt.x)).forEach((w, i) => { drops[w.pp] = 10 + i * 10; });
       }
       (pt.wires || []).forEach(([pp, ref, col, lane], k) => {
         const a = r.pins[pp], b = PINS[ref]; if (!a || !b) throw new Error('wire ' + pp + ' ' + ref);
@@ -205,14 +207,16 @@
   };
 
   // ------------------------------------------------------------------ the figures, by key
-  const btn = (n, x, y, sig, gnd, col, lanes, face) => ({ kind: 'button', x, y, label: `readButton(${n})`, lx: x + ((face || 'L') === 'L' ? 1 : -1) * 82, ly: y + 5, opts: { face: face || 'L' }, wires: [['COM', sig, col, lanes[0]], ['NO', gnd, 'gnd', lanes[1]]] });
+  const btn = (n, x, y, sig, gnd, col, lanes, face) => ({ kind: 'button', x, y, label: `readButton(${n})`, lx: x + ((face || 'L') === 'L' ? 1 : -1) * 82, ly: y + 5, opts: { face: face || 'L' }, wires: [['NO', sig, col, lanes[0]], ['COM', gnd, 'gnd', lanes[1]]] });
   TF.figs = {
     board: { alt: 'The ME2110 driver board. Sensor connectors 9 to 13 on the left, outputs 6, encoder 7 and SPI 8 on the right, motors 4, the 12 V input 2 and the #3 Power Switch at the top, the track input 1 at the bottom. Switch 5 beside the Teensy USB port is disconnected and not used.', crop: 'board' },
     pw3: { alt: 'The #3 Power Switch at the top of the board, beside the 12 V input number 2 and the motor outputs number 4.', focus: ['#3'], crop: [180, 0, 440, 112] },
     pw5: { alt: 'Switch number 5 at the bottom of the board, beside the Teensy USB port. It is disconnected and does nothing.', focus: ['#5'], crop: [280, 380, 500, 472] },
     power: { alt: 'The #3 Power Switch at the top of the board, and switch number 5 at the bottom beside the Teensy USB port, which is disconnected and not used.', focus: ['#3', '#5'], crop: 'board' },
-    track: { alt: 'A pushbutton on connector 1, the track input: COM to D37, NO to GND.', focus: ['#1'],
-      parts: [{ kind: 'button', x: 290, y: 520, label: 'readButton(1)', opts: {}, wires: [['COM', '#1.D37', 'a', 2], ['NO', '#1.GND', 'gnd', 1]] }] },
+    track: { alt: 'A pushbutton on connector 1, the track input: COM, the center lug, to GND, and NO to D37.', focus: ['#1'],
+      parts: [{ kind: 'button', x: 290, y: 520, label: 'readButton(1)', opts: { order: ['NO', 'COM', 'NC'] }, wires: [['NO', '#1.D37', 'a', 2], ['COM', '#1.GND', 'gnd', 1]] }] },
+    tracknc: { alt: 'The pushbutton on connector 1 wired to its normally closed contact: COM to GND, and NC to D37.', focus: ['#1'],
+      parts: [{ kind: 'button', x: 290, y: 520, label: 'readButton(1)', opts: { order: ['NC', 'COM', 'NO'] }, wires: [['NC', '#1.D37', 'a', 2], ['COM', '#1.GND', 'gnd', 1]] }] },
     plugs: { alt: 'Banana plugs on connector 1, the track input. Touching them together closes the circuit.', focus: ['#1'],
       parts: [{ kind: 'plugs', x: 199, y: 540, wires: [['D37', '#1.D37', 'pwr', 2], ['GND', '#1.GND', 'gnd', 1]] }] },
     switch23: { alt: 'Two switches on connector 7, the encoder port. readButton(2) on ENCA, readButton(3) on ENCB, both to GND.', focus: ['#7'],
@@ -221,7 +225,7 @@
       parts: [btn(4, 760, 300, '#8.SCK1', '#7.GND', 'c', [2, 8]), btn(5, 760, 355, '#8.MOSI1', '#7.GND', 'a', [3, 8]), btn(6, 760, 410, '#8.MISO1', '#7.GND', 'b', [4, 8]), btn(7, 760, 465, '#8.CS1', '#7.GND', 'd', [5, 8])] },
     switch89: { alt: 'Two switches on connector 11, the analog port. A0 is input 8, A1 is input 9, both to GND.', focus: ['#11'],
       parts: [btn(8, -60, 228, '#11.A0', '#11.GND', 'c', [4, 1], 'R'), btn(9, -60, 310, '#11.A1', '#11.GND', 'b', [3, 1], 'R')] },
-    switches3: { alt: 'The three switches in the kit: the pushbutton, the roller limit switch and the long arm limit switch. The limit switches are wired on COM and NO.', crop: [40, 590, 330, 680],
+    switches3: { alt: 'The three switches in the kit: the pushbutton, the roller limit switch and the long arm limit switch, each with COM, NO and NC terminals.', crop: [40, 590, 330, 680],
       parts: [{ kind: 'button', x: 80, y: 640, label: 'Pushbutton', opts: { face: 'B' } }, { kind: 'limit', x: 175, y: 640, label: 'Roller', ly: 608 }, { kind: 'limit', x: 275, y: 640, label: 'Long arm', ly: 608, opts: { style: 'arm' } }] },
     pot: { alt: 'Potentiometer on connector 12, straight across: GND to GND, the wiper to A2, 3.3 V to 3.3 V.', focus: ['#12'],
       parts: [{ kind: 'pot', x: -40, y: 329, label: 'readPOT()', wires: [['GND', '#12.GND', 'gnd', 0], ['A2', '#12.A2', 'c', 0], ['3.3V', '#12.3.3V', 'pwr', 0]] }] },
