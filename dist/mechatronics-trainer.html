@@ -1270,7 +1270,8 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .ob, .bd, .opn { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .opn { overflow: auto; }
 .obtop { flex: none; display: flex; align-items: center; gap: 16px; padding: 10px 20px; background: var(--sheet); border-bottom: 1px solid var(--rule); }
-.obtask { display: flex; align-items: center; gap: 10px; font: 600 14px var(--tfont); white-space: nowrap; }
+.obtask { display: flex; align-items: center; gap: 10px; font: 600 14px var(--tfont); white-space: nowrap; min-width: 0; }
+.obtask > span:last-child { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .obnum { width: 24px; height: 24px; border-radius: 7px; background: var(--ink); color: #fff; display: grid; place-items: center; font: 700 12.5px var(--tfont); }
 .obbar { flex: 1; height: 5px; border-radius: 3px; background: var(--fill); overflow: hidden; min-width: 60px; }
 .obbar i { display: block; height: 100%; background: var(--ink); transition: width .25s; }
@@ -1316,7 +1317,7 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .obhold.small { min-width: 0; height: 38px; padding: 0 14px; font-size: 14px; }
 .obtog { height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--rule); background: var(--sheet); font: 600 14px var(--tfont); cursor: pointer; }
 .obtog.on { background: var(--mid); border-color: var(--mid); color: #fff; }
-.obhint { font-size: 13.5px; color: var(--ink3); margin: 0; }
+.obhint { font-size: 13.5px; color: var(--ink2); margin: 0; }
 .obstatus { text-align: center; }
 .obbigbtn { height: 52px; padding: 0 28px; font-size: 17px; }
 .obcopy { display: flex; gap: 10px; align-items: center; background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px; margin: 6px 0 16px; }
@@ -1355,7 +1356,7 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .bdwatch { font-size: 15px; line-height: 1.5; background: #E8F5EE; border-radius: 10px; padding: 10px 12px; margin: 10px 0; } .bdwatch[hidden] { display: none; }
 .bdmsg { font-size: 14.5px; min-height: 22px; margin: 8px 0; color: var(--ink2); } .bdmsg.good { color: var(--good); font-weight: 600; } .bdmsg.bad { color: var(--bad); }
 .bdfoot { margin: auto -28px 0; position: sticky; bottom: 0; }
-.bdstate { text-align: center; }
+.bdstate { text-align: center; color: var(--ink2); }
 .bdmanualw[hidden] { display: none; } .bdmanual { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .bdedit { width: 100%; min-height: 360px; background: transparent; color: #dae3e3; border: 0; font: 13.5px/20px "Roboto Mono", ui-monospace, monospace; padding: 0 14px; resize: vertical; outline: none; tab-size: 2; }
 .bdhints summary { cursor: pointer; font-weight: 600; margin: 8px 0; }
@@ -1401,9 +1402,9 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .obcodehd { margin: 14px 0 0; font-size: 13px; color: var(--ink2); }
 .obcodeview { overflow-x: auto; margin: 6px 0 14px; }
 .obcodeview .bdline { min-width: max-content; }
-.bdtype code.bdtxt { background: #1f272a; color: #dae3e3; border-color: #1f272a; white-space: pre; overflow-x: auto; max-width: 100%; }
+.bdtype code.bdtxt { background: #1f272a; color: #dae3e3; border-color: #1f272a; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }
 .bdeditor { display: flex; align-items: flex-start; padding: 0; overflow: visible; position: relative; }
-.bdgut { width: 40px; flex: none; text-align: right; padding: 8px 4px 8px 0; color: #6f7c80; font: 12.5px/24px "Roboto Mono", ui-monospace, Menlo, monospace; white-space: pre; }
+.bdgut { width: 40px; flex: none; text-align: right; padding: 8px 4px 8px 0; color: #9fabaf; font: 12.5px/24px "Roboto Mono", ui-monospace, Menlo, monospace; white-space: pre; }
 .bdstack { position: relative; flex: 1; min-width: 0; font: 15px/24px "Roboto Mono", ui-monospace, Menlo, monospace; }
 .bdclip { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: 0 12px 12px 0; }
 .bdbands { position: absolute; inset: 0; pointer-events: none; }
@@ -1445,12 +1446,12 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .wlpin.on { background: #1E2329; color: #fff; border-color: #1E2329; }
 .wlout { min-height: 72px; margin: 0; }
 .wllegend { display: flex; flex-wrap: wrap; gap: 6px 14px; }
-.wlchip { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: #9AA2AD; }
+.wlchip { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink2); }
 .wlchip i { width: 18px; height: 4px; border-radius: 2px; opacity: .35; }
 .wlchip.seen { color: #1E2329; }
 .wlchip.seen i { opacity: 1; }
 .wlsvg svg { display: block; width: 100%; height: auto; max-width: 520px; margin: 0 auto; font-family: "Roboto Flex", Roboto, system-ui, sans-serif; }
-.wlflow { stroke-dasharray: 10 8; animation: wlflow .8s linear infinite; }
+.wlflow { stroke-dasharray: 10 8; animation: wlflow .8s linear 6; }
 @keyframes wlflow { to { stroke-dashoffset: -18; } }
 @media (prefers-reduced-motion: reduce) { .wlflow { animation: none; } }
 .wlq { border-top: 1px solid var(--rule); padding-top: 10px; }
@@ -1468,6 +1469,13 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .wlhit { cursor: pointer; }
 .wlring { fill: rgba(234,170,0,.25); stroke: #EAAA00; stroke-width: 2.5; rx: 4; pointer-events: none; }
 .wlwave { margin: 0; background: #fff; border: 1px solid var(--rule); border-radius: 14px; padding: 12px 14px 8px; }
+
+/* accessibility */
+.wlchip:not(.seen) { font-style: italic; }
+.bdhint { margin: 4px 0 0; font-size: 13px; color: var(--ink2); }
+.obscroll:focus-visible, .obcodeview:focus-visible { outline: 2px solid #EAAA00; outline-offset: -2px; }
+.dbctl { display: flex; justify-content: flex-end; margin-top: 4px; }
+@media (max-width: 400px) { .seg { flex-wrap: wrap; max-width: 100%; } .segb { padding: 0 9px; } }
 
 </style>
 </head>
@@ -11747,7 +11755,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
   // A line spec is a string, or { t, v, on }: t is the text (or a function of the live state), v adds
   // a live value as a trailing comment, on lights the line green while it is doing something.
   function codeView(lines, label) {
-    const wrap = h('div', { class: 'bdcodewrap obcodeview', role: 'group', 'aria-label': label || 'Code' });
+    const wrap = h('div', { class: 'bdcodewrap obcodeview', role: 'group', tabindex: '0', 'aria-label': label || 'Code' });
     const rows = lines.map((spec, i) => {
       const s = typeof spec === 'string' ? { t: spec } : spec, txt = h('span', { class: 'bdtxt' });
       const row = h('div', { class: 'bdline' }, h('span', { class: 'bdln' }, String(i + 1)), txt);
@@ -11896,7 +11904,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     for (const p of sc.after || []) card.append(h('p', { class: 'obbody', html: md(p) }));
     ob.failBox = h('div', { class: 'obfail', hidden: true });
     card.append(ob.failBox);
-    v.append(h('div', { class: 'obscroll' }, card));
+    v.append(h('div', { class: 'obscroll', tabindex: '0', role: 'region', 'aria-label': sc.title }, card));
     // footer: Back, and either Continue or a yes / no question
     const foot = h('div', { class: 'obfoot' });
     foot.append(i > 0 && !['t1hello'].includes(sc.id) ? h('button', { type: 'button', class: 'tqbtn', onclick: back }, 'Back') : h('span'));
@@ -12054,12 +12062,15 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
       const lastEdge = ms => { let e = null; for (const t0 of edges) if (t0 <= ms) e = t0; return e; };
       const filtAt = ms => { let s = 0, cnt = 0; for (const t0 of edges) { const settle = t0 + WIN; const nextEdge = edges.find(x => x > t0); if ((nextEdge == null || nextEdge >= settle) && settle <= ms && rawAt(t0) !== s) { s = rawAt(t0); if (s) cnt++; } } return [s, cnt]; };
       const box = h('figure', { class: 'wlwave dban' }), plot = h('div'), cap = h('p', { class: 'obbody dbcap', role: 'status' });
-      box.append(h('figcaption', { class: 'vzh' }, 'One press and one release, slowed 50 times'), plot, cap);
       const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-      let t0 = performance.now(), was = false;
+      let t0 = performance.now(), was = false, paused = reduce, pausedAt = 0;
+      const pb = h('button', { type: 'button', class: 'tqbtn' }, paused ? 'Play' : 'Pause');
+      pb.addEventListener('click', () => { if (paused) { t0 += performance.now() - pausedAt; paused = false; } else { pausedAt = performance.now(); paused = true; } pb.textContent = paused ? 'Play' : 'Pause'; });
+      box.append(h('figcaption', { class: 'vzh' }, 'One press and one release, slowed 50 times'), plot, cap, h('div', { class: 'dbctl' }, pb));
       const draw = () => {
         if (!plot.isConnected) { if (was) clearInterval(iv); return; } was = true;
-        const ms = reduce ? END : Math.min(END, ((performance.now() - t0) / 50) % (END + 30));
+        const now = paused ? (pausedAt || t0 + 50 * END) : performance.now();
+        const ms = Math.min(END, ((now - t0) / 50) % (END + 30));
         const W = Math.max(300, plot.clientWidth || 520), L = 104, R = 10, X = m => L + m / END * (W - L - R);
         const rows = { raw: 30, tim: 92, flt: 150 }, HI = 22;
         const step = (fn, y0, upTo) => { let d = `M${X(0)} ${y0 + HI - fn(0) * HI}`, prev = fn(0); const pts = [...new Set([0, ...edges, ...edges.map(e => e + WIN)].filter(m => m <= upTo))].sort((a, b) => a - b); for (const m of pts) { const v = fn(m + 1e-6); if (v !== prev) { d += ` L${X(m)} ${y0 + HI - prev * HI} L${X(m)} ${y0 + HI - v * HI}`; prev = v; } } return d + ` L${X(upTo)} ${y0 + HI - prev * HI}`; };
@@ -12411,7 +12422,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     vizGather();
     const o = outputs(), P_ = V.parts, t = performance.now() / 1000;
     if (P_.pwm) {
-      const sp = Math.min(255, Math.abs(Math.round(o.M1))), d = sp / 255, W = P_.pwm.fig.clientWidth || 440, per = 56, off = (t * 40) % per, hi = 18, lo = 70;
+      const sp = Math.min(255, Math.abs(Math.round(o.M1))), d = sp / 255, W = P_.pwm.fig.clientWidth || 440, per = 56, off = 0, hi = 18, lo = 70;
       let path = `M0 ${lo}`;
       for (let x0 = -per - off; x0 < W; x0 += per) { const x1 = x0 + d * per; path += ` L${x0} ${lo} L${x0} ${sp ? hi : lo} L${x1} ${sp ? hi : lo} L${x1} ${lo}`; }
       const ay = lo - (lo - hi) * d;
@@ -12477,13 +12488,15 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
   // ---------------------------------------------------------------- code editor
   // The Logic Sandbox editor's behavior (autocomplete, parameter hints, auto-indent) in the builder's
   // look. Layers: line bands (highlights), syntax colors, and a transparent textarea on top.
-  const ELH = 24, EPX = 10, EPY = 8;
+  const ELH = 24, EPX = 10, EPY = 8; let hintN = 0;
   function codeEditor(value, opts = {}) {
     const ta = h('textarea', { class: 'bdedit', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', wrap: 'off', 'aria-label': opts.label || 'Sketch' });
     ta.value = value;
     const hl = h('pre', { class: 'bdhl bdtxt', 'aria-hidden': 'true' }), bands = h('div', { class: 'bdbands', 'aria-hidden': 'true' }), gut = h('div', { class: 'bdgut', 'aria-hidden': 'true' });
     const stack = h('div', { class: 'bdstack' }, h('div', { class: 'bdclip', 'aria-hidden': 'true' }, bands, hl), ta), wrap = h('div', { class: 'bdcodewrap bdeditor' }, gut, stack);
     const E = { wrap, ta, bands, ghostAt: -1, ghost: '' };
+    E.hint = h('p', { class: 'bdhint', id: 'bdhint' + (++hintN) }, 'Tab indents. To leave the editor with the keyboard, press Escape, then Tab.');
+    ta.setAttribute('aria-describedby', E.hint.id);
     E.paint = () => {
       const ls = ta.value.split('\n');
       let html = H.highlight(ta.value).replace(/\n+$/, '');
@@ -12626,7 +12639,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     });
     if (target) { ed.ghostAt = idx; ed.ghost = 'type the new line here, then press Enter'; ed.paint(); }
     else ta.readOnly = true;
-    left.append(ed.wrap);
+    left.append(ed.wrap, ed.hint);
     if (target) left.append(h('div', { class: 'bdtype' }, h('span', null, 'Line ' + (idx + 1)), h('code', { class: 'bdtxt', html: H.highlight(target.trim()).replace(/\n+$/, '') })));
     if (st.watch) left.append(h('p', { class: 'bdwatch', hidden: true, html: md('**Watch:** ' + st.watch) }));
     left.append(msg);
@@ -12724,7 +12737,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     } }, 'Check it');
     const hints = h('details', { class: 'bdhints' }, h('summary', null, 'Hints'), h('ol', null, A.hints.map(x => h('li', { html: md(x) }))));
     const fin = h('div', { class: 'obrow', hidden: !P.actPass }, logBtn(2), h('button', { type: 'button', class: 'tpbtn', onclick: () => { P.done.t2 = true; save(); stopSim(); send('MODE IDLE'); setLocked(); render(); } }, 'Finish Task 2 and open the Logic Sandbox'));
-    out.push(ed.wrap, h('div', { class: 'obrow' }, run, chk, h('button', { type: 'button', class: 'tqlink', onclick: () => { P.lesson = LS.steps.length - 1; save(); render(); } }, 'Back to the last step')), msg, hints, fin, h('div', { style: 'height:24px' }));
+    out.push(ed.wrap, ed.hint, h('div', { class: 'obrow' }, run, chk, h('button', { type: 'button', class: 'tqlink', onclick: () => { P.lesson = LS.steps.length - 1; save(); render(); } }, 'Back to the last step')), msg, hints, fin, h('div', { style: 'height:24px' }));
     setTimeout(() => { msg.textContent = startSim(ta.value) ? 'Running. Edit the sketch, then press Run.' : 'Does not compile. ' + B.err; }, 0);
     return out;
   }
