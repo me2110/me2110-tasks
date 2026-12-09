@@ -14848,9 +14848,9 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
 <div class="db">
   <div class="note">No Teensy needed. This panel stands in for the board and the trainer sketch. Connect on the Connect screen, then use it wherever a screen waits for the board.</div>
   <div><div class="dl">Inputs (hold to press). 1 is the track input.</div><div class="keys">${[1,2,3,4,5,6,7,8,9].map(n => `<button type="button" data-n="${n}" aria-label="Input ${n}">${n}</button>`).join('')}</div></div>
-  <div class="rng"><span>Pot</span><input id="dbpot" type="range" min="0" max="1023" value="512"><output id="dbpotv">512</output></div>
-  <div class="rng"><span>Ultrasonic</span><input id="dbus" type="range" min="3" max="200" value="60"><output id="dbusv">60 cm</output></div>
-  <div class="rng"><span>LIDAR</span><input id="dbli" type="range" min="30" max="1200" value="300"><output id="dbliv">300 mm</output></div>
+  <div class="rng"><span>Pot</span><input id="dbpot" aria-label="Potentiometer" type="range" min="0" max="1023" value="512"><output id="dbpotv">512</output></div>
+  <div class="rng"><span>Ultrasonic</span><input id="dbus" aria-label="Ultrasonic distance" type="range" min="3" max="200" value="60"><output id="dbusv">60 cm</output></div>
+  <div class="rng"><span>LIDAR</span><input id="dbli" aria-label="LIDAR distance" type="range" min="30" max="1200" value="300"><output id="dbliv">300 mm</output></div>
   <div class="enc"><span>Encoder</span><button type="button" data-e="-12">Turn back</button><output id="dbenc">0</output><button type="button" data-e="12">Turn forward</button></div>
   <div><div class="dl">Outputs the Trainer is driving</div><div class="outs" id="dbouts"></div></div>
   <div class="row"><select id="dbjump" aria-label="Jump to a task"><option value="">Jump to…</option><option value="t0">Task 0 start</option><option value="t1">Task 1</option><option value="t2">Task 2 builder</option><option value="open">Tasks 3 and 4 (unlocked)</option></select><button type="button" id="dbgo">Go</button></div>
