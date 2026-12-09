@@ -1402,14 +1402,32 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .obcodeview { overflow-x: auto; margin: 6px 0 14px; }
 .obcodeview .bdline { min-width: max-content; }
 .bdtype code.bdtxt { background: #1f272a; color: #dae3e3; border-color: #1f272a; white-space: pre; overflow-x: auto; max-width: 100%; }
-.bdeditor { display: flex; align-items: flex-start; padding: 12px 0; }
-.bdgut { width: 40px; flex: none; text-align: right; padding-right: 14px; color: #6f7c80; font: 12.5px/24px "Roboto Mono", ui-monospace, Menlo, monospace; white-space: pre; padding-top: 0; }
-.bdstack { position: relative; flex: 1; min-width: 0; overflow-x: auto; }
-.bdhl, .bdeditor .bdedit { font: 15px/24px "Roboto Mono", ui-monospace, Menlo, monospace; margin: 0; padding: 0 12px 0 0; white-space: pre; tab-size: 2; letter-spacing: 0; }
-.bdhl { color: #dae3e3; pointer-events: none; position: absolute; inset: 0 auto auto 0; min-width: 100%; }
-.bdeditor .bdedit { position: relative; display: block; min-height: 0; color: transparent; caret-color: #fff; background: transparent; border: 0; outline: none; resize: none; overflow: hidden; }
+.bdeditor { display: flex; align-items: flex-start; padding: 0; overflow: visible; position: relative; }
+.bdgut { width: 40px; flex: none; text-align: right; padding: 8px 4px 8px 0; color: #6f7c80; font: 12.5px/24px "Roboto Mono", ui-monospace, Menlo, monospace; white-space: pre; }
+.bdstack { position: relative; flex: 1; min-width: 0; font: 15px/24px "Roboto Mono", ui-monospace, Menlo, monospace; }
+.bdclip { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: 0 12px 12px 0; }
+.bdbands { position: absolute; inset: 0; pointer-events: none; }
+.bdband { position: absolute; left: 0; right: 0; height: 24px; }
+.bdband.given { background: rgba(234,170,0,.10); }
+.bdband.typing { background: rgba(255,255,255,.09); box-shadow: inset 3px 0 0 #EAAA00; }
+.bdband.ran { background: rgba(31,157,85,.22); box-shadow: inset 3px 0 0 #3FCF7F; }
+.bdhl, .bdeditor .bdedit { font: 15px/24px "Roboto Mono", ui-monospace, Menlo, monospace; margin: 0; padding: 8px 10px; white-space: pre; tab-size: 2; letter-spacing: 0; }
+.bdhl { color: #dae3e3; pointer-events: none; position: absolute; top: 0; left: 0; overflow: visible; }
+.bdghost { color: #8a989c; font-style: italic; }
+.bdeditor .bdedit { position: relative; display: block; width: 100%; min-height: 0; color: transparent; caret-color: #fff; background: transparent; border: 0; outline: none; resize: none; overflow-x: auto; overflow-y: hidden; }
 .bdeditor .bdedit::selection { background: rgba(120,160,255,.35); color: transparent; }
+.bdeditor .bdedit[readonly] { caret-color: transparent; }
 .bdeditor:focus-within { box-shadow: 0 0 0 2px #EAAA00; }
+
+/* Task 2 measurements */
+.msr { margin-top: 14px; border-top: 1px solid var(--rule); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.msrhd { font-size: 14px; color: var(--ink2); }
+.msrval { color: #1E2329; font-weight: 600; font-variant-numeric: tabular-nums; }
+.msrctl { display: flex; align-items: center; gap: 8px; }
+.msrsl { flex: 1; min-width: 0; accent-color: #1E2329; height: 32px; }
+.msrsay { margin: 0; }
+.msrres .obbody { margin: 6px 0 0; }
+.msrfig { margin-top: 4px; }
 
 </style>
 </head>
@@ -11523,6 +11541,8 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     { part: 'motor', title: 'Slow it down', viz: ['pwm'],
       body: ['Speed is the third number, from 0 to 255. Try 60.'],
       op: ['replace', 'm1', '  robot.moveMotor(1, 2, 60);'], watch: 'Slower: the motor is now on for a smaller share of each cycle, so its average voltage and torque drop. At low speeds that may not be enough to overcome friction and load, and the motor stalls.' },
+    { part: 'motor', title: 'Find your motor\'s stall speed', viz: ['pwm'], explain: true, measure: 'stall',
+      body: ['Every motor needs a minimum speed before it overcomes friction and turns. Below it, the motor gets power but does not move. This measures it on your own motor.', 'The slider takes over motor 1 on both boards while this step is open.'] },
 
     // ---------------------------------------------------------------- Part 2
     { part: 'button', title: 'Add a switch on input 4', viz: ['path'],
@@ -11567,6 +11587,8 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     { part: 'sense', title: 'One ping every 50 ms', viz: ['map', 'trace'],
       body: ['Each ping has to die out before the next one, so the sensor needs about 50 ms between readings. A pause at the end of `loop()` sets that pace: 20 readings a second.'],
       op: ['add', 'drive', 'wait', '  delay(50);'], watch: 'Hold a hand still and watch the gray trace: the readings still jump around. That is sensor noise, and the motor speed jumps with it.' },
+    { part: 'sense', title: 'Measure the noise', viz: ['trace'], explain: true, measure: 'noise',
+      body: ['Hold a flat target, like a book, still at about 50 cm from the sensor. Then record 100 readings, about 5 seconds.', 'Nothing moves, so every difference between readings is noise.'] },
 
     // ---------------------------------------------------------------- Part 5
     { part: 'filter', title: 'Keep the last 20 readings', viz: ['ring', 'trace'],
@@ -11666,7 +11688,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
 
   let H, P, link, root, view;
   const save = () => H.store.set('trainer2', P);
-  const fresh = () => ({ v: 2, screen: SC[0].id, res: {}, notes: {}, done: {}, lesson: 0, code: null, activity: null, actPass: false });
+  const fresh = () => ({ v: 2, screen: SC[0].id, res: {}, notes: {}, done: {}, lesson: 0, code: null, activity: null, actPass: false, meas: {} });
 
   // ------------------------------------------------------------------ live state from the Teensy
   const S = { ready: false, status: 'idle', in: [], seen: {}, pot: null, potMin: 1023, potMax: 0, enc: null, encMin: null, encMax: null, encZero: 0, us: null, lidar: null, count: 0, countAt: 0, lastIn: 1, bounces: [], frame: null, cmd: { M: [null, [1, 0], [1, 0]], D: [0, 0, 0, 0, 0] } };
@@ -11958,7 +11980,12 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
       const r = P.res[s.id], extra = s.result ? s.result(S, P) : '';
       L.push(`[${r === true ? 'x' : ' '}] ${s.log}${r === true ? (extra ? ': ' + extra : '') : r === 'manual' ? ': confirmed by hand' : r === 'no' ? ': NOT WORKING' : ': skipped'}`);
     }
-    if (task === 2) { L.push('Sketch built line by line in the Trainer:', '', buildCode(), '', `Encoder activity simulator check: ${P.actPass ? 'passed' : 'not passed'}`, '', 'Encoder activity sketch:', '', P.activity || '(not started)'); }
+    if (task === 2) {
+      const M = P.meas || {};
+      if (M.stall && M.stall.start != null && M.stall.stop != null) L.push(`Motor 1 stall: starts turning at ${M.stall.start} of 255, keeps turning down to ${M.stall.stop}.`);
+      if (M.noise) L.push(`Ultrasonic noise, 100 readings of a still target: average ${M.noise.mean.toFixed(1)} cm, ${M.noise.min} to ${M.noise.max} cm, standard deviation ${M.noise.sd.toFixed(1)} cm.`);
+      if (M.stall || M.noise) L.push('');
+      L.push('Sketch built line by line in the Trainer:', '', buildCode(), '', `Encoder activity simulator check: ${P.actPass ? 'passed' : 'not passed'}`, '', 'Encoder activity sketch:', '', P.activity || '(not started)'); }
     return L.join('\n');
   }
   function logBtn(task) {
@@ -12037,6 +12064,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
   function outputs() {
     const sim = B.sim; if (!sim) return { M1: 0, M2: 0, D1: 0, D2: 0, D3: 0, D4: 0 };
     const o = {}; for (const k of ['M1', 'M2', 'D1', 'D2', 'D3', 'D4']) o[k] = last(sim.tl.sig[k]);
+    if (B.override) Object.assign(o, B.override);   // a measurement step drives an output directly
     return o;
   }
   function pushOutputs() {
@@ -12109,6 +12137,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     const reads = sim.tl.reads.US || [];
     for (let i = B.readIdx; i < reads.length; i++) {
       const v = reads[i][1]; B.lastRaw = v;
+      if (B.collect && v >= 0 && B.collect.length < 100) B.collect.push(v);
       if (v < 0 && has('skip')) continue;
       if (has('store')) { B.ring[has('wrap') ? B.k % 20 : 0] = v; B.k++; }
     }
@@ -12202,6 +12231,113 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     }
   }
 
+  // ---------------------------------------------------------------- code editor
+  // The Logic Sandbox editor's behavior (autocomplete, parameter hints, auto-indent) in the builder's
+  // look. Layers: line bands (highlights), syntax colors, and a transparent textarea on top.
+  const ELH = 24, EPX = 10, EPY = 8;
+  function codeEditor(value, opts = {}) {
+    const ta = h('textarea', { class: 'bdedit', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', wrap: 'off', 'aria-label': opts.label || 'Sketch' });
+    ta.value = value;
+    const hl = h('pre', { class: 'bdhl bdtxt', 'aria-hidden': 'true' }), bands = h('div', { class: 'bdbands', 'aria-hidden': 'true' }), gut = h('div', { class: 'bdgut', 'aria-hidden': 'true' });
+    const stack = h('div', { class: 'bdstack' }, h('div', { class: 'bdclip', 'aria-hidden': 'true' }, bands, hl), ta), wrap = h('div', { class: 'bdcodewrap bdeditor' }, gut, stack);
+    const E = { wrap, ta, bands, ghostAt: -1, ghost: '' };
+    E.paint = () => {
+      const ls = ta.value.split('\n');
+      let html = H.highlight(ta.value).replace(/\n+$/, '');
+      if (E.ghostAt >= 0 && ls[E.ghostAt] != null && !ls[E.ghostAt].trim()) {
+        const parts = html.split('\n'); parts[E.ghostAt] = (parts[E.ghostAt] || '') + `<span class="bdghost">${esc(E.ghost)}</span>`; html = parts.join('\n');
+      }
+      hl.innerHTML = html + '\n';
+      gut.textContent = ls.map((_, i) => i + 1).join('\n');
+      ta.style.height = (ls.length * ELH + 2 * EPY) + 'px';
+      if (bands.children.length !== ls.length) { bands.replaceChildren(...ls.map((_, i) => h('div', { class: 'bdband', style: `top:${EPY + i * ELH}px` }))); }
+    };
+    ta.addEventListener('scroll', () => { const x = -ta.scrollLeft; hl.style.transform = `translateX(${x}px)`; });
+    ta.addEventListener('input', () => E.paint());
+    ta.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { ta._tabOut = true; return; }
+      if (e.key === 'Tab' && !e.defaultPrevented) { if (ta._tabOut) { ta._tabOut = false; return; } e.preventDefault(); ta.setRangeText('  ', ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); }
+      else if (e.key !== 'Shift') ta._tabOut = false;
+    });
+    E.paint();
+    if (window.SandboxAutocomplete) window.SandboxAutocomplete.install(ta, { lineHeight: ELH });
+    E.popOpen = () => { const p = stack.querySelector('.ac-pop'); return !!p && !p.hidden; };
+    return E;
+  }
+  // ---------------------------------------------------------------- Task 2 measurements on the student's own hardware
+  let curMeas = null;
+  const meanSd = a => { const m = a.reduce((x, y) => x + y, 0) / a.length; return [m, Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / Math.max(1, a.length - 1))]; };
+  const MEASURE = {
+    // stall: the slider drives M1 directly. Speed up from 0 until it turns, slow down from 255 until it stops.
+    stall() {
+      if (!P.meas) P.meas = {};
+      const R = P.meas.stall || (P.meas.stall = {});
+      const box = h('div', { class: 'msr' }), self = { el: box, done: () => !S.ready || (R.start != null && R.stop != null) };
+      let phase = R.start == null ? 1 : R.stop == null ? 2 : 3;
+      const val = h('output', { class: 'msrval' }), sl = h('input', { type: 'range', min: 0, max: 255, step: 1, value: 0, class: 'msrsl', 'aria-label': 'Motor 1 speed, 0 to 255' });
+      const set = v => { sl.value = v; B.override = { M1: +v }; val.textContent = `${v} of 255 (on ${Math.round(v / 2.55)}% of each cycle)`; };
+      sl.addEventListener('input', () => set(sl.value));
+      const step = d => () => set(Math.max(0, Math.min(255, +sl.value + d)));
+      const ctl = h('div', { class: 'msrctl' }, h('button', { type: 'button', class: 'tqbtn', onclick: step(-5), 'aria-label': 'Slower by 5' }, '−5'), sl, h('button', { type: 'button', class: 'tqbtn', onclick: step(5), 'aria-label': 'Faster by 5' }, '+5'));
+      const say = h('p', { class: 'obbody msrsay', role: 'status' }), act = h('div', { class: 'obrow' }), res = h('div', { class: 'msrres' });
+      const draw = () => {
+        self.ready = S.ready; act.replaceChildren();
+        if (!S.ready) { say.innerHTML = md('Connect the Teensy, with a motor on **M1** and #3 ON, to measure your motor. Without it, Continue skips this measurement.'); }
+        else if (phase === 1) { say.innerHTML = md('**1. Speed up from 0.** Raise the speed a little at a time. Press **It started** the moment the shaft begins to turn.'); act.append(h('button', { type: 'button', class: 'tpbtn', onclick: () => { R.start = +sl.value; save(); phase = 2; set(255); draw(); } }, 'It started')); }
+        else if (phase === 2) { say.innerHTML = md('**2. Slow down from 255.** Lower the speed a little at a time. Press **It stopped** the moment the shaft stops.'); act.append(h('button', { type: 'button', class: 'tpbtn', onclick: () => { R.stop = +sl.value; save(); phase = 3; set(0); draw(); } }, 'It stopped')); }
+        else { say.innerHTML = md(`Your motor starts at **${R.start}** and keeps turning down to **${R.stop}**.`); act.append(h('button', { type: 'button', class: 'tqbtn', onclick: () => { delete R.start; delete R.stop; save(); phase = 1; set(0); draw(); } }, 'Measure again')); }
+        res.replaceChildren();
+        if (R.start != null && R.stop != null) res.append(
+          h('p', { class: 'obbody', html: md(R.stop < R.start ? `Getting the shaft moving takes more than keeping it moving: static friction is larger than sliding friction, so the start speed sits ${R.start - R.stop} above the stop speed.` : 'The start and stop speeds came out close. Measure again, raising and lowering in steps of 1 near the threshold.') }),
+          h('p', { class: 'obbody', html: md(`Below about **${R.start}**, a stopped motor may sit and hum without moving. A load on the robot raises both numbers, so leave a margin above them.`) }));
+        if (self.gate) self.gate();
+      };
+      set(phase === 2 ? 255 : 0);
+      box.append(h('div', { class: 'msrhd' }, 'Motor 1 speed ', val), ctl, say, act, res);
+      draw(); self.redraw = draw;
+      return self;
+    },
+    // noise: 100 readings of a still target, then the spread
+    noise() {
+      if (!P.meas) P.meas = {};
+      const box = h('div', { class: 'msr' }), self = { el: box, done: () => !!P.meas.noise };
+      const say = h('p', { class: 'obbody msrsay', role: 'status' }), act = h('div', { class: 'obrow' }), res = h('div', { class: 'msrres' });
+      let timer = 0;
+      const show = () => {
+        res.replaceChildren(); const N = P.meas.noise; if (!N) return;
+        const fig = h('div', { class: 'msrfig' }); res.append(fig);
+        const W = Math.max(280, Math.min(560, (box.clientWidth || 520))), Hh = 78, lo = Math.floor(N.min) - 2, hi = Math.ceil(N.max) + 2, X = v => 12 + (v - lo) / Math.max(1, hi - lo) * (W - 24);
+        const counts = {}; let dots = '';
+        for (const v of N.vals) { const c = counts[v] = (counts[v] || 0) + 1; dots += `<circle cx="${X(v).toFixed(1)}" cy="${Hh - 22 - (c - 1) * 5}" r="2.4" fill="#5E6773"/>`; }
+        const ticks = [lo, Math.round(N.mean), hi].map(v => `<text x="${X(v)}" y="${Hh - 4}" text-anchor="middle" class="vzt">${v}</text>`).join('');
+        fig.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" class="vzsvg" role="img" aria-label="100 readings from ${N.min} to ${N.max} cm"><rect x="${X(N.mean - N.sd)}" y="0" width="${X(N.mean + N.sd) - X(N.mean - N.sd)}" height="${Hh - 16}" fill="#E9F6EF"/><line x1="${X(N.mean)}" x2="${X(N.mean)}" y1="0" y2="${Hh - 16}" stroke="#1F9D55" stroke-width="2"/>${dots}${ticks}</svg>`;
+        res.append(h('p', { class: 'obbody', html: md(`100 readings of a still target: average **${N.mean.toFixed(1)} cm**, from ${N.min} to ${N.max} cm. A typical reading lands within about **±${N.sd.toFixed(1)} cm** of the average (the standard deviation, the green band).`) }),
+          h('p', { class: 'obbody', html: md(`Averaging N readings shrinks that spread by about the square root of N. The 20-reading average built next should hold within about **±${(N.sd / Math.sqrt(20)).toFixed(1)} cm**.`) }));
+      };
+      const start = () => {
+        B.collect = []; act.replaceChildren();
+        timer = setInterval(() => {
+          if (!box.isConnected) { clearInterval(timer); B.collect = null; return; }
+          const n = B.collect ? B.collect.length : 0;
+          say.textContent = `Hold still. ${n} of 100 readings.`;
+          if (n >= 100) {
+            clearInterval(timer);
+            const vals = B.collect.slice(0, 100); B.collect = null;
+            const [mean, sd] = meanSd(vals);
+            P.meas.noise = { vals, mean, sd, min: Math.min(...vals), max: Math.max(...vals) }; save();
+            draw(); show(); if (self.gate) self.gate();
+          }
+        }, 100);
+      };
+      const draw = () => {
+        act.replaceChildren(h('button', { type: 'button', class: P.meas.noise ? 'tqbtn' : 'tpbtn', onclick: start }, P.meas.noise ? 'Record again' : 'Record 100 readings'));
+        say.textContent = P.meas.noise ? '' : 'Ready when the target is still.';
+      };
+      box.append(say, act, res);
+      draw(); setTimeout(show, 0);
+      return self;
+    },
+  };
   function buildView() {
     const done = P.lesson >= LS.steps.length;
     const v = h('div', { class: 'bd' });
@@ -12217,37 +12353,37 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     right.classList.toggle('hasviz', !V.el.hidden);
     right.append(manualControls(done ? 'enc' : st.part));
     B.noise = !done && (st.part === 'sense' || st.part === 'filter');
-    B.rows = [];
+    B.rows = []; B.override = null; B.collect = null;
     if (done) { left.append(...activityView()); return v; }
 
     const card = h('div', { class: 'bdcard' });
     card.append(h('h1', { class: 'obtitle', tabindex: '-1' }, st.title));
     for (const p of st.body || []) card.append(h('p', { class: 'obbody', html: md(p) }));
     if (st.fig) { const f = FIG.node(st.fig); f.classList.add('bdfig'); card.append(f); }
+    let meas = null;
+    if (st.measure) { meas = curMeas = MEASURE[st.measure](); card.append(meas.el); }
     left.append(card);
-    // the sketch so far, with the line to type in its place
+    // the sketch so far, with an open line where the new one goes. The student types into the sketch
+    // itself, with the same autocomplete as the Logic Sandbox editor. Only that line can change.
     const lines = programAt(P.lesson), next = programAt(P.lesson + 1);
-    const codeBox = h('div', { class: 'bdcode', role: 'group', 'aria-label': 'The sketch' });
-    let input = null, msg = h('p', { class: 'bdmsg', role: 'status' });
-    const target = st.op ? (st.op[0] === 'add' ? st.op[4 - 1] : st.op[2]) : null;
+    const target = st.op ? (st.op[0] === 'add' ? st.op[3] : st.op[2]) : null;
     const targetId = st.op ? (st.op[0] === 'add' ? st.op[2] : st.op[1]) : null;
-    let n = 0;
-    for (const l of next) {
-      n++;
-      const isNew = l.id === targetId && st.op;
-      if (isNew) {
-        input = h('input', { type: 'text', class: 'bdinput', spellcheck: 'false', autocomplete: 'off', autocapitalize: 'off', 'aria-label': 'Type the line: ' + target.trim(), placeholder: '' });
-        const indent = (target.match(/^ */) || [''])[0].length;
-        const row = h('div', { class: 'bdline typing' }, h('span', { class: 'bdln' }, String(n)), h('span', { class: 'bdind' }, ' '.repeat(indent)), input);
-        codeBox.append(row); B.rows.push([row, l.id]);
-      } else {
-        const old = lines.find(x => x.id === l.id), fresh = !old || old.text !== l.text;
-        const row = h('div', { class: 'bdline' + (fresh ? ' given' : '') }, h('span', { class: 'bdln' }, String(n)), h('span', { class: 'bdtxt', html: H.highlight(l.text) }));
-        codeBox.append(row); B.rows.push([row, l.id]);
-      }
-    }
-    left.append(h('div', { class: 'bdcodewrap' }, codeBox));
-    if (target) left.append(h('div', { class: 'bdtype' }, h('span', null, 'Type'), h('code', { class: 'bdtxt', html: H.highlight(target.trim()).replace(/\n+$/, '') })));
+    const idx = target ? next.findIndex(l => l.id === targetId) : -1;
+    const indent = target ? (target.match(/^ */) || [''])[0] : '';
+    const before = idx >= 0 ? next.slice(0, idx).map(l => l.text) : [], after = idx >= 0 ? next.slice(idx + 1).map(l => l.text) : [];
+    const pre = before.length ? before.join('\n') + '\n' : '', post = after.length ? '\n' + after.join('\n') : '';
+    const ed = codeEditor(target ? pre + indent + post : next.map(l => l.text).join('\n'), { label: target ? 'The sketch. Type the new line on the open line ' + (idx + 1) + ', then press Enter.' : 'The sketch' });
+    const ta = ed.ta, msg = h('p', { class: 'bdmsg', role: 'status' });
+    [...ed.bands.children].forEach((b, i) => {
+      const l = next[i]; if (!l) return;
+      B.rows.push([b, l.id]);
+      const old = lines.find(x => x.id === l.id);
+      if (i === idx) b.classList.add('typing'); else if (!old || old.text !== l.text) b.classList.add('given');
+    });
+    if (target) { ed.ghostAt = idx; ed.ghost = 'type the new line here, then press Enter'; ed.paint(); }
+    else ta.readOnly = true;
+    left.append(ed.wrap);
+    if (target) left.append(h('div', { class: 'bdtype' }, h('span', null, 'Line ' + (idx + 1)), h('code', { class: 'bdtxt', html: H.highlight(target.trim()).replace(/\n+$/, '') })));
     if (st.watch) left.append(h('p', { class: 'bdwatch', hidden: true, html: md('**Watch:** ' + st.watch) }));
     left.append(msg);
     const foot = h('div', { class: 'obfoot bdfoot' });
@@ -12255,22 +12391,35 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     const cont = h('button', { type: 'button', class: 'tpbtn', onclick: () => { P.lesson++; save(); render(); } }, P.lesson === LS.steps.length - 1 ? 'Start the activity' : 'Continue');
     foot.append(h('div', { class: 'obact' }, cont));
     left.append(foot);
+    if (meas) { meas.gate = () => { cont.disabled = !meas.done(); }; meas.gate(); }
 
     // run what is on screen: before the line is typed, the sketch without it
     const runNow = (code, ids) => {
       if (!/void\s+setup\s*\(/.test(code) || !/void\s+loop\s*\(/.test(code)) { stopSim(); msg.textContent = ''; drawBoard(); if (boardBox) boardBox.textContent = 'Nothing runs until the sketch has setup() and loop().'; return; }
       const ok = startSim(code, ids); if (!ok) msg.textContent = 'This sketch does not compile: ' + B.err;
     };
-    if (input) {
+    if (target) {
       cont.disabled = true;
       runNow(lines.map(l => l.text).join('\n') + '\n', lines.map(l => l.id));
+      const lo = () => pre.length, hi = () => ta.value.length - post.length;
+      const typed = () => ta.value.slice(lo(), hi());
+      // keep every other line as it is: edits outside the open line are refused, pasted line breaks become spaces
+      ta.addEventListener('beforeinput', e => {
+        if (ta.readOnly) return;
+        if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') { e.preventDefault(); return; }
+        const s = ta.selectionStart, en = ta.selectionEnd, del = e.inputType.startsWith('delete');
+        const okRange = s >= lo() && en <= hi() && !(del && s === en && ((e.inputType.includes('Backward') && s === lo()) || (e.inputType.includes('Forward') && en === hi())));
+        if (!okRange) { e.preventDefault(); if (s < lo() || en > hi()) { ta.setSelectionRange(hi(), hi()); } }
+      });
+      ta.addEventListener('input', () => { const tx = typed(); if (/\n/.test(tx)) { const c = ta.selectionStart; ta.value = pre + tx.replace(/\n/g, ' ') + post; ta.setSelectionRange(c, c); ed.paint(); } });
       let tries = 0;
       const check = () => {
-        const val = input.value;
+        const val = typed();
         if (norm(val) === norm(target)) {
           P.lesson++; save();
           const code = buildCode();
-          input.disabled = true; input.value = target.trim();
+          ta.value = pre + target + post; ta.readOnly = true; ed.ghostAt = -1; ed.paint();
+          ed.bands.children[idx].classList.remove('typing'); ed.bands.children[idx].classList.add('given');
           const runs = /void\s+setup\s*\(/.test(code) && /void\s+loop\s*\(/.test(code);
           msg.className = 'bdmsg good'; msg.textContent = runs ? 'Running.' : 'Correct.';
           if (runs) startSim(code, programAt(P.lesson).map(l => l.id));
@@ -12285,11 +12434,14 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
         tries++;
         const a = norm(val), b = norm(target); let k = 0; while (k < a.length && a[k] === b[k]) k++;
         msg.className = 'bdmsg bad';
-        msg.textContent = !a ? 'Type the line shown, then press Enter.' : k >= a.length ? `So far so good. The line continues after "${a}".` : `Check what comes after "${a.slice(0, k) || 'the start'}": expected "${b.slice(k, k + 12)}".`;
-        if (tries >= 3 && !left.querySelector('.bdfill')) msg.after(h('button', { type: 'button', class: 'tqlink bdfill', onclick: () => { input.value = target.trim(); check(); } }, 'Type it for me'));
+        msg.textContent = !a ? `Type line ${idx + 1} on the open line in the sketch, then press Enter.` : k >= b.length ? `The line is complete at "${b}". Remove the extra "${a.slice(k)}" after it.` : k >= a.length ? `So far so good. The line continues after "${a}".` : `Check what comes after "${a.slice(0, k) || 'the start'}": expected "${b.slice(k, k + 12)}".`;
+        if (tries >= 3 && !left.querySelector('.bdfill')) msg.after(h('button', { type: 'button', class: 'tqlink bdfill', onclick: () => { ta.value = pre + target + post; check(); } }, 'Type it for me'));
       };
-      input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); check(); } });
-      setTimeout(() => input.focus(), 50);
+      // Enter checks the line, unless the autocomplete list is open (then Enter picks from it)
+      ed.wrap.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === ta && !ta.readOnly && !ed.popOpen()) { e.preventDefault(); e.stopPropagation(); check(); } }, true);
+      ta.addEventListener('focus', () => { if (!ta.readOnly && (ta.selectionStart < lo() || ta.selectionEnd > hi())) setTimeout(() => ta.setSelectionRange(hi(), hi()), 0); });
+      ta.addEventListener('click', () => { if (!ta.readOnly && (ta.selectionStart < lo() || ta.selectionStart > hi())) ta.setSelectionRange(hi(), hi()); });
+      setTimeout(() => { ta.focus(); ta.setSelectionRange(hi(), hi()); }, 50);
     } else {
       // an explain step: apply the given changes and run
       { const pr = programAt(P.lesson + 1); runNow(pr.map(l => l.text).join('\n') + '\n', pr.map(l => l.id)); }
@@ -12314,18 +12466,8 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     out.push(h('div', { class: 'bdcard' }, h('h1', { class: 'obtitle', tabindex: '-1' }, A.title), ...A.body.map(p => h('p', { class: 'obbody', html: md(p) })),
       h('ul', { class: 'oblist' }, A.requirements.map(r => h('li', { html: md(r) })))));
     const src = P.activity || (window.TrainerSketches || {}).T2_Ultrasonic_Motor_Control || '';
-    const ta = h('textarea', { class: 'bdedit', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', wrap: 'off', 'aria-label': 'Sketch for the encoder activity' }, src);
-    const hl = h('pre', { class: 'bdhl bdtxt', 'aria-hidden': 'true' }), gut = h('div', { class: 'bdgut', 'aria-hidden': 'true' });
-    const paint = () => {
-      const ls = ta.value.split('\n');
-      hl.innerHTML = H.highlight(ta.value).replace(/\n+$/, '') + '\n';
-      gut.textContent = ls.map((_, i) => i + 1).join('\n');
-      ta.style.height = (ls.length * 24 + 8) + 'px';
-      ta.style.width = `max(100%, ${Math.max(...ls.map(l => l.length)) + 4}ch)`;
-    };
-    ta.addEventListener('input', () => { P.activity = ta.value; save(); paint(); });
-    paint();
-    ta.addEventListener('keydown', e => { if (e.key === 'Tab') { e.preventDefault(); const s = ta.selectionStart; ta.setRangeText('  ', s, ta.selectionEnd, 'end'); P.activity = ta.value; save(); paint(); } });
+    const ed = codeEditor(src, { label: 'Sketch for the encoder activity' }), ta = ed.ta;
+    ta.addEventListener('input', () => { P.activity = ta.value; save(); });
     const msg = h('div', { class: 'bdmsg', role: 'status' });
     const run = h('button', { type: 'button', class: 'tqbtn', onclick: () => { msg.className = 'bdmsg'; msg.textContent = startSim(ta.value) ? 'Running on the simulator' + (S.ready ? ' and your board.' : '.') : 'Does not compile. ' + B.err; } }, 'Run');
     const chk = h('button', { type: 'button', class: 'tpbtn', onclick: () => {
@@ -12337,7 +12479,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     } }, 'Check it');
     const hints = h('details', { class: 'bdhints' }, h('summary', null, 'Hints'), h('ol', null, A.hints.map(x => h('li', { html: md(x) }))));
     const fin = h('div', { class: 'obrow', hidden: !P.actPass }, logBtn(2), h('button', { type: 'button', class: 'tpbtn', onclick: () => { P.done.t2 = true; save(); stopSim(); send('MODE IDLE'); setLocked(); render(); } }, 'Finish Task 2 and open the Logic Sandbox'));
-    out.push(h('div', { class: 'bdcodewrap bdeditor' }, gut, h('div', { class: 'bdstack' }, hl, ta)), h('div', { class: 'obrow' }, run, chk, h('button', { type: 'button', class: 'tqlink', onclick: () => { P.lesson = LS.steps.length - 1; save(); render(); } }, 'Back to the last step')), msg, hints, fin, h('div', { style: 'height:24px' }));
+    out.push(ed.wrap, h('div', { class: 'obrow' }, run, chk, h('button', { type: 'button', class: 'tqlink', onclick: () => { P.lesson = LS.steps.length - 1; save(); render(); } }, 'Back to the last step')), msg, hints, fin, h('div', { style: 'height:24px' }));
     setTimeout(() => { msg.textContent = startSim(ta.value) ? 'Running. Edit the sketch, then press Run.' : 'Does not compile. ' + B.err; }, 0);
     return out;
   }
@@ -12372,7 +12514,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     rq = requestAnimationFrame(() => {
       rq = 0;
       if (phase() === 'onboard') tickOnboard();
-      if (phase() === 'build') { const m = root.querySelector('.bdmanualw'); if (m && m._upd) m._upd(); }
+      if (phase() === 'build') { const m = root.querySelector('.bdmanualw'); if (m && m._upd) m._upd(); if (curMeas && curMeas.el.isConnected && curMeas.ready !== S.ready && curMeas.redraw) curMeas.redraw(); }
     });
   }
   function render() {
