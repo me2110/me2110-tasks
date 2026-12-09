@@ -1271,7 +1271,8 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .opn { overflow: auto; }
 .obtop { flex: none; display: flex; align-items: center; gap: 16px; padding: 10px 20px; background: var(--sheet); border-bottom: 1px solid var(--rule); }
 .obtask { display: flex; align-items: center; gap: 10px; font: 600 14px var(--tfont); white-space: nowrap; min-width: 0; }
-.obtask > span:last-child { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.obtask > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.obtask > .obstep { flex: none; }
 .obnum { width: 24px; height: 24px; border-radius: 7px; background: var(--ink); color: #fff; display: grid; place-items: center; font: 700 12.5px var(--tfont); }
 .obbar { flex: 1; height: 5px; border-radius: 3px; background: var(--fill); overflow: hidden; min-width: 60px; }
 .obbar i { display: block; height: 100%; background: var(--ink); transition: width .25s; }
@@ -1389,7 +1390,7 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .vzarrow::after { content: ""; position: absolute; right: -1px; top: -4px; border: 5px solid transparent; border-left: 7px solid #9AA2AD; border-right: 0; }
 .vzring { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; }
 .vzcell { border: 1px solid var(--rule); border-radius: 6px; padding: 2px 0 3px; text-align: center; display: flex; flex-direction: column; transition: background .12s; }
-.vzcell small { font-size: 11px; color: #9AA2AD; line-height: 14px; }
+.vzcell small { font-size: 11px; color: #5E6773; line-height: 14px; }
 .vzcell b { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 18px; }
 .vzcell.new { background: #E9F6EF; }
 .vzcell.slot { border: 2px solid #1E2329; padding: 1px 0 2px; }
@@ -1516,6 +1517,15 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .obprog { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
 .obshot { margin: 18px 0 0; } .obshot img { display: block; max-width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 10px; }
 .obshot figcaption { margin-top: 6px; font-size: 14px; color: var(--ink2); }
+.bdfade { border-left: 3px solid #EAAA00; padding-left: 10px; }
+.obstep { color: var(--ink2); font-weight: 400; font-size: 13px; white-space: nowrap; margin-left: 6px; }
+.trsupport { border: 1px solid var(--line); border-left: 4px solid #EAAA00; border-radius: 10px; padding: 12px 16px; margin: 12px 0 16px; background: #FFFDF6; }
+.trsupport h4, .trasg { margin: 0 0 6px; }
+.trsteps { margin: 0; padding-left: 22px; } .trsteps > li { margin: 10px 0 14px; } .trsteps > li > b { display: block; margin-bottom: 4px; }
+.trsteps .obrow { justify-content: flex-start; flex-wrap: wrap; margin: 6px 0; }
+.trcheck .obrow { align-items: center; }
+.trchk li span { flex: 1; } .trchk { margin: 8px 0 0; }
+.trsteps { list-style: decimal; } .trsteps > li::marker { font-weight: 700; }
 
 </style>
 </head>
@@ -11083,7 +11093,95 @@ window.TrainerShots = {"boards_manager_win":"data:image/png;base64,iVBORw0KGgoAA
     return out;
   }
 
-  const api = { countPresses, encoderMotor, codeOnly };
+  // Task 3: timed outputs with a kill switch. n = 1 checks DO1 alone (the first milestone), n = 4 all four.
+  // The thresholds are the student's choice, so the check finds them: it ramps the pot and records
+  // where each output turns on. Outputs are judged on what the board actually drives (after competition mode).
+  function timedOutputs(src, n) {
+    n = n || 4;
+    const out = { checks: [], pass: false };
+    const k = compileOrFail(src); if (k.fail) { out.checks.push({ ok: false, text: k.fail }); return out; }
+    const code = codeOnly(src);
+    const add = (ok, good, bad) => out.checks.push({ ok, text: ok ? good : bad });
+    add(!/\bdelay\s*\(/.test(code), 'No delay() calls.', 'Uses delay(). A blocked loop cannot watch the kill switch or the other timers. Time with millis().');
+    // track closed 1 s to 25 s. Pot: 0, ramp to full from 2 s to 6 s, hold, back to 0 at 20 s, full again from 21 s to 23 s.
+    const script = [{ ref: 'power', t: 2, input: 'POT', action: 'ramp', value: 1023, dur: 4000 }, { ref: 'power', t: 20, input: 'POT', action: 'set', value: 0 }, { ref: 'power', t: 21, input: 'POT', action: 'ramp', value: 1023, dur: 2000 }];
+    let sim;
+    try {
+      sim = new Sim(k.c, { pot: 0, seed: 2110 });
+      sim.scheduleMatches([{ start: 1 * S, end: 25 * S }], 0); sim.loadScript(script, []);
+      sim.runUntil(27 * S);
+    } catch (e) { out.checks.push({ ok: false, text: 'The simulator stopped: ' + e.message }); return out; }
+    if (sim.error) { out.checks.push({ ok: false, text: `The simulator stopped at line ${sim.error.line}: ${sim.error.message}` }); return out; }
+    const ids = ['D1', 'D2', 'D3', 'D4'].slice(0, n), sig = id => sim.tl.sig[id] || [];
+    const firstOn = (id, from, to) => { for (const e of sig(id)) if (e[0] >= from * S && e[0] <= to * S && e[1]) return e[0] / S; return null; };
+    const firstOff = (id, from, to) => { for (const e of sig(id)) if (e[0] >= from * S && e[0] <= to * S && !e[1]) return e[0] / S; return null; };
+    const onAt = (id, t) => !!at(sig(id), t * S), nm = id => 'DO' + id[1], list = a => a.map(nm).join(', ');
+    const potAt = t => Math.round(Math.max(0, Math.min(1, (t - 2) / 4)) * 1023);
+    // before the pot moves, with the track closed: everything off
+    const early = ids.filter(id => onAt(id, 1.9));
+    add(!early.length, 'With the pot at 0, every output is off.', `${list(early)} on with the pot at 0. An output turns on only when the pot crosses its threshold.`);
+    // rising: each output turns on during the ramp, in order
+    const t1 = ids.map(id => firstOn(id, 2, 6.5)), missing = ids.filter((id, i) => t1[i] == null);
+    if (missing.length) add(false, '', `${list(missing)} never turned on as the pot swept from 0 to 1023 with the track closed.`);
+    else {
+      add(true, n === 1 ? `DO1 turns on when the pot rises past about ${potAt(t1[0])}.` : `All four turn on as the pot rises: at about ${t1.map(potAt).join(', ')}.`, '');
+      if (n > 1) { const ordered = t1.every((x, i) => i === 0 || x > t1[i - 1] + 0.05); add(ordered, 'Each output has its own threshold, in order from DO1 to DO4.', `The thresholds are not four separate, increasing values: the outputs turned on at pot ${t1.map(potAt).join(', ')}.`); }
+      // independent 10 s timers
+      const off = ids.map((id, i) => firstOff(id, t1[i], 19.5)), dur = off.map((x, i) => x == null ? null : x - t1[i]);
+      const badT = ids.filter((id, i) => dur[i] == null || Math.abs(dur[i] - 10) > 0.3);
+      add(!badT.length, n === 1 ? 'DO1 turns off 10 s after it turned on, with the pot still above the threshold.' : 'Each output turns off 10 s after its own start, so DO1 times out before DO4.',
+        badT.map(id => { const i = ids.indexOf(id); return dur[i] == null ? `${nm(id)} was still on 13 s after it turned on` : `${nm(id)} stayed on ${dur[i].toFixed(1)} s`; }).join('. ') + '. Each output must turn off 10 s after its own start.');
+      // no re-trigger while the pot stays high
+      const again = ids.filter((id, i) => off[i] != null && firstOn(id, off[i] + 0.01, 19.9) != null);
+      if (!off.some(x => x == null)) add(!again.length, 'No re-trigger: with the pot left above the threshold, a timed-out output stays off.', `${list(again)} turned on again without the pot dropping below its threshold. Trigger on the upward crossing (an edge), not on the level.`);
+    }
+    // re-arm after the pot drops and rises again
+    const t2 = ids.map(id => firstOn(id, 21, 24)), noRearm = ids.filter((id, i) => t2[i] == null);
+    add(!noRearm.length, 'After the pot drops to 0 and rises again, the outputs turn on again.', `${list(noRearm)} did not turn on a second time after the pot dropped to 0 and rose again.`);
+    // kill switch
+    const live = ids.filter(id => onAt(id, 24.9)), late = live.filter(id => onAt(id, 25.06)), back = ids.filter(id => firstOn(id, 25.06, 27) != null);
+    add(live.length > 0 && !late.length && !back.length, 'Kill switch: opening the track input turns every output off at once, and they stay off.',
+      !live.length ? 'No output was on when the track opened at 25 s, so the kill switch could not be tested. Fix the checks above first.' : late.length ? `${list(late)} still on 60 ms after the track opened. Use robot.competitionMode(true), or turn every output off whenever the track is open.` : `${list(back)} turned back on while the track was open.`);
+    out.pass = out.checks.every(c => c.ok);
+    return out;
+  }
+
+  // Task 4, the parts a simulator stress test does not cover: structure and safety features in the code.
+  function competitionStatic(src) {
+    const out = { checks: [], pass: false };
+    const k = compileOrFail(src); if (k.fail) { out.checks.push({ ok: false, text: k.fail }); return out; }
+    const code = codeOnly(src), add = (ok, good, bad) => out.checks.push({ ok, text: ok ? good : bad });
+    add(!/\bdelay\s*\(/.test(code), 'No delay() calls.', 'Uses delay(). Blocking code cannot stop immediately when the track opens.');
+    const en = /\benum\b[^{]*\{([^}]*)\}/.exec(code), nStates = en ? en[1].split(',').filter(x => x.trim()).length : 0;
+    add(nStates >= 3, `${nStates} states in the enum.`, nStates ? `Only ${nStates} states in the enum. The task asks for at least three.` : 'No enum of states found. Three or more named states are required (any clear structure is accepted by the graders, but this check looks for an enum).');
+    add(/competitionMode\s*\(\s*(true|1)\s*\)/.test(code), 'competitionMode is on.', 'competitionMode is not turned on. It holds every output off while the track is open.');
+    const deb = /debounceInputs\s*\(\s*([0-9]+)/.exec(code);
+    add(!!deb && +deb[1] >= 5, deb ? `Inputs debounced with a ${deb[1]} ms window.` : '', deb ? `The debounce window is ${deb[1]} ms. About 15 ms is recommended.` : 'Inputs are not debounced. Add robot.debounceInputs(15); a single unfiltered check of the track input is grounds for disqualification.');
+    out.pass = out.checks.every(c => c.ok);
+    return out;
+  }
+
+  // Task 4: one 40 s match. Nothing moves before the track closes, something runs during the match,
+  // and everything is off within 60 ms of the track opening.
+  function competitionRun(src) {
+    const out = { checks: [], pass: false };
+    const k = compileOrFail(src); if (k.fail) { out.checks.push({ ok: false, text: k.fail }); return out; }
+    let sim;
+    try { sim = new Sim(k.c, { seed: 2110 }); sim.scheduleMatches([{ start: 5 * S, end: 45 * S }], 0); sim.loadScript([], []); sim.runUntil(48 * S); }
+    catch (e) { out.checks.push({ ok: false, text: 'The simulator stopped: ' + e.message }); return out; }
+    if (sim.error) { out.checks.push({ ok: false, text: `The simulator stopped at line ${sim.error.line}: ${sim.error.message}` }); return out; }
+    const ids = ['M1', 'M2', 'D1', 'D2', 'D3', 'D4'], NAME = { M1: 'Motor 1', M2: 'Motor 2', D1: 'DO1', D2: 'DO2', D3: 'DO3', D4: 'DO4' };
+    const any = (from, to) => ids.filter(id => (sim.tl.sig[id] || []).some(e => e[0] >= from * S && e[0] <= to * S && e[1] !== 0) || (at(sim.tl.sig[id], from * S) !== 0));
+    const before = any(0, 4.95), during = any(5.2, 44.9), after = ids.filter(id => at(sim.tl.sig[id], 45.06 * S) !== 0 || (sim.tl.sig[id] || []).some(e => e[0] > 45.06 * S && e[1] !== 0));
+    const names = a => a.map(id => NAME[id]).join(', ');
+    out.checks.push({ ok: !before.length, text: !before.length ? 'Nothing is driven during 5 s of waiting with the track open.' : `${names(before)} driven before the track closed.` });
+    out.checks.push({ ok: during.length > 0, text: during.length ? `Active during the 40 s match: ${names(during)}.` : 'No output is driven at any time during the 40 s match. The robot must do something while the track is closed.' });
+    out.checks.push({ ok: !after.length, text: !after.length ? 'Every output is off within 60 ms of the track opening, and stays off.' : `${names(after)} still driven after the track opened.` });
+    out.pass = out.checks.every(c => c.ok);
+    return out;
+  }
+
+  const api = { countPresses, encoderMotor, timedOutputs, competitionStatic, competitionRun, codeOnly };
   if (isNode) module.exports = api; else window.TrainerTests = api;
 })();
 
@@ -11670,6 +11768,7 @@ window.TrainerShots = {"boards_manager_win":"data:image/png;base64,iVBORw0KGgoAA
 // given: lines the Trainer adds without typing (closing braces, moving a line), same op form.
 // The sketch compiles after every step, so the boards always run what is on screen.
 // part: which kit parts the live board shows. show: firmware sensors to read [us, lidar].
+// fade: the line to type is described, not shown. It appears as a hint after a wrong try.
 'use strict';
 (function () {
   const L = window.TrainerLessons = {};
@@ -11679,14 +11778,15 @@ window.TrainerShots = {"boards_manager_win":"data:image/png;base64,iVBORw0KGgoAA
     button: { title: 'Part 2: Respond to a switch', parts: ['motor', 'button4'] },
     safety: { title: 'Part 3: The track input', parts: ['motor', 'button4', 'plugs'] },
     sense: { title: 'Part 4: Distance sets speed', parts: ['motor', 'ultrasonic'], sens: [1, 0] },
-    filter: { title: 'Part 5: Filter the sensor', parts: ['motor', 'ultrasonic'], sens: [1, 0] },
+    filter: { title: 'Part 4: Distance sets speed', parts: ['motor', 'ultrasonic'], sens: [1, 0] },
+    timer: { title: 'Part 5: A timed output', parts: ['pot', 'do1'], track: true },
     enc: { title: 'Activity', parts: ['motor', 'encoder', 'do1', 'do2'] },
   };
 
   L.steps = [
     // ---------------------------------------------------------------- Part 1
     { part: 'motor', title: 'Include the library',
-      body: ['The first line includes the me2110 library, which encodes how the driver board is wired.', 'Handling the messiness of physical inputs, such as switch bounce, and complying with the competition rules would normally take substantial code. The me2110 library implements both, and each takes a single line. Sensor smoothing is built by hand in Part 5 so the method is clear.', 'The steps that follow cover the concepts behind a competition-ready robot. The trainer sketch stays on the Teensy: the sketch typed here runs in the browser and drives the physical board through it.'],
+      body: ['The first line includes the me2110 library, which encodes how the driver board is wired.', 'Handling the messiness of physical inputs, such as switch bounce, and complying with the competition rules would normally take substantial code. The me2110 library implements both, and each takes a single line. Part 5 builds a timed output by hand, because Task 3 needs four of them.', 'The steps that follow cover the concepts behind a competition-ready robot. The trainer sketch stays on the Teensy: the sketch typed here runs in the browser and drives the physical board through it.'],
       op: ['add', 'top', 'inc', '#include <me2110.h>'] },
     { part: 'motor', title: 'Instantiate the robot object',
       body: ['This line creates `robot`, an instance of the `me2110` class. Every command to the board is a method call on it, such as `robot.moveMotor(...)`.'],
@@ -11723,9 +11823,6 @@ window.TrainerShots = {"boards_manager_win":"data:image/png;base64,iVBORw0KGgoAA
       body: ['`else` executes when the condition is false. Convert the closing brace into an `else`.'],
       op: ['replace', 'ifEnd', '  } else {'], given: [['add', 'ifEnd', 'stop', '    robot.moveMotor(1, 1, 0);'], ['add', 'stop', 'elseEnd', '  }']],
       watch: 'Press and release: the highlight alternates between the `if` and `else` branches. The motor now runs only while the button is held.' },
-    { part: 'button', title: 'Reverse instead of stopping', viz: ['path'],
-      body: ['Change the `else` branch to drive the motor in reverse.'],
-      op: ['replace', 'stop', '    robot.moveMotor(1, 2, 150);'], watch: 'Held: forward. Released: reverse.' },
 
     // ---------------------------------------------------------------- Part 3
     { part: 'safety', title: 'The track input gates every output', viz: ['path', 'gate'],
@@ -11756,40 +11853,59 @@ window.TrainerShots = {"boards_manager_win":"data:image/png;base64,iVBORw0KGgoAA
       op: ['add', 'drive', 'wait', '  delay(50);'], watch: 'Hold a hand still and watch the gray trace: the readings still fluctuate. That is sensor noise, and the motor speed follows it.' },
     { part: 'sense', title: 'Measure the noise', viz: ['trace'], explain: true, measure: 'noise',
       body: ['Hold a flat target, such as a book, still about 50 cm from the sensor, then record 100 readings (about 5 seconds).', 'With nothing moving, all variation between readings is noise.'] },
+    { part: 'filter', title: 'Smooth it with a moving average', viz: ['ring', 'trace'], explain: true,
+      body: ['A moving average suppresses the noise: keep the last 20 readings (one second of data) in an array and drive the motor from their mean. The Trainer has added those lines. Nothing to type here: the Canvas Task 2 sketch already contains this code.', '`slot` cycles from 0 to 19 and wraps around, so each new reading overwrites the oldest. This structure is a ring buffer. `total` is updated incrementally, which avoids re-adding all 20 values on every pass.'],
+      given: [['add', 'obj', 'n', 'const int N = 20;'], ['add', 'n', 'arr', 'int readings[N];'], ['add', 'arr', 'slot', 'int slot = 0;'], ['add', 'slot', 'total', 'long total = 0;'],
+        ['add', 'skip', 'sub', '  total = total - readings[slot];'], ['add', 'sub', 'store', '  readings[slot] = d;'], ['add', 'store', 'add', '  total = total + d;'], ['add', 'add', 'wrap', '  slot = (slot + 1) % N;'], ['add', 'wrap', 'avg', '  int average = total / N;'],
+        ['replace', 'speed', '  int speed = map(constrain(average, 15, 100), 100, 15, 50, 255);']],
+      watch: 'Hold a hand still: the dark average trace stays flat while the gray readings fluctuate. Move it: the average follows with about half a second of lag. Lag is the cost of filtering.' },
 
-    // ---------------------------------------------------------------- Part 5
-    { part: 'filter', title: 'Store the last 20 readings', viz: ['ring', 'trace'],
-      body: ['A moving average suppresses the noise: keep the last 20 readings (one second of data) and use their mean. These declarations go above `setup()` so they persist between passes.'],
-      op: ['add', 'obj', 'n', 'const int N = 20;'] },
-    { part: 'filter', title: 'An array to hold them', viz: ['ring', 'trace'],
-      body: ['An array is an indexed block of variables, `readings[0]` through `readings[19]`.'],
-      op: ['add', 'n', 'arr', 'int readings[N];'] },
-    { part: 'filter', title: 'Track the write position', viz: ['ring', 'trace'], body: ['`slot` cycles from 0 to 19 and wraps around, so each new reading overwrites the oldest. This structure is a ring buffer.'],
-      op: ['add', 'arr', 'slot', 'int slot = 0;'] },
-    { part: 'filter', title: 'Maintain a running total', viz: ['ring', 'trace'], body: ['Updating the sum incrementally avoids re-adding all 20 values on every pass.'],
-      op: ['add', 'slot', 'total', 'long total = 0;'] },
-    { part: 'filter', title: 'Subtract the oldest reading', viz: ['ring', 'trace'], body: ['Inside `loop()`, after the -1 check.'],
-      op: ['add', 'skip', 'sub', '  total = total - readings[slot];'] },
-    { part: 'filter', title: 'Store the newest reading', viz: ['ring', 'trace'],
-      op: ['add', 'sub', 'store', '  readings[slot] = d;'] },
-    { part: 'filter', title: 'Add it to the total', viz: ['ring', 'trace'],
-      op: ['add', 'store', 'add', '  total = total + d;'] },
-    { part: 'filter', title: 'Advance the slot', viz: ['ring', 'trace'], body: ['`%` is the modulo operator: when `slot` reaches 20 it wraps to 0.'],
-      op: ['add', 'add', 'wrap', '  slot = (slot + 1) % N;'] },
-    { part: 'filter', title: 'Compute the average', viz: ['ring', 'trace'],
-      op: ['add', 'wrap', 'avg', '  int average = total / N;'] },
-    { part: 'filter', title: 'Use the average', viz: ['map', 'trace'],
-      body: ['Change the speed calculation to use `average` instead of `d`.'],
-      op: ['replace', 'speed', '  int speed = map(constrain(average, 15, 100), 100, 15, 50, 255);'], watch: 'Hold a hand still: the dark average trace stays flat while the gray readings fluctuate. Move it: the average follows with about half a second of lag. Lag is the cost of filtering.' },
-    { part: 'filter', title: 'This is the core of the Canvas sketch', viz: ['ring', 'trace'], explain: true,
-      body: ['The full Canvas Task 2 sketch adds three features to this one: trend detection (forward as the target recedes, reverse as it approaches), a minimum-distance stop with hysteresis, and tolerance for occasional missed echoes.', 'Next, run the full Canvas sketch in the simulator and on the physical board, then adapt it so the encoder drives the motor.'] },
+    // ---------------------------------------------------------------- Part 5: one timed output, the building block of Task 3
+    { part: 'timer', title: 'A new problem: one timed output', explain: true, viz: ['timer'],
+      body: ['Task 3 turns on four outputs as the potentiometer turns, each for a limited time. Part 5 builds one of them. Everything Task 3 needs is in these lines: a threshold, an edge, and a timer that does not block.', 'The distance logic has been cleared from `loop()`. With the #3 Power Switch OFF, wire the potentiometer to **#12** and a solenoid to **DO1** on #6. Keep the banana plugs on **#1**.'],
+      fig: 'pot', given: [['remove', 'n'], ['remove', 'arr'], ['remove', 'slot'], ['remove', 'total'], ['remove', 'd'], ['remove', 'skip'], ['remove', 'sub'], ['remove', 'store'], ['remove', 'add'], ['remove', 'wrap'], ['remove', 'avg'], ['remove', 'speed'], ['remove', 'drive'], ['remove', 'wait']] },
+    { part: 'timer', title: 'Read the potentiometer', viz: ['timer'],
+      body: ['`readPOT()` returns the knob position as a number from 0 to about 1023.'],
+      op: ['add', 'loop', 'pot', '  int pot = robot.readPOT();'] },
+    { part: 'timer', title: 'Compare it to a threshold', viz: ['timer'],
+      body: ['A comparison evaluates to true or false. A `bool` variable stores that result: true while the knob is above 300.'],
+      op: ['add', 'pot', 'above', '  bool above = pot > 300;'] },
+    { part: 'timer', title: 'Drive the output from the level', viz: ['timer'],
+      body: ['Send `above` straight to DO1. Close the track input, then turn the knob past the threshold and back.'],
+      op: ['add', 'above', 'out', '  robot.digital(1, above);'], watch: 'DO1 follows the level: on for as long as the knob stays above 300. Task 3 needs something different: on at the moment of crossing, and off after a set time even if the knob stays up.' },
+    { part: 'timer', title: 'Remember whether the output is on', viz: ['timer'],
+      body: ['The output needs a state of its own, separate from the knob. Declare it above `setup()`, so it keeps its value between passes through `loop()`.'],
+      op: ['add', 'obj', 'on', 'bool on = false;'] },
+    { part: 'timer', title: 'Remember when it turned on', viz: ['timer'],
+      body: ['`millis()` returns the number of milliseconds since power-up. Storing its value marks a moment in time. The type is `unsigned long`, because the count outgrows an `int` within about a minute.'],
+      op: ['add', 'on', 'start', 'unsigned long startTime = 0;'] },
+    { part: 'timer', title: 'Detect the rising edge', viz: ['timer'],
+      body: ['Detecting a crossing takes two readings: this pass and the one before it. The Trainer has added `wasAbove` above `setup()` to hold the previous result.', 'A rising edge is the single pass where the comparison is true now and was false on the previous pass. `!` means not, and `&&` means and. The closing brace is added automatically.'],
+      op: ['add', 'above', 'edge', '  if (above && !wasAbove) {'], given: [['add', 'start', 'was', 'bool wasAbove = false;'], ['add', 'edge', 'edgeEnd', '  }']] },
+    { part: 'timer', title: 'On the edge, turn the output on', viz: ['timer'], fade: 'Inside the `if`, set `on` to true. The line is not shown this time: write it, then press Enter.',
+      op: ['add', 'edge', 'setOn', '    on = true;'], alt: ['on = 1;'] },
+    { part: 'timer', title: 'On the edge, record the time', viz: ['timer'], fade: 'On the next line, store the current time, `millis()`, in `startTime`.',
+      op: ['add', 'setOn', 'stamp', '    startTime = millis();'] },
+    { part: 'timer', title: 'Update the memory', viz: ['timer'],
+      body: ['After the `if`, copy this pass\'s result into `wasAbove`, ready for the next pass. If this line came before the `if`, the two would always be equal and the edge would never be seen.'],
+      op: ['add', 'edgeEnd', 'keep', '  wasAbove = above;'] },
+    { part: 'timer', title: 'Drive the output from its state', viz: ['timer'], fade: 'Change the last line of `loop()` so DO1 follows `on` instead of `above`.',
+      op: ['replace', 'out', '  robot.digital(1, on);'], watch: 'Turn the knob up: DO1 turns on at the crossing and now stays on, even with the knob turned back down. Nothing turns it off yet.' },
+    { part: 'timer', title: 'Time out after 3 seconds', viz: ['timer'],
+      body: ['Elapsed time is the current time minus the start time. When the output is on and 3000 ms have passed, it is time to turn it off. This check runs on every pass and never waits, so the rest of `loop()` keeps running. `delay(3000)` would freeze the whole sketch instead. Task 3 uses 10 s.'],
+      op: ['add', 'edgeEnd', 'late', '  if (on && millis() - startTime >= 3000) {'], given: [['add', 'late', 'lateEnd', '  }']] },
+    { part: 'timer', title: 'Turn the output off', viz: ['timer'], fade: 'Inside the new `if`, set `on` to false.',
+      op: ['add', 'late', 'setOff', '    on = false;'], alt: ['on = 0;'],
+      watch: 'Turn the knob up and leave it there: DO1 turns on for 3 seconds, then off, and stays off. It turns on again only after the knob goes back below 300 and crosses upward once more. Open the track input while DO1 is on: competition mode turns it off at once.' },
+    { part: 'timer', title: 'This is one output of Task 3', viz: ['timer'], explain: true,
+      body: ['Task 3 is four copies of this pattern running side by side in `loop()`, one per output. Each copy has its own threshold, its own `on`, its own `startTime` and its own `wasAbove`. The copies never need to know about each other.', 'Three ideas carry over to every controller in this course: act on **edges**, not levels. Keep **state** in variables that outlive one pass. Measure time with **millis()**, never `delay()`.', 'Next: the encoder activity, starting from the distance-to-speed sketch from Part 4.'] },
   ];
 
   // The encoder activity: free editing, judged by the simulator check and the live board.
   L.activity = {
     title: 'Activity: encoder control of a motor',
     viz: ['quad'],
-    body: ['Adapt the Canvas ultrasonic sketch so the encoder controls the motor. The sketch runs in the simulator and on the physical board as it is edited.'],
+    body: ['Change the distance-to-speed sketch from Part 4 so the encoder controls the motor. The sketch runs in the simulator and on the physical board as it is edited. This is the Canvas Task 2 activity: the full Canvas ultrasonic sketch can be loaded as the starting point instead.'],
     requirements: [
       'Clockwise rotation drives the motor forward, with speed proportional to the count; counterclockwise drives it in reverse.',
       'A deadband around zero (the home position) stops the motor.',
@@ -11797,11 +11913,14 @@ window.TrainerShots = {"boards_manager_win":"data:image/png;base64,iVBORw0KGgoAA
       'Control is smooth and proportional across the range.',
     ],
     hints: [
-      'Remove the whole moving-average system: numReadings, usReadings[], readIndex, usTotal, usAverage, the seeding loop in setup() and the ring-buffer update in loop(). The encoder count is already exact.',
-      'Remove the no-echo timeout handling. The encoder never times out.',
-      'Add the encoder setup: an encHandler() function that calls robot.doEncoder(), and attachInterrupt() for pins 2 and 3 in setup().',
-      'Read robot.encoderCount() where the sketch read the ultrasonic sensor.',
-      'Retune the thresholds: counts are not centimeters. Choose the home deadband and the count that maps to full speed.',
+      'Remove the ultrasonic lines: the `readUltrasonic()` read, the -1 check and `delay(50)`. The encoder count is exact and never times out, and the check does not allow `delay()`.',
+      'Add the encoder setup. Above `setup()`: `void encHandler() { robot.doEncoder(); }`. Inside `setup()`: `attachInterrupt(digitalPinToInterrupt(2), encHandler, CHANGE);` and the same line for pin 3.',
+      'In `loop()`, read the position: `long count = robot.encoderCount();`. Positive is clockwise, negative is counterclockwise.',
+      'Three cases cover everything, like the `if` and `else` from Part 2: `count` above the deadband (forward), below the negative deadband (reverse), otherwise stop. `else if (...)` adds the middle case.',
+      'Speed from distance used `map(constrain(d, 15, 100), 100, 15, 50, 255)`. Speed from count is the same idea: constrain the size of the count, then map it onto a speed range. `abs(count)` gives the size without the sign.',
+      'Counts are not centimeters. Choose the deadband (for example 5 counts) and the count that gives full speed (for example 100).',
+      'Set DO1 and DO2 in each of the three cases, so neither is left on from an earlier case.',
+      'Starting from the Canvas sketch instead: remove the whole moving-average system (numReadings, usReadings[], readIndex, usTotal, usAverage, the seeding loop in setup() and the ring-buffer update in loop()) and the no-echo timeout handling first.',
     ],
   };
 })();
@@ -11970,7 +12089,7 @@ window.TrainerShots = {"boards_manager_win":"data:image/png;base64,iVBORw0KGgoAA
     const sc = screen(), i = SC.indexOf(sc), inTask = SC.filter(s => s.task === sc.task), k = inTask.indexOf(sc);
     const v = h('div', { class: 'ob' });
     v.append(h('div', { class: 'obtop' },
-      h('div', { class: 'obtask' }, h('span', { class: 'obnum' }, String(sc.task)), h('span', null, `Task ${sc.task}: ${TASKS[sc.task]}`)),
+      h('div', { class: 'obtask' }, h('span', { class: 'obnum' }, String(sc.task)), h('span', null, `Task ${sc.task}: ${TASKS[sc.task]}`), h('span', { class: 'obstep' }, `${k + 1} of ${inTask.length}`)),
       h('div', { class: 'obbar', role: 'progressbar', 'aria-label': 'Progress through this task', 'aria-valuemin': 0, 'aria-valuemax': inTask.length, 'aria-valuenow': k + 1 }, h('i', { style: `width:${((k + 1) / inTask.length * 100).toFixed(1)}%` })),
       pill = h('div', { class: 'tpill' }, h('span', { class: 'tpdot off', 'aria-hidden': 'true' }), h('span', { class: 'tptxt', role: 'status' }), h('button', { type: 'button', class: 'tqbtn', onclick: connect }, 'Connect'))));
     const card = h('div', { class: 'obcard', role: 'main', 'aria-labelledby': 'obtitle' });
@@ -12677,7 +12796,7 @@ window.TrainerShots = {"boards_manager_win":"data:image/png;base64,iVBORw0KGgoAA
       else if (kind === 'replace') { const l = lines.find(x => x.id === a); if (l) l.text = b; }
       else if (kind === 'remove') lines = lines.filter(x => x.id !== a);
     };
-    for (let i = 0; i < n; i++) { const st = LS.steps[i]; if (st.op) apply(st.op); for (const g of st.given || []) apply(g); }
+    for (let i = 0; i < Math.min(n, LS.steps.length); i++) { const st = LS.steps[i]; if (st.op) apply(st.op); for (const g of st.given || []) apply(g); }
     return lines;
   }
   const buildCode = () => programAt(P.lesson).map(l => l.text).join('\n') + '\n';
@@ -12685,7 +12804,7 @@ window.TrainerShots = {"boards_manager_win":"data:image/png;base64,iVBORw0KGgoAA
   function buildSens() { if (P.lesson >= LS.steps.length) return [0, 0]; const st = LS.steps[P.lesson]; return (LS.parts[st.part] || {}).sens || [0, 0]; }
 
   // ---------------------------------------------------------------- the live simulation, mirrored on the real board
-  const B = { sim: null, code: null, raf: 0, last: 0, sent: {}, manual: { b: Array(10).fill(0), us: 60, enc: 0 }, err: null };
+  const B = { sim: null, code: null, raf: 0, last: 0, sent: {}, manual: { b: Array(10).fill(0), us: 60, enc: 0, pot: 100 }, err: null };
   function startSim(code, ids) {
     stopSim();
     B.code = code; B.err = null; B.ids = ids || null; vizReset();
@@ -12728,6 +12847,7 @@ window.TrainerShots = {"boards_manager_win":"data:image/png;base64,iVBORw0KGgoAA
       const us = B.noise ? Math.max(3, Math.round(B.manual.us + (Math.random() * 2 - 1) * 4)) : B.manual.us;
       if (force || sim.inputs.us.cm !== us) sim.setAnalog('US', us, 'hw');
       if (!sim.lib || sim.lib.encCount !== B.manual.enc) sim.setEncoderCount(B.manual.enc);
+      if (force || sim.inputs.pot !== B.manual.pot) sim.setAnalog('POT', B.manual.pot, 'hw');
     }
   }
   function outputs() {
@@ -12749,6 +12869,7 @@ window.TrainerShots = {"boards_manager_win":"data:image/png;base64,iVBORw0KGgoAA
     plugs: { kind: 'plugs', x: 199, y: 540, label: 'Track #1', lx: 272, ly: 566, wires: [['D37', '#1.D37', 'pwr', 2], ['GND', '#1.GND', 'gnd', 1]] },
     ultrasonic: { kind: 'ultrasonic', x: -70, y: 147, wires: [['Vcc', '#9.3.3V', 'pwr', 0], ['TRIG', '#9.TRIG', 'a', 0], ['ECHO', '#9.ECHO', 'd', 0], ['GND', '#9.GND', 'gnd', 0]] },
     encoder: { kind: 'encoder', x: 640, y: 279, label: 'Encoder', wires: [['GND', '#7.GND', 'gnd', 0], ['ENCB', '#7.ENCB', 'b', 0], ['ENCA', '#7.ENCA', 'd', 0]] },
+    pot: { kind: 'pot', x: -40, y: 329, wires: [['GND', '#12.GND', 'gnd', 0], ['A2', '#12.A2', 'c', 0], ['3.3V', '#12.3.3V', 'pwr', 0]] },
     do1: { kind: 'lamp', x: 640, y: 120, label: 'DO1', lx: 676, ly: 124, wires: [['+', '#6.DO1+', 'pwr', 0], ['-', '#6.DO1-', 'gnd', 0]] },
     do2: { kind: 'lamp', x: 640, y: 170, label: 'DO2', lx: 676, ly: 174, wires: [['+', '#6.DO2+', 'pwr', 2], ['-', '#6.DO2-', 'gnd', 1]] },
   };
@@ -12756,7 +12877,7 @@ window.TrainerShots = {"boards_manager_win":"data:image/png;base64,iVBORw0KGgoAA
   function makeBoard(part) {
     const names = LS.parts[part].parts;
     // show only the region of the board this part of the lesson uses, so its labels are readable
-    const CROPS = { motor: [120, -85, 400, 190], button: [120, -85, 720, 480], safety: [110, -85, 720, 590], sense: [-130, -85, 400, 230], filter: [-130, -85, 400, 230], enc: [120, -85, 720, 340] };
+    const CROPS = { motor: [120, -85, 400, 190], button: [120, -85, 720, 480], safety: [110, -85, 720, 590], sense: [-130, -85, 400, 230], filter: [-130, -85, 400, 230], enc: [120, -85, 720, 340], timer: [-110, 60, 720, 400] };
     boardSvg = FIG.create({ parts: names.map(n => LIVE_PARTS[n]), crop: CROPS[part] || [-140, -80, 700, 600], alt: 'The driver board running the sketch. The motor, switches and sensors show what the sketch sees and does.' });
     boardSvg._names = names; boardPart = part;
     return boardSvg;
@@ -12770,6 +12891,7 @@ window.TrainerShots = {"boards_manager_win":"data:image/png;base64,iVBORw0KGgoAA
       if (n === 'plugs') st.parts[i] = { closed: sim && sim.buttons[1], note: sim && sim.buttons[1] ? 'closed' : 'open', noteColor: sim && sim.buttons[1] ? '#1F9D55' : '#5E6773' };
       if (n === 'encoder') st.parts[i] = { note: sim && sim.lib ? 'count ' + sim.lib.encCount : '', noteColor: '#003057' };
       if (n === 'do1') st.parts[i] = { on: !!o.D1 };
+      if (n === 'pot') st.parts[i] = { value: sim ? sim.inputs.pot : 0, note: sim ? 'reads ' + Math.round(sim.inputs.pot) : '', noteColor: '#003057' };
       if (n === 'do2') st.parts[i] = { on: !!o.D2 };
       if (n === 'ultrasonic') st.parts[i] = { note: sim ? (sim.inputs.us.noTarget ? 'no echo' : Math.round(sim.inputs.us.cm) + ' cm') : '', noteColor: '#003057' };
     });
@@ -12793,7 +12915,8 @@ window.TrainerShots = {"boards_manager_win":"data:image/png;base64,iVBORw0KGgoAA
     V.keys = keys || []; V.parts = {};
     const box = h('div', { class: 'vz' }); V.el = box;
     const VZS = { pwm: ['Speed 255 of 255: 100% duty cycle, an average of about 12.0 V from the 12 V supply (dashed green line). Lower average voltage means lower speed and torque.'],
-      map: ['Average 150 cm gives speed 255. The track input is open, so competition mode holds the motor off.'], quad: ['Count -88888. Each edge on A or B is one count (quadrature decoding). B leads A, so the count decreases.'] };
+      map: ['Average 150 cm gives speed 255. The track input is open, so competition mode holds the motor off.'], quad: ['Count -88888. Each edge on A or B is one count (quadrature decoding). B leads A, so the count decreases.'],
+      timer: ['Above the threshold, but the output has timed out. It turns on again only after the knob drops below the threshold and crosses upward once more.'] };
     const make = (k, title, cap) => { const fig = h('div', { class: 'vzfig' }); const c = steadyCap(VZS[k] || [], false); c.className = 'vzcap steadycap'; const p = h('figure', { class: 'vzp', 'data-k': k }, h('figcaption', { class: 'vzh' }, title), fig, c); V.parts[k] = { fig, cap: c }; if (cap) c.set(cap); box.append(p); };
     if (V.keys.includes('pwm')) {
       make('pwm', 'PWM duty cycle');
@@ -12817,6 +12940,7 @@ window.TrainerShots = {"boards_manager_win":"data:image/png;base64,iVBORw0KGgoAA
     if (V.keys.includes('ring')) make('ring', 'Ring buffer: the last 20 readings');
     if (V.keys.includes('trace')) make('trace', 'Ultrasonic readings, last 8 s');
     if (V.keys.includes('quad')) make('quad', 'Encoder quadrature channels A and B');
+    if (V.keys.includes('timer')) make('timer', 'Threshold, edge and timer');
     box.hidden = !box.children.length;
     return box;
   }
@@ -12887,6 +13011,28 @@ window.TrainerShots = {"boards_manager_win":"data:image/png;base64,iVBORw0KGgoAA
       const dot = inp != null && inp >= 0 ? `<line x1="${X(inp)}" x2="${X(inp)}" y1="${Y(sp)}" y2="${H - b}" stroke="${C.good}" stroke-dasharray="4 4"/><line x1="${l}" x2="${X(inp)}" y1="${Y(sp)}" y2="${Y(sp)}" stroke="${C.good}" stroke-dasharray="4 4"/><circle cx="${X(inp)}" cy="${Y(sp)}" r="7" fill="${C.good}" stroke="#fff" stroke-width="2"/>` : '';
       P_.map.fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="vzsvg" role="img" aria-label="Speed against distance: 255 at 15 cm or closer, falling to 50 at 100 cm or farther.">${ticks}${curve}${svgText(X(1), Y(140), '255 at 15 cm or closer')}${svgText(X(150), Y(50) - 10, '50 at 100 cm or farther', { anchor: 'end' })}${dot}${svgText(W - r, H - 2, 'distance, cm', { anchor: 'end', fill: C.ink3 })}</svg>`;
       P_.map.cap.set(inp == null ? 'Waiting for a reading.' : inp < 0 ? 'No echo: this pass is skipped.' : `${usesAvg ? 'Average' : 'Reading'} ${inp} cm gives speed ${sp}.` + (held ? ' The track input is open, so competition mode holds the motor off.' : ''));
+    }
+    if (P_.timer) {
+      const sim = B.sim, g = sim && sim.prog && sim.prog.globals ? sim.prog.globals() : {}, code = B.code || '';
+      const pot = sim ? Math.round(sim.inputs.pot) : 0, th = +((/pot\s*>\s*(\d+)/.exec(code) || [])[1] || 300), lim = +((/>=\s*(\d+)/.exec(code) || [])[1] || 0);
+      const above = pot > th, hasOn = 'on' in g, on = hasOn ? !!g.on : null, el = on && 'startTime' in g ? Math.max(0, sim.now / 1000 - g.startTime) : 0;
+      if (B.tmWas === false && above) B.tmEdge = performance.now();
+      B.tmWas = above;
+      const edge = B.tmEdge && performance.now() - B.tmEdge < 900;
+      const W = P_.timer.fig.clientWidth || 440, l = 8, r = 8, X = v => l + v / 1023 * (W - l - r);
+      let s = `<rect x="${l}" y="26" width="${W - l - r}" height="12" rx="6" fill="${C.rule}"/><rect x="${l}" y="26" width="${Math.max(0, X(pot) - l)}" height="12" rx="6" fill="${above ? C.good : C.ink3}"/>` +
+        `<line x1="${X(th)}" x2="${X(th)}" y1="18" y2="46" stroke="${C.ink}" stroke-width="2"/>${svgText(X(th), 12, 'threshold ' + th, { anchor: 'middle', fill: C.ink, weight: 600 })}` +
+        svgText(l, 60, `pot ${pot}: ${above ? 'above' : 'below'}`, { fill: above ? C.good : C.ink2, weight: 600 }) + (edge ? svgText(W - r, 60, 'rising edge', { anchor: 'end', fill: C.mid, weight: 600 }) : '');
+      if (lim) { const f = on ? Math.min(1, el / lim) : 0;
+        s += `<rect x="${l}" y="78" width="${W - l - r}" height="12" rx="6" fill="${C.rule}"/><rect x="${l}" y="78" width="${f * (W - l - r)}" height="12" rx="6" fill="${C.mid}"/>` + svgText(l, 112, on ? `timer ${(el / 1000).toFixed(1)} of ${(lim / 1000).toFixed(0)} s` : 'timer idle', { fill: C.ink2 }); }
+      s += svgText(W - r, lim ? 112 : 84, 'DO1 ' + (o.D1 ? 'ON' : 'off'), { anchor: 'end', fill: o.D1 ? C.good : C.ink2, weight: 600 });
+      P_.timer.fig.innerHTML = `<svg viewBox="0 0 ${W} ${lim ? 120 : 92}" class="vzsvg" role="img" aria-label="Potentiometer at ${pot}, ${above ? 'above' : 'below'} the threshold of ${th}. DO1 is ${o.D1 ? 'on' : 'off'}.">${s}</svg>`;
+      const lib = sim && sim.lib, held = !!(lib && lib.compMode && !lib.gateOpen);
+      P_.timer.cap.set(held ? 'The track input is open, so competition mode holds DO1 off. Close it to see the output.'
+        : !hasOn ? (above ? 'Above the threshold.' : 'Below the threshold. Turn the knob up.')
+        : on ? (lim ? 'On, and timing.' : 'On. Nothing turns it off yet.')
+        : above && lim ? 'Above the threshold, but the output has timed out. It turns on again only after the knob drops below the threshold and crosses upward once more.'
+        : above ? 'Above the threshold.' : 'Off. Waiting for the knob to cross the threshold upward.');
     }
     if (P_.trace) {
       const W = P_.trace.fig.clientWidth || 440, H = 160, l = 34, r = 74, tp = 10, b = 22, now = performance.now(), X = ts => l + (1 - (now - ts) / 8000) * (W - l - r), Y = cm => H - b - Math.min(150, Math.max(0, cm)) / 150 * (H - tp - b);
@@ -13005,7 +13151,7 @@ window.TrainerShots = {"boards_manager_win":"data:image/png;base64,iVBORw0KGgoAA
         const ticks = [lo, Math.round(N.mean), hi].map(v => `<text x="${X(v)}" y="${Hh - 4}" text-anchor="middle" class="vzt">${v}</text>`).join('');
         fig.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" class="vzsvg" role="img" aria-label="100 readings from ${N.min} to ${N.max} cm"><rect x="${X(N.mean - N.sd)}" y="0" width="${X(N.mean + N.sd) - X(N.mean - N.sd)}" height="${Hh - 16}" fill="#E9F6EF"/><line x1="${X(N.mean)}" x2="${X(N.mean)}" y1="0" y2="${Hh - 16}" stroke="#1F9D55" stroke-width="2"/>${dots}${ticks}</svg>`;
         res.append(h('p', { class: 'obbody', html: md(`100 readings of a stationary target: mean **${N.mean.toFixed(1)} cm**, range ${N.min} to ${N.max} cm, standard deviation **${N.sd.toFixed(1)} cm** (the green band).`) }),
-          h('p', { class: 'obbody', html: md(`For independent noise, averaging N readings reduces the standard deviation by a factor of √N. The 20-reading moving average built next should hold to about **±${(N.sd / Math.sqrt(20)).toFixed(1)} cm**.`) }));
+          h('p', { class: 'obbody', html: md(`For independent noise, averaging N readings reduces the standard deviation by a factor of √N. A moving average of 20 readings, shown next, should hold to about **±${(N.sd / Math.sqrt(20)).toFixed(1)} cm**.`) }));
       };
       const start = () => {
         B.collect = []; act.replaceChildren();
@@ -13036,7 +13182,7 @@ window.TrainerShots = {"boards_manager_win":"data:image/png;base64,iVBORw0KGgoAA
     const v = h('div', { class: 'bd' });
     const st = LS.steps[Math.min(P.lesson, LS.steps.length - 1)];
     v.append(h('div', { class: 'obtop' },
-      h('div', { class: 'obtask' }, h('span', { class: 'obnum' }, '2'), h('span', null, 'Task 2: ' + TASKS[2] + (done ? '' : ', ' + LS.parts[st.part].title))),
+      h('div', { class: 'obtask' }, h('span', { class: 'obnum' }, '2'), h('span', null, 'Task 2: ' + TASKS[2] + (done ? '' : ', ' + LS.parts[st.part].title)), h('span', { class: 'obstep' }, done ? 'Activity' : `${P.lesson + 1} of ${LS.steps.length}`)),
       h('div', { class: 'obbar', role: 'progressbar', 'aria-label': 'Progress through Task 2', 'aria-valuemin': 0, 'aria-valuemax': LS.steps.length + 1, 'aria-valuenow': P.lesson }, h('i', { style: `width:${(P.lesson / (LS.steps.length + 1) * 100).toFixed(1)}%` })),
       pill = h('div', { class: 'tpill' }, h('span', { class: 'tpdot off', 'aria-hidden': 'true' }), h('span', { class: 'tptxt', role: 'status' }), h('button', { type: 'button', class: 'tqbtn', onclick: connect }, 'Connect'))));
     const left = h('section', { class: 'bdleft' }), right = h('section', { class: 'bdright', 'aria-label': 'The board and concept pictures', tabindex: '0' });
@@ -13053,6 +13199,7 @@ window.TrainerShots = {"boards_manager_win":"data:image/png;base64,iVBORw0KGgoAA
     const card = h('div', { class: 'bdcard' });
     card.append(h('h1', { class: 'obtitle', tabindex: '-1' }, st.title));
     for (const p of st.body || []) card.append(h('p', { class: 'obbody', html: md(p) }));
+    if (st.fade) card.append(h('p', { class: 'obbody bdfade', html: md('**Write this line without a model.** ' + st.fade) }));
     if (st.fig) { const f = FIG.node(st.fig); f.classList.add('bdfig'); card.append(f); }
     let meas = null;
     if (st.measure) { meas = curMeas = MEASURE[st.measure](); card.append(meas.el); }
@@ -13077,7 +13224,7 @@ window.TrainerShots = {"boards_manager_win":"data:image/png;base64,iVBORw0KGgoAA
     if (target) { ed.ghostAt = idx; ed.ghost = 'type the new line here, then press Enter'; ed.paint(); }
     else ta.readOnly = true;
     left.append(ed.wrap, ed.hint);
-    if (target) left.append(h('div', { class: 'bdtype' }, h('span', null, 'Line ' + (idx + 1)), h('code', { class: 'bdtxt', html: H.highlight(target.trim()).replace(/\n+$/, '') })));
+    if (target && !st.fade) left.append(h('div', { class: 'bdtype' }, h('span', null, 'Line ' + (idx + 1)), h('code', { class: 'bdtxt', html: H.highlight(target.trim()).replace(/\n+$/, '') })));
     if (st.watch) left.append(h('p', { class: 'bdwatch', hidden: true, html: md('**Watch:** ' + st.watch) }));
     left.append(msg);
     const foot = h('div', { class: 'obfoot bdfoot' });
@@ -13109,13 +13256,14 @@ window.TrainerShots = {"boards_manager_win":"data:image/png;base64,iVBORw0KGgoAA
       let tries = 0;
       const check = () => {
         const val = typed();
-        if (norm(val) === norm(target)) {
+        const altOk = (st.alt || []).some(x => norm(x) === norm(val));
+        if (norm(val) === norm(target) || altOk) {
           P.lesson++; save();
           const code = buildCode();
           ta.value = pre + target + post; ta.readOnly = true; ed.ghostAt = -1; ed.paint();
           ed.bands.children[idx].classList.remove('typing'); ed.bands.children[idx].classList.add('given');
           const runs = /void\s+setup\s*\(/.test(code) && /void\s+loop\s*\(/.test(code);
-          msg.className = 'bdmsg good'; msg.textContent = runs ? 'Running.' : 'Correct.';
+          msg.className = 'bdmsg good'; msg.textContent = (altOk ? 'That works too. The sketch uses the usual form, shown above. ' : '') + (runs ? 'Running.' : 'Correct.');
           if (B.tryPwm != null) { B.tryPwm = null; B.override = null; }
           if (runs) startSim(code, programAt(P.lesson).map(l => l.id));
           const w = left.querySelector('.bdwatch'); if (w) w.hidden = false;
@@ -13130,7 +13278,7 @@ window.TrainerShots = {"boards_manager_win":"data:image/png;base64,iVBORw0KGgoAA
         const a = norm(val), b = norm(target); let k = 0; while (k < a.length && a[k] === b[k]) k++;
         msg.className = 'bdmsg bad';
         msg.textContent = !a ? `Type line ${idx + 1} on the open line in the sketch, then press Enter.` : k >= b.length ? `The line is complete at "${b}". Remove the extra "${a.slice(k)}" after it.` : k >= a.length ? `So far so good. The line continues after "${a}".` : `Check what comes after "${a.slice(0, k) || 'the start'}": expected "${b.slice(k, k + 12)}".`;
-        if (tries >= 3 && !left.querySelector('.bdfill')) msg.after(h('button', { type: 'button', class: 'tqlink bdfill', onclick: () => { ta.value = pre + target + post; check(); } }, 'Type it for me'));
+        if (tries >= (st.fade ? 2 : 3) && !left.querySelector('.bdfill')) msg.after(h('button', { type: 'button', class: 'tqlink bdfill', onclick: () => { ta.value = pre + target + post; check(); } }, st.fade ? 'Show the line' : 'Type it for me'));
       };
       // Enter checks the line, unless the autocomplete list is open (then Enter picks from it)
       ed.wrap.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === ta && !ta.readOnly && !ed.popOpen()) { e.preventDefault(); e.stopPropagation(); check(); } }, true);
@@ -13148,8 +13296,9 @@ window.TrainerShots = {"boards_manager_win":"data:image/png;base64,iVBORw0KGgoAA
     const names = LS.parts[part].parts, box = h('div', { class: 'bdmanual' });
     const holdBtn = (n, label) => { const b = h('button', { type: 'button', class: 'obhold small' }, label); const on = v => { B.manual.b[n] = v; b.classList.toggle('down', !!v); }; b.addEventListener('pointerdown', e => { e.preventDefault(); on(1); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, () => on(0))); return b; };
     if (names.includes('button4')) box.append(holdBtn(4, 'Hold input 4'));
-    if (names.includes('plugs')) { const b = h('button', { type: 'button', class: 'obtog', 'aria-pressed': String(!!B.manual.b[1]), onclick: () => { B.manual.b[1] = B.manual.b[1] ? 0 : 1; b.classList.toggle('on', !!B.manual.b[1]); b.setAttribute('aria-pressed', String(!!B.manual.b[1])); } }, 'Track closed'); b.classList.toggle('on', !!B.manual.b[1]); box.append(b); }
+    if (names.includes('plugs') || LS.parts[part].track) { const b = h('button', { type: 'button', class: 'obtog', 'aria-pressed': String(!!B.manual.b[1]), onclick: () => { B.manual.b[1] = B.manual.b[1] ? 0 : 1; b.classList.toggle('on', !!B.manual.b[1]); b.setAttribute('aria-pressed', String(!!B.manual.b[1])); } }, 'Track closed'); b.classList.toggle('on', !!B.manual.b[1]); box.append(b); }
     if (names.includes('ultrasonic')) { const s = h('input', { type: 'range', min: 5, max: 150, value: B.manual.us, 'aria-label': 'Distance in front of the ultrasonic sensor, cm', oninput: e => { B.manual.us = +e.target.value; } }); box.append(h('label', { class: 'oblbl' }, 'Distance ', s)); }
+    if (names.includes('pot')) { const s = h('input', { type: 'range', min: 0, max: 1023, value: B.manual.pot, 'aria-label': 'Potentiometer position, 0 to 1023', oninput: e => { B.manual.pot = +e.target.value; } }); box.append(h('label', { class: 'oblbl' }, 'Knob ', s)); }
     if (part === 'enc') { box.append(h('button', { type: 'button', class: 'tqbtn', onclick: () => B.manual.enc -= 6 }, 'Turn back'), h('button', { type: 'button', class: 'tqbtn', onclick: () => B.manual.enc += 6 }, 'Turn forward')); }
     const wrap = h('div', { class: 'bdmanualw' }, h('p', { class: 'obhint' }, 'No Teensy connected. Simulated inputs:'), box);
     const upd = () => { wrap.hidden = S.ready; }; upd(); wrap._upd = upd;
@@ -13160,7 +13309,10 @@ window.TrainerShots = {"boards_manager_win":"data:image/png;base64,iVBORw0KGgoAA
     const A = LS.activity, out = [];
     out.push(h('div', { class: 'bdcard' }, h('h1', { class: 'obtitle', tabindex: '-1' }, A.title), ...A.body.map(p => h('p', { class: 'obbody', html: md(p) })),
       h('ul', { class: 'oblist' }, A.requirements.map(r => h('li', { html: md(r) })))));
-    const src = P.activity || (window.TrainerSketches || {}).T2_Ultrasonic_Motor_Control || '';
+    // start from the distance-to-speed sketch the student typed in Part 4 (the Canvas sketch can be loaded instead)
+    const p4 = (() => { const i = LS.steps.findIndex(s => s.op && s.op[2] === 'wait'); return '// Encoder activity. Starting point: the distance-to-speed sketch from Part 4.\n' + programAt(i + 1).map(l => l.text).join('\n') + '\n'; })();
+    const canvasSrc = (window.TrainerSketches || {}).T2_Ultrasonic_Motor_Control || '';
+    const src = P.activity || p4;
     const ed = codeEditor(src, { label: 'Sketch for the encoder activity' }), ta = ed.ta;
     ta.addEventListener('input', () => { P.activity = ta.value; save(); });
     const msg = h('div', { class: 'bdmsg', role: 'status' });
@@ -13174,12 +13326,64 @@ window.TrainerShots = {"boards_manager_win":"data:image/png;base64,iVBORw0KGgoAA
     } }, 'Check it');
     const hints = h('details', { class: 'bdhints' }, h('summary', null, 'Hints'), h('ol', null, A.hints.map(x => h('li', { html: md(x) }))));
     const fin = h('div', { class: 'obrow', hidden: !P.actPass }, logBtn(2), h('button', { type: 'button', class: 'tpbtn', onclick: () => { P.done.t2 = true; save(); stopSim(); send('MODE IDLE'); setLocked(); render(); } }, 'Finish Task 2 and open the Logic Sandbox'));
-    out.push(ed.wrap, ed.hint, h('div', { class: 'obrow' }, run, chk, h('button', { type: 'button', class: 'tqlink', onclick: () => { P.lesson = LS.steps.length - 1; save(); render(); } }, 'Back to the last step')), msg, hints, fin, h('div', { style: 'height:24px' }));
+    out.push(ed.wrap, ed.hint, h('div', { class: 'obrow' }, run, chk, h('button', { type: 'button', class: 'tqlink', onclick: () => { P.lesson = LS.steps.length - 1; save(); render(); } }, 'Back to the last step')),
+      h('div', { class: 'obrow' }, h('span', { class: 'obhint' }, 'Replace the sketch with a starting point:'), h('button', { type: 'button', class: 'tqlink', onclick: () => { ta.value = p4; ta.dispatchEvent(new Event('input')); run.click(); } }, 'Part 4 sketch'), h('button', { type: 'button', class: 'tqlink', onclick: () => { ta.value = canvasSrc; ta.dispatchEvent(new Event('input')); run.click(); } }, 'Canvas ultrasonic sketch')), msg, hints, fin, h('div', { style: 'height:24px' }));
     setTimeout(() => { msg.textContent = startSim(ta.value) ? 'Running. Edit the sketch, then press Run.' : 'Does not compile. ' + B.err; }, 0);
     return out;
   }
 
   // ================================================================== Tasks 3 and 4: the sandbox is open
+  // Support around the two independent tasks. The assignments are unchanged: these add a place to
+  // start, an order to work in, and a check that says when each requirement is met.
+  const checkList = (el, checks) => el.replaceChildren(h('ul', { class: 'obsum trchk' }, checks.map(c => h('li', { class: c.ok === true ? 'ok' : c.ok === false ? 'bad' : 'man' }, h('span', { html: md(c.text) })))));
+  function checkBtn(label, run, key) {
+    const res = h('div', { role: 'status' }), from = h('span', { class: 'obhint' });
+    const b = h('button', { type: 'button', class: 'tpbtn', onclick: () => {
+      const s = H.source(); from.textContent = 'Checked ' + s.from + '.';
+      let r; try { r = run(s.code); } catch (e) { r = { pass: false, checks: [{ ok: false, text: 'The check could not run: ' + e.message }] }; }
+      (P.chk = P.chk || {})[key] = !!r.pass; save();
+      checkList(res, r.checks.concat(r.pass ? [{ ok: true, text: '**All checks pass.**' }] : []));
+    } }, label);
+    return h('div', { class: 'trcheck' }, h('div', { class: 'obrow' }, b, (P.chk || {})[key] ? h('span', { class: 'obtick ok' }, 'Passed earlier') : null, from), res);
+  }
+  const stepsList = items => h('ol', { class: 'trsteps' }, items.map(([title, ...kids]) => h('li', null, h('b', null, title), ...kids)));
+  function supportT3() {
+    const p5 = buildCode();
+    const starter = () => H.G.example('Task 3 starter: one output', 'One machine for DO1. OFF waits for the potentiometer to rise past 250, then ON drives DO1. The 10 s timeout and the way back to OFF are not built yet.', {
+      machines: [{ name: 'Output1', states: [['Off', 40, 60], ['On', 300, 60, [{ k: 'dout', o: 'D1' }]], ['Spent', 560, 60]], trans: [['Off', 'On', [{ k: 'sensor', s: 'pot', op: '>', val: 250 }]]] }] });
+    return h('div', { class: 'trsupport' }, h('h4', null, 'Start here'), stepsList([
+      ['Get one output working.', h('p', { html: md('Part 5 of Task 2 built this exact pattern for DO1: a threshold, a rising edge and a `millis()` timer. Start from that sketch and change the timer to 10 s. Or build it as a diagram: the starter has the three states and the first arrow, and needs the timeout and the way back.') }),
+        h('div', { class: 'obrow' }, h('button', { type: 'button', class: 'tqbtn', onclick: () => H.openSketch('// Task 3, step 1: one timed output. From Task 2, Part 5.\n' + p5, 'Task 3: one timed output') }, 'Open my Part 5 sketch in the Code page'), h('button', { type: 'button', class: 'tqbtn', onclick: () => H.openDiagram(starter()) }, 'Open a one-output starter in the State Builder')),
+        checkBtn('Check one output', code => window.TrainerTests.timedOutputs(code, 1), 't3one')],
+      ['Copy it three times.', h('p', { html: md('Each output gets its own threshold, its own on/off state and its own start time. The four copies run side by side and never refer to each other. In the State Builder, that is four machines.') }),
+        checkBtn('Check all four outputs', code => window.TrainerTests.timedOutputs(code, 4), 't3four')],
+      ['Run it on the kit.', h('p', { html: md('Run **Stress tests** on the Analysis page (contact bounce and a track dropout), then upload the sketch with **Copy for Arduino IDE** and repeat the test by hand: turn the knob up slowly, wait for each timeout, pull a banana plug.') })],
+    ]), h('p', { class: 'obhint' }, 'The checks run in the simulator on whichever is active in the sandbox: the State Builder diagram or the Code page. They ramp the potentiometer and time each output, so any four increasing thresholds pass.'));
+  }
+  function supportT4() {
+    const starter = () => H.G.example('Task 4 starter: three states', 'WAITING until the track holds closed for 0.1 s, then ACTIVE with DO1 on. The way from ACTIVE to RESETTING and back to WAITING is not built yet.', {
+      machines: [{ name: 'Robot', states: [['Waiting', 40, 60], ['Active', 300, 60, [{ k: 'dout', o: 'D1' }]], ['Resetting', 560, 60]], trans: [['Waiting', 'Active', [{ k: 'track', is: 'closed', ms: 100 }]]] }] });
+    const REQ = [['Must not activate unless the circuit is closed', ['Bump before the match', 'Long wait before activation', 'Contact bounce at the start'], 0],
+      ['Must activate, and run for the 40 s match', ['Clean match'], 1], ['Must deactivate immediately when the circuit opens', ['Track dropout mid-match'], 2], ['Must reactivate and run normally again', ['Second match, no reset'], null]];
+    const run = code => {
+      const T = window.TrainerTests, st = T.competitionStatic(code); if (st.checks.length === 1 && !st.checks[0].ok) return st;
+      const one = T.competitionRun(code), stress = H.stress(code), checks = [];
+      for (const [label, names, k] of REQ) {
+        const rs = names.map(n => stress.find(x => x.name === n)).filter(Boolean), own = k != null ? one.checks[k] : null;
+        const bad = rs.filter(x => x.status === 'flag' || x.status === 'error'), ok = !bad.length && (!own || own.ok) && (rs.some(x => x.status === 'pass') || (own && own.ok));
+        checks.push({ ok, text: `**${label}.** ` + (ok ? (own ? own.text + ' ' : '') + `Stress tests passed: ${rs.filter(x => x.status === 'pass').map(x => x.name).join(', ') || 'none applied'}.` : [own && !own.ok ? own.text : '', ...bad.map(x => `${x.name}: ${x.summary}`)].filter(Boolean).join(' ')) });
+      }
+      checks.push({ ok: st.checks[1].ok, text: '**At least three states.** ' + st.checks[1].text }, { ok: st.checks[0].ok && st.checks[2].ok && st.checks[3].ok, text: '**Safety features.** ' + [st.checks[0], st.checks[2], st.checks[3]].map(c => c.text).join(' ') });
+      return { pass: checks.every(c => c.ok), checks };
+    };
+    return h('div', { class: 'trsupport' }, h('h4', null, 'Start here'), stepsList([
+      ['Name the states and what each one drives.', h('p', { html: md('Decide the states first, on paper: what the robot does in each one, and what ends it. The starter diagram has WAITING, ACTIVE and RESETTING and the first arrow. Rename the states, add outputs, and draw the remaining arrows. The diagram is also the state diagram deliverable.') }),
+        h('div', { class: 'obrow' }, h('button', { type: 'button', class: 'tqbtn', onclick: () => H.openDiagram(starter()) }, 'Open a three-state starter in the State Builder'))],
+      ['Check it against the requirements.', h('p', { html: md('Each requirement below is tested in the simulator: a clean 40 s match, a bump before the match, a 3 minute wait, contact bounce, a track dropout and a second match with no reset.') }),
+        checkBtn('Check the requirements', run, 't4')],
+      ['Run the shakedown on a track.', h('p', { html: md('The simulator tests the logic, not the wiring. Follow the shakedown test below with no laptop connected, and record every attempt.') })],
+    ]), h('p', { class: 'obhint' }, 'The check runs on whichever is active in the sandbox: the State Builder diagram or the Code page. It looks for an enum to count states. The graders accept any clear structure.'));
+  }
   function openView() {
     const v = h('div', { class: 'opn' });
     const doc = h('article', { class: 'trdoc' });
@@ -13188,6 +13392,7 @@ window.TrainerShots = {"boards_manager_win":"data:image/png;base64,iVBORw0KGgoAA
       const t = TC.tasks.find(x => x.id === id), b = t.brief;
       const sec = h('section', { class: 'trsec' }, h('h3', null, `Task ${t.num}: ${t.title}`), h('p', { html: md(t.sum) }));
       if (t.warn) sec.append(h('p', { class: 'trwarn', html: md(t.warn) }));
+      sec.append(id === 't3' ? supportT3() : supportT4(), h('h4', { class: 'trasg' }, 'The assignment'));
       const list = (title, items) => h('div', null, h('h4', null, title), h('ul', null, items.map(x => h('li', { html: md(x) }))));
       sec.append(list('Hardware', b.hardware), list('Requirements', b.requirements));
       if (b.think) sec.append(h('details', null, h('summary', null, 'How to think about this problem'), h('ul', null, b.think.map(x => h('li', { html: md(x) })))));
@@ -15074,6 +15279,11 @@ window.TrainerShots = {"boards_manager_win":"data:image/png;base64,iVBORw0KGgoAA
     store, highlight, setPage,
     status: (m, k) => setStatus(m, k),
     codeText: () => ta.value,
+    // the sketch the sandbox would run now: the State Builder's generated code, or the Code page
+    source: () => { let code = ta.value, from = 'the Code page'; try { if (isB()) { SB.fresh(); code = SB.generated().code; from = 'the State Builder diagram'; } } catch (_) { } return { code, from }; },
+    stress: code => { const c = compile(code); const cfg = scenarioCfg(C.standardMatch(2), END_US); return C.stressTests(c, [...cfg.script, ...cfg.extra], { ...cfg.inputs }); },
+    G: SG,
+    openDiagram(p, msg) { go('builder'); SB.open(p, msg || `Opened "${p.name}". Restore previous diagram brings back the one that was replaced.`); },
     openSketch(src, title) {
       go('code');
       if (ta.value.trim() && ta.value !== src) { app.undo = { src: ta.value, script: JSON.parse(JSON.stringify(app.script || [])) }; $('#restore').style.display = ''; }

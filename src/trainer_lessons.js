@@ -10,6 +10,7 @@
 // given: lines the Trainer adds without typing (closing braces, moving a line), same op form.
 // The sketch compiles after every step, so the boards always run what is on screen.
 // part: which kit parts the live board shows. show: firmware sensors to read [us, lidar].
+// fade: the line to type is described, not shown. It appears as a hint after a wrong try.
 'use strict';
 (function () {
   const L = window.TrainerLessons = {};
@@ -19,14 +20,15 @@
     button: { title: 'Part 2: Respond to a switch', parts: ['motor', 'button4'] },
     safety: { title: 'Part 3: The track input', parts: ['motor', 'button4', 'plugs'] },
     sense: { title: 'Part 4: Distance sets speed', parts: ['motor', 'ultrasonic'], sens: [1, 0] },
-    filter: { title: 'Part 5: Filter the sensor', parts: ['motor', 'ultrasonic'], sens: [1, 0] },
+    filter: { title: 'Part 4: Distance sets speed', parts: ['motor', 'ultrasonic'], sens: [1, 0] },
+    timer: { title: 'Part 5: A timed output', parts: ['pot', 'do1'], track: true },
     enc: { title: 'Activity', parts: ['motor', 'encoder', 'do1', 'do2'] },
   };
 
   L.steps = [
     // ---------------------------------------------------------------- Part 1
     { part: 'motor', title: 'Include the library',
-      body: ['The first line includes the me2110 library, which encodes how the driver board is wired.', 'Handling the messiness of physical inputs, such as switch bounce, and complying with the competition rules would normally take substantial code. The me2110 library implements both, and each takes a single line. Sensor smoothing is built by hand in Part 5 so the method is clear.', 'The steps that follow cover the concepts behind a competition-ready robot. The trainer sketch stays on the Teensy: the sketch typed here runs in the browser and drives the physical board through it.'],
+      body: ['The first line includes the me2110 library, which encodes how the driver board is wired.', 'Handling the messiness of physical inputs, such as switch bounce, and complying with the competition rules would normally take substantial code. The me2110 library implements both, and each takes a single line. Part 5 builds a timed output by hand, because Task 3 needs four of them.', 'The steps that follow cover the concepts behind a competition-ready robot. The trainer sketch stays on the Teensy: the sketch typed here runs in the browser and drives the physical board through it.'],
       op: ['add', 'top', 'inc', '#include <me2110.h>'] },
     { part: 'motor', title: 'Instantiate the robot object',
       body: ['This line creates `robot`, an instance of the `me2110` class. Every command to the board is a method call on it, such as `robot.moveMotor(...)`.'],
@@ -63,9 +65,6 @@
       body: ['`else` executes when the condition is false. Convert the closing brace into an `else`.'],
       op: ['replace', 'ifEnd', '  } else {'], given: [['add', 'ifEnd', 'stop', '    robot.moveMotor(1, 1, 0);'], ['add', 'stop', 'elseEnd', '  }']],
       watch: 'Press and release: the highlight alternates between the `if` and `else` branches. The motor now runs only while the button is held.' },
-    { part: 'button', title: 'Reverse instead of stopping', viz: ['path'],
-      body: ['Change the `else` branch to drive the motor in reverse.'],
-      op: ['replace', 'stop', '    robot.moveMotor(1, 2, 150);'], watch: 'Held: forward. Released: reverse.' },
 
     // ---------------------------------------------------------------- Part 3
     { part: 'safety', title: 'The track input gates every output', viz: ['path', 'gate'],
@@ -96,40 +95,59 @@
       op: ['add', 'drive', 'wait', '  delay(50);'], watch: 'Hold a hand still and watch the gray trace: the readings still fluctuate. That is sensor noise, and the motor speed follows it.' },
     { part: 'sense', title: 'Measure the noise', viz: ['trace'], explain: true, measure: 'noise',
       body: ['Hold a flat target, such as a book, still about 50 cm from the sensor, then record 100 readings (about 5 seconds).', 'With nothing moving, all variation between readings is noise.'] },
+    { part: 'filter', title: 'Smooth it with a moving average', viz: ['ring', 'trace'], explain: true,
+      body: ['A moving average suppresses the noise: keep the last 20 readings (one second of data) in an array and drive the motor from their mean. The Trainer has added those lines. Nothing to type here: the Canvas Task 2 sketch already contains this code.', '`slot` cycles from 0 to 19 and wraps around, so each new reading overwrites the oldest. This structure is a ring buffer. `total` is updated incrementally, which avoids re-adding all 20 values on every pass.'],
+      given: [['add', 'obj', 'n', 'const int N = 20;'], ['add', 'n', 'arr', 'int readings[N];'], ['add', 'arr', 'slot', 'int slot = 0;'], ['add', 'slot', 'total', 'long total = 0;'],
+        ['add', 'skip', 'sub', '  total = total - readings[slot];'], ['add', 'sub', 'store', '  readings[slot] = d;'], ['add', 'store', 'add', '  total = total + d;'], ['add', 'add', 'wrap', '  slot = (slot + 1) % N;'], ['add', 'wrap', 'avg', '  int average = total / N;'],
+        ['replace', 'speed', '  int speed = map(constrain(average, 15, 100), 100, 15, 50, 255);']],
+      watch: 'Hold a hand still: the dark average trace stays flat while the gray readings fluctuate. Move it: the average follows with about half a second of lag. Lag is the cost of filtering.' },
 
-    // ---------------------------------------------------------------- Part 5
-    { part: 'filter', title: 'Store the last 20 readings', viz: ['ring', 'trace'],
-      body: ['A moving average suppresses the noise: keep the last 20 readings (one second of data) and use their mean. These declarations go above `setup()` so they persist between passes.'],
-      op: ['add', 'obj', 'n', 'const int N = 20;'] },
-    { part: 'filter', title: 'An array to hold them', viz: ['ring', 'trace'],
-      body: ['An array is an indexed block of variables, `readings[0]` through `readings[19]`.'],
-      op: ['add', 'n', 'arr', 'int readings[N];'] },
-    { part: 'filter', title: 'Track the write position', viz: ['ring', 'trace'], body: ['`slot` cycles from 0 to 19 and wraps around, so each new reading overwrites the oldest. This structure is a ring buffer.'],
-      op: ['add', 'arr', 'slot', 'int slot = 0;'] },
-    { part: 'filter', title: 'Maintain a running total', viz: ['ring', 'trace'], body: ['Updating the sum incrementally avoids re-adding all 20 values on every pass.'],
-      op: ['add', 'slot', 'total', 'long total = 0;'] },
-    { part: 'filter', title: 'Subtract the oldest reading', viz: ['ring', 'trace'], body: ['Inside `loop()`, after the -1 check.'],
-      op: ['add', 'skip', 'sub', '  total = total - readings[slot];'] },
-    { part: 'filter', title: 'Store the newest reading', viz: ['ring', 'trace'],
-      op: ['add', 'sub', 'store', '  readings[slot] = d;'] },
-    { part: 'filter', title: 'Add it to the total', viz: ['ring', 'trace'],
-      op: ['add', 'store', 'add', '  total = total + d;'] },
-    { part: 'filter', title: 'Advance the slot', viz: ['ring', 'trace'], body: ['`%` is the modulo operator: when `slot` reaches 20 it wraps to 0.'],
-      op: ['add', 'add', 'wrap', '  slot = (slot + 1) % N;'] },
-    { part: 'filter', title: 'Compute the average', viz: ['ring', 'trace'],
-      op: ['add', 'wrap', 'avg', '  int average = total / N;'] },
-    { part: 'filter', title: 'Use the average', viz: ['map', 'trace'],
-      body: ['Change the speed calculation to use `average` instead of `d`.'],
-      op: ['replace', 'speed', '  int speed = map(constrain(average, 15, 100), 100, 15, 50, 255);'], watch: 'Hold a hand still: the dark average trace stays flat while the gray readings fluctuate. Move it: the average follows with about half a second of lag. Lag is the cost of filtering.' },
-    { part: 'filter', title: 'This is the core of the Canvas sketch', viz: ['ring', 'trace'], explain: true,
-      body: ['The full Canvas Task 2 sketch adds three features to this one: trend detection (forward as the target recedes, reverse as it approaches), a minimum-distance stop with hysteresis, and tolerance for occasional missed echoes.', 'Next, run the full Canvas sketch in the simulator and on the physical board, then adapt it so the encoder drives the motor.'] },
+    // ---------------------------------------------------------------- Part 5: one timed output, the building block of Task 3
+    { part: 'timer', title: 'A new problem: one timed output', explain: true, viz: ['timer'],
+      body: ['Task 3 turns on four outputs as the potentiometer turns, each for a limited time. Part 5 builds one of them. Everything Task 3 needs is in these lines: a threshold, an edge, and a timer that does not block.', 'The distance logic has been cleared from `loop()`. With the #3 Power Switch OFF, wire the potentiometer to **#12** and a solenoid to **DO1** on #6. Keep the banana plugs on **#1**.'],
+      fig: 'pot', given: [['remove', 'n'], ['remove', 'arr'], ['remove', 'slot'], ['remove', 'total'], ['remove', 'd'], ['remove', 'skip'], ['remove', 'sub'], ['remove', 'store'], ['remove', 'add'], ['remove', 'wrap'], ['remove', 'avg'], ['remove', 'speed'], ['remove', 'drive'], ['remove', 'wait']] },
+    { part: 'timer', title: 'Read the potentiometer', viz: ['timer'],
+      body: ['`readPOT()` returns the knob position as a number from 0 to about 1023.'],
+      op: ['add', 'loop', 'pot', '  int pot = robot.readPOT();'] },
+    { part: 'timer', title: 'Compare it to a threshold', viz: ['timer'],
+      body: ['A comparison evaluates to true or false. A `bool` variable stores that result: true while the knob is above 300.'],
+      op: ['add', 'pot', 'above', '  bool above = pot > 300;'] },
+    { part: 'timer', title: 'Drive the output from the level', viz: ['timer'],
+      body: ['Send `above` straight to DO1. Close the track input, then turn the knob past the threshold and back.'],
+      op: ['add', 'above', 'out', '  robot.digital(1, above);'], watch: 'DO1 follows the level: on for as long as the knob stays above 300. Task 3 needs something different: on at the moment of crossing, and off after a set time even if the knob stays up.' },
+    { part: 'timer', title: 'Remember whether the output is on', viz: ['timer'],
+      body: ['The output needs a state of its own, separate from the knob. Declare it above `setup()`, so it keeps its value between passes through `loop()`.'],
+      op: ['add', 'obj', 'on', 'bool on = false;'] },
+    { part: 'timer', title: 'Remember when it turned on', viz: ['timer'],
+      body: ['`millis()` returns the number of milliseconds since power-up. Storing its value marks a moment in time. The type is `unsigned long`, because the count outgrows an `int` within about a minute.'],
+      op: ['add', 'on', 'start', 'unsigned long startTime = 0;'] },
+    { part: 'timer', title: 'Detect the rising edge', viz: ['timer'],
+      body: ['Detecting a crossing takes two readings: this pass and the one before it. The Trainer has added `wasAbove` above `setup()` to hold the previous result.', 'A rising edge is the single pass where the comparison is true now and was false on the previous pass. `!` means not, and `&&` means and. The closing brace is added automatically.'],
+      op: ['add', 'above', 'edge', '  if (above && !wasAbove) {'], given: [['add', 'start', 'was', 'bool wasAbove = false;'], ['add', 'edge', 'edgeEnd', '  }']] },
+    { part: 'timer', title: 'On the edge, turn the output on', viz: ['timer'], fade: 'Inside the `if`, set `on` to true. The line is not shown this time: write it, then press Enter.',
+      op: ['add', 'edge', 'setOn', '    on = true;'], alt: ['on = 1;'] },
+    { part: 'timer', title: 'On the edge, record the time', viz: ['timer'], fade: 'On the next line, store the current time, `millis()`, in `startTime`.',
+      op: ['add', 'setOn', 'stamp', '    startTime = millis();'] },
+    { part: 'timer', title: 'Update the memory', viz: ['timer'],
+      body: ['After the `if`, copy this pass\'s result into `wasAbove`, ready for the next pass. If this line came before the `if`, the two would always be equal and the edge would never be seen.'],
+      op: ['add', 'edgeEnd', 'keep', '  wasAbove = above;'] },
+    { part: 'timer', title: 'Drive the output from its state', viz: ['timer'], fade: 'Change the last line of `loop()` so DO1 follows `on` instead of `above`.',
+      op: ['replace', 'out', '  robot.digital(1, on);'], watch: 'Turn the knob up: DO1 turns on at the crossing and now stays on, even with the knob turned back down. Nothing turns it off yet.' },
+    { part: 'timer', title: 'Time out after 3 seconds', viz: ['timer'],
+      body: ['Elapsed time is the current time minus the start time. When the output is on and 3000 ms have passed, it is time to turn it off. This check runs on every pass and never waits, so the rest of `loop()` keeps running. `delay(3000)` would freeze the whole sketch instead. Task 3 uses 10 s.'],
+      op: ['add', 'edgeEnd', 'late', '  if (on && millis() - startTime >= 3000) {'], given: [['add', 'late', 'lateEnd', '  }']] },
+    { part: 'timer', title: 'Turn the output off', viz: ['timer'], fade: 'Inside the new `if`, set `on` to false.',
+      op: ['add', 'late', 'setOff', '    on = false;'], alt: ['on = 0;'],
+      watch: 'Turn the knob up and leave it there: DO1 turns on for 3 seconds, then off, and stays off. It turns on again only after the knob goes back below 300 and crosses upward once more. Open the track input while DO1 is on: competition mode turns it off at once.' },
+    { part: 'timer', title: 'This is one output of Task 3', viz: ['timer'], explain: true,
+      body: ['Task 3 is four copies of this pattern running side by side in `loop()`, one per output. Each copy has its own threshold, its own `on`, its own `startTime` and its own `wasAbove`. The copies never need to know about each other.', 'Three ideas carry over to every controller in this course: act on **edges**, not levels. Keep **state** in variables that outlive one pass. Measure time with **millis()**, never `delay()`.', 'Next: the encoder activity, starting from the distance-to-speed sketch from Part 4.'] },
   ];
 
   // The encoder activity: free editing, judged by the simulator check and the live board.
   L.activity = {
     title: 'Activity: encoder control of a motor',
     viz: ['quad'],
-    body: ['Adapt the Canvas ultrasonic sketch so the encoder controls the motor. The sketch runs in the simulator and on the physical board as it is edited.'],
+    body: ['Change the distance-to-speed sketch from Part 4 so the encoder controls the motor. The sketch runs in the simulator and on the physical board as it is edited. This is the Canvas Task 2 activity: the full Canvas ultrasonic sketch can be loaded as the starting point instead.'],
     requirements: [
       'Clockwise rotation drives the motor forward, with speed proportional to the count; counterclockwise drives it in reverse.',
       'A deadband around zero (the home position) stops the motor.',
@@ -137,11 +155,14 @@
       'Control is smooth and proportional across the range.',
     ],
     hints: [
-      'Remove the whole moving-average system: numReadings, usReadings[], readIndex, usTotal, usAverage, the seeding loop in setup() and the ring-buffer update in loop(). The encoder count is already exact.',
-      'Remove the no-echo timeout handling. The encoder never times out.',
-      'Add the encoder setup: an encHandler() function that calls robot.doEncoder(), and attachInterrupt() for pins 2 and 3 in setup().',
-      'Read robot.encoderCount() where the sketch read the ultrasonic sensor.',
-      'Retune the thresholds: counts are not centimeters. Choose the home deadband and the count that maps to full speed.',
+      'Remove the ultrasonic lines: the `readUltrasonic()` read, the -1 check and `delay(50)`. The encoder count is exact and never times out, and the check does not allow `delay()`.',
+      'Add the encoder setup. Above `setup()`: `void encHandler() { robot.doEncoder(); }`. Inside `setup()`: `attachInterrupt(digitalPinToInterrupt(2), encHandler, CHANGE);` and the same line for pin 3.',
+      'In `loop()`, read the position: `long count = robot.encoderCount();`. Positive is clockwise, negative is counterclockwise.',
+      'Three cases cover everything, like the `if` and `else` from Part 2: `count` above the deadband (forward), below the negative deadband (reverse), otherwise stop. `else if (...)` adds the middle case.',
+      'Speed from distance used `map(constrain(d, 15, 100), 100, 15, 50, 255)`. Speed from count is the same idea: constrain the size of the count, then map it onto a speed range. `abs(count)` gives the size without the sign.',
+      'Counts are not centimeters. Choose the deadband (for example 5 counts) and the count that gives full speed (for example 100).',
+      'Set DO1 and DO2 in each of the three cases, so neither is left on from an earlier case.',
+      'Starting from the Canvas sketch instead: remove the whole moving-average system (numReadings, usReadings[], readIndex, usTotal, usAverage, the seeding loop in setup() and the ring-buffer update in loop()) and the no-echo timeout handling first.',
     ],
   };
 })();
