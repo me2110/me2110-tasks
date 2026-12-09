@@ -247,7 +247,7 @@
       const x0 = LABEL_W, x1 = W - 8, t0 = now - SPAN, X = t => x0 + (t - t0) / SPAN * (x1 - x0);
       ctx.font = '11px "Roboto Flex", Roboto, system-ui, sans-serif'; ctx.strokeStyle = COL.grid; ctx.fillStyle = COL.muted; ctx.lineWidth = 1;
       // axis: one gridline per second, labeled as seconds ago
-      for (let s = 10; s >= 0; s--) { const x = Math.round(X(now - s * 1000)) + 0.5; ctx.beginPath(); ctx.moveTo(x, AXIS_H - 4); ctx.lineTo(x, H); ctx.stroke(); if (s % 2 === 0) ctx.fillText(s ? `-${s}s` : 'now', x + 3, 12); }
+      for (let s = 10; s >= 0; s--) { const x = Math.round(X(now - s * 1000)) + 0.5; ctx.beginPath(); ctx.moveTo(x, AXIS_H - 4); ctx.lineTo(x, H); ctx.stroke(); if (s % 2 === 0) { if (s) ctx.fillText(`-${s}s`, x + 3, 12); else { ctx.textAlign = 'right'; ctx.fillText('now', x - 3, 12); ctx.textAlign = 'left'; } } }
       const top = AXIS_H + 4, hh = RH - 8;
       ctx.fillStyle = COL.text; ctx.fillText(o.label, 8, AXIS_H + RH / 2 + 4);
       ctx.fillStyle = '#f3f1ea'; ctx.fillRect(x0, top, x1 - x0, hh);
@@ -415,7 +415,7 @@
       const L = w.key === 'lidar';
       const tr = tlTrace({ label: L ? 'LIDAR reads' : 'Ultrasonic reads', unit: w.unit, get: () => S.ready ? S[w.key] : null, cap: L ? 1000 : Infinity,
         bad: q => q < 0 || q >= 8190, empty: 'Connect the Teensy to plot readings.',
-        note: L ? 'Plotted the same way as the Logic Sandbox timeline. Red ticks mark reads of 8190 (no target) or -1 (no sensor). Values past 1000 mm are clipped to the top edge.' : 'Plotted the same way as the Logic Sandbox timeline. Red ticks mark reads of -1 (no echo).' });
+        note: L ? 'The last 10 seconds of readings, in the same format as the Logic Sandbox timeline. Red ticks mark reads of 8190 (no target) or -1 (no sensor). Values past 1000 mm are clipped to the top edge.' : 'The last 10 seconds of readings, in the same format as the Logic Sandbox timeline. Red ticks mark reads of -1 (no echo).' });
       return { el: h('div', { class: 'obcenter' }, v, t, tr.el), stop: tr.stop, tick() {
         const x = S[w.key];
         v.replaceChildren(big(x == null ? '–' : x === w.none ? 'none' : String(x), x == null || x === w.none ? '' : w.unit));
