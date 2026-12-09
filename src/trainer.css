@@ -355,9 +355,9 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 @keyframes wlflow { to { stroke-dashoffset: -18; } }
 @media (prefers-reduced-motion: reduce) { .wlflow { animation: none; } }
 .wlq { border-top: 1px solid var(--rule); padding-top: 10px; }
-.wlqq { margin: 0 0 8px; font-weight: 600; font-size: 16px; color: #1E2329; }
+.wlqq { white-space: normal; overflow-wrap: break-word; margin: 0 0 8px; font-weight: 600; font-size: 16px; color: #1E2329; }
 .wlopts { display: flex; flex-wrap: wrap; gap: 8px; }
-.wlopt { min-height: 40px; padding: 6px 14px; border: 1px solid #C9CED6; border-radius: 8px; background: #fff; font: 500 15px "Roboto Flex", system-ui, sans-serif; color: #1E2329; cursor: pointer; }
+.wlopt { white-space: normal; text-align: left; min-height: 40px; padding: 6px 14px; border: 1px solid #C9CED6; border-radius: 8px; background: #fff; font: 500 15px "Roboto Flex", system-ui, sans-serif; color: #1E2329; cursor: pointer; }
 .wlopt.ok { background: #E9F6EF; border-color: #1F9D55; }
 .wlopt.bad { background: #FBECEA; border-color: #D33A2C; }
 .wlfb { margin: 8px 0 0; }
@@ -402,3 +402,5 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .steadycap { display: grid; }
 .steadycap > span { grid-area: 1 / 1; }
 .steadycap .scsz { visibility: hidden; }
+.tltracew { align-self: stretch; width: 100%; min-width: 0; margin-top: 12px; }
+.tltrace { display: block; width: 100%; background: #fff; border: 1px solid var(--rule); border-radius: 12px; }

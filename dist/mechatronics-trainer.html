@@ -1455,9 +1455,9 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 @keyframes wlflow { to { stroke-dashoffset: -18; } }
 @media (prefers-reduced-motion: reduce) { .wlflow { animation: none; } }
 .wlq { border-top: 1px solid var(--rule); padding-top: 10px; }
-.wlqq { margin: 0 0 8px; font-weight: 600; font-size: 16px; color: #1E2329; }
+.wlqq { white-space: normal; overflow-wrap: break-word; margin: 0 0 8px; font-weight: 600; font-size: 16px; color: #1E2329; }
 .wlopts { display: flex; flex-wrap: wrap; gap: 8px; }
-.wlopt { min-height: 40px; padding: 6px 14px; border: 1px solid #C9CED6; border-radius: 8px; background: #fff; font: 500 15px "Roboto Flex", system-ui, sans-serif; color: #1E2329; cursor: pointer; }
+.wlopt { white-space: normal; text-align: left; min-height: 40px; padding: 6px 14px; border: 1px solid #C9CED6; border-radius: 8px; background: #fff; font: 500 15px "Roboto Flex", system-ui, sans-serif; color: #1E2329; cursor: pointer; }
 .wlopt.ok { background: #E9F6EF; border-color: #1F9D55; }
 .wlopt.bad { background: #FBECEA; border-color: #D33A2C; }
 .wlfb { margin: 8px 0 0; }
@@ -1502,6 +1502,8 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .steadycap { display: grid; }
 .steadycap > span { grid-area: 1 / 1; }
 .steadycap .scsz { visibility: hidden; }
+.tltracew { align-self: stretch; width: 100%; min-width: 0; margin-top: 12px; }
+.tltrace { display: block; width: 100%; background: #fff; border: 1px solid var(--rule); border-radius: 12px; }
 
 </style>
 </head>
@@ -12006,6 +12008,52 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     return g;
   }
   // the voltage at D37 and readButton(1) over the last 6 s, from the board
+  // a live trace drawn the same way as one analog row of the Logic Sandbox timeline: label column,
+  // seconds axis, beige row, navy line auto-scaled to the values in view, scale labels at the row edges,
+  // and a red tick for each invalid read (no echo, no target)
+  function tlTrace(o) {
+    const LABEL_W = 132, AXIS_H = 22, RH = 70, SPAN = 10000;
+    const COL = { navy: '#003057', grid: '#e4e1d6', text: '#1d2733', muted: '#7a8590', red: '#c0392b' };
+    const cv = h('canvas', { class: 'tltrace', role: 'img', 'aria-label': `${o.label} over the last 10 seconds. The current value is shown above.` });
+    const hist = []; let was = false;
+    const draw = () => {
+      if (!cv.isConnected) { if (was) clearInterval(iv); return; } was = true;
+      const now = performance.now(), v = o.get();
+      if (v != null) hist.push([now, v]);
+      while (hist.length && hist[0][0] < now - SPAN - 500) hist.shift();
+      const dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 600, H = AXIS_H + RH + 6;
+      cv.style.height = H + 'px'; cv.width = W * dpr; cv.height = H * dpr;
+      const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+      const x0 = LABEL_W, x1 = W - 8, t0 = now - SPAN, X = t => x0 + (t - t0) / SPAN * (x1 - x0);
+      ctx.font = '11px "Roboto Flex", Roboto, system-ui, sans-serif'; ctx.strokeStyle = COL.grid; ctx.fillStyle = COL.muted; ctx.lineWidth = 1;
+      // axis: one gridline per second, labeled as seconds ago
+      for (let s = 10; s >= 0; s--) { const x = Math.round(X(now - s * 1000)) + 0.5; ctx.beginPath(); ctx.moveTo(x, AXIS_H - 4); ctx.lineTo(x, H); ctx.stroke(); if (s % 2 === 0) ctx.fillText(s ? `-${s}s` : 'now', x + 3, 12); }
+      const top = AXIS_H + 4, hh = RH - 8;
+      ctx.fillStyle = COL.text; ctx.fillText(o.label, 8, AXIS_H + RH / 2 + 4);
+      ctx.fillStyle = '#f3f1ea'; ctx.fillRect(x0, top, x1 - x0, hh);
+      const pts = hist.filter(q => q[0] >= t0), cap = o.cap || Infinity;
+      let mn = Infinity, mx = -Infinity;
+      for (const [, q] of pts) { if (o.bad(q)) continue; const c = Math.min(q, cap); if (c < mn) mn = c; if (c > mx) mx = c; }
+      if (!isFinite(mn)) { mn = 0; mx = 1; }
+      if (mx - mn < 2) { const c = (mx + mn) / 2; mn = c - 1; mx = c + 1; }
+      const pad = (mx - mn) * 0.08; mn -= pad; mx += pad;
+      const Y = q => top + hh - (Math.min(mx, Math.max(mn, Math.min(q, cap))) - mn) / (mx - mn) * hh;
+      ctx.save(); ctx.beginPath(); ctx.rect(x0, top, x1 - x0, hh); ctx.clip();
+      ctx.strokeStyle = COL.navy; ctx.lineWidth = 1.3; ctx.beginPath(); let pen = false;
+      for (const [t, q] of pts) { if (o.bad(q)) { pen = false; continue; } const x = X(t); if (!pen) { ctx.moveTo(x, Y(q)); pen = true; } else ctx.lineTo(x, Y(q)); }
+      ctx.stroke();
+      ctx.fillStyle = COL.red; let lastX = -9;
+      for (const [t, q] of pts) { if (!o.bad(q)) continue; const x = X(t); if (x - lastX < 2) continue; ctx.fillRect(x, top, 1.5, hh); lastX = x; }
+      ctx.restore();
+      ctx.font = '10px "Roboto Flex", Roboto, system-ui, sans-serif';
+      const f = q => Math.round(q) + ' ' + o.unit;
+      for (const [txt, yy] of [[f(mx - pad), top + 9], [f(mn + pad), top + hh - 1]]) { const tw = ctx.measureText(txt).width; ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(x0 + 2, yy - 9, tw + 5, 11); ctx.fillStyle = COL.muted; ctx.fillText(txt, x0 + 4, yy); }
+      if (!pts.length) { ctx.fillStyle = COL.muted; ctx.font = '11px "Roboto Flex", Roboto, system-ui, sans-serif'; ctx.fillText(o.empty || 'Waiting for readings.', x0 + 8, top + hh / 2 + 4); }
+    };
+    const iv = setInterval(draw, 50); setTimeout(draw, 0);
+    return { el: h('div', { class: 'tltracew' }, cv, h('p', { class: 'obhint' }, o.note)), stop() { clearInterval(iv); } };
+  }
   function liveWave1() {
     const box = h('figure', { class: 'wlwave' }, h('figcaption', { class: 'vzh' }, 'Track input #1 over time')), plot = h('div'), now1 = h('p', { class: 'obhint', role: 'status' });
     box.append(plot, now1);
@@ -12145,7 +12193,11 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     },
     distance(w) {
       const v = h('div'); const t = h('div');
-      return { el: h('div', { class: 'obcenter' }, v, t), tick() {
+      const L = w.key === 'lidar';
+      const tr = tlTrace({ label: L ? 'LIDAR reads' : 'Ultrasonic reads', unit: w.unit, get: () => S.ready ? S[w.key] : null, cap: L ? 1000 : Infinity,
+        bad: q => q < 0 || q >= 8190, empty: 'Connect the Teensy to plot readings.',
+        note: L ? 'Plotted the same way as the Logic Sandbox timeline. Red ticks mark reads of 8190 (no target) or -1 (no sensor). Values past 1000 mm are clipped to the top edge.' : 'Plotted the same way as the Logic Sandbox timeline. Red ticks mark reads of -1 (no echo).' });
+      return { el: h('div', { class: 'obcenter' }, v, t, tr.el), stop: tr.stop, tick() {
         const x = S[w.key];
         v.replaceChildren(big(x == null ? '–' : x === w.none ? 'none' : String(x), x == null || x === w.none ? '' : w.unit));
         t.replaceChildren(tickRow([[S[w.key + 'Near'], `Closer than ${w.near} ${w.unit}`], [S[w.key + 'Far'], `Farther than ${w.far} ${w.unit}`]]));
