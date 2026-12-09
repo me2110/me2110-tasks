@@ -157,7 +157,9 @@
     const card = h('div', { class: 'obcard', role: 'main', 'aria-labelledby': 'obtitle' });
     const figs = [].concat(sc.fig || []);
     if (figs.length) card.append(h('div', { class: 'obfig' + (figs.length > 1 ? ' two' : '') }, figs.map(f => FIG.node(f))));
-    if (sc.warn) card.append(h('p', { class: 'obwarn', html: md(sc.warn) }));
+    // a warning sits right above its figure: under a top figure, or just before a widget that draws one
+    const warnEl = sc.warn ? h('p', { class: 'obwarn', html: md(sc.warn) }) : null;
+    if (warnEl && (figs.length || !sc.widget)) card.append(warnEl);
     card.append(h('h1', { id: 'obtitle', class: 'obtitle', tabindex: '-1' }, sc.title));
     for (const p of sc.body || []) card.append(h('p', { class: 'obbody', html: md(p) }));
     if (sc.list) card.append(h('ul', { class: 'oblist' }, sc.list.map(x => h('li', { html: md(x) }))));
@@ -168,7 +170,7 @@
       card.append(h('p', { class: 'obcodehd' }, sc.codeLabel || 'What the trainer sketch runs'), ob.code.el);
       codeTimer = setInterval(() => { if (ob && ob.code && ob.code.el.isConnected) ob.code.update(); else clearInterval(codeTimer); }, 120);
     }
-    if (sc.widget) { ob.widget = WIDGETS[sc.widget.type](sc.widget, sc); card.append(ob.widget.el); }
+    if (sc.widget) { ob.widget = WIDGETS[sc.widget.type](sc.widget, sc); if (warnEl && !figs.length) card.append(warnEl); card.append(ob.widget.el); }
     for (const p of sc.after || []) card.append(h('p', { class: 'obbody', html: md(p) }));
     ob.failBox = h('div', { class: 'obfail', hidden: true });
     card.append(ob.failBox);
