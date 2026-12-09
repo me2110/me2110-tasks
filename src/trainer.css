@@ -374,7 +374,7 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .wlchip:not(.seen) { font-style: italic; }
 .bdhint { margin: 4px 0 0; font-size: 13px; color: var(--ink2); }
 .obscroll:focus-visible, .obcodeview:focus-visible { outline: 2px solid #EAAA00; outline-offset: -2px; }
-.dbctl { display: flex; justify-content: flex-end; margin-top: 4px; }
+.dbctl { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 @media (max-width: 400px) { .seg { flex-wrap: wrap; max-width: 100%; } .segb { padding: 0 9px; } }
 
 /* switch classification and fail-safe table */
@@ -394,3 +394,4 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .wltable tr.fault td:last-child { color: #1F7A45; font-weight: 600; }
 .wltable tr.fault td:nth-child(2) { color: #B32A1E; font-weight: 600; }
 .bdright:focus-visible { outline: 2px solid #EAAA00; outline-offset: -2px; }
+.wlwave .vzh { white-space: normal; overflow-wrap: break-word; }
