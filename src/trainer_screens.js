@@ -40,9 +40,11 @@
     body: ['The Teensy is not an Arduino-brand board, so the IDE needs the Teensyduino package. Open **File > Preferences** (macOS: **Arduino IDE > Settings**) and add this URL under **Additional boards manager URLs**:'],
     widget: { type: 'copy', text: 'https://www.pjrc.com/teensy/package_teensy_index.json' },
     after: ['Then open **Tools > Board > Boards Manager**, search for Teensy, and install **Teensy** by Paul Stoffregen.'],
+    shot: { key: 'boards_manager_win', alt: 'The Arduino IDE Boards Manager panel with teens typed in the search box. The Teensy package by Paul Stoffregen shows as installed, and the board menu at the top reads Teensy 4.1.', cap: 'Boards Manager with the Teensy package installed (Windows shown; the macOS panel is the same). Mechatronics Manual, Fig. 3.' },
     ask: 'Is Teensy listed under Tools > Board?' });
   add({ id: 'libs', task: 0, title: 'Install the two libraries',
     body: ['Download **me2110.zip** and **vl53l0x.zip** from the Canvas Mechatronics Task Prep page. me2110 drives the board, and VL53L0X is the LIDAR driver it depends on.', 'In the IDE, choose **Sketch > Include Library > Add .ZIP Library**, select me2110.zip, then repeat for vl53l0x.zip.'],
+    shot: { key: 'include_library_win', alt: 'The Arduino IDE Sketch menu open at Include Library. Under Contributed libraries, the list shows me2110 and VL53L0X.', cap: 'Sketch > Include Library, with me2110 and VL53L0X under Contributed libraries (Windows shown). Mechatronics Manual, Fig. 6.' },
     ask: 'Do me2110 and VL53L0X both appear under Sketch > Include Library?',
     fail: ['On macOS, unzip both files, copy the two folders into Documents/Arduino/libraries, and restart the IDE.', 'A nested folder will not load: each folder in libraries must contain the .h and .cpp files directly.'] });
   add({ id: 'upload', task: 0, title: 'Upload the trainer sketch',
