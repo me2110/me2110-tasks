@@ -711,13 +711,61 @@
         res.replaceChildren(n == null ? h('span') : h('p', { class: 'obresult ' + (n === w.target ? 'good' : 'bad') }, n === w.target ? `${n} counted for ${w.target} presses. Every press counted once.` : `${n} counted for ${w.target} presses.` + (w.expectExact ? ' Try again, pressing firmly and slowly.' : '')));
       } };
     },
+    // contact bounce, animated: the moving contact strikes the fixed one and rebounds, while the
+    // ideal signal and the real contact signal draw underneath at the same moment, slowed 50 times
     bouncefig() {
-      const raw = 'M20 80 L120 80 L120 30 L128 30 L128 70 L134 70 L134 30 L140 30 L140 60 L145 60 L145 30 L360 30';
-      const s = `<svg viewBox="0 0 380 150" class="obsvg" role="img" aria-label="A switch signal over time. The ideal signal steps once from open to closed. The real contact flips between open and closed several times in a few milliseconds before it settles closed.">
-        <text x="20" y="18" class="t">ideal</text><path d="M20 50 L120 50 L120 20" fill="none" stroke="#1E2329" stroke-width="2.5" transform="translate(0,0)"/>
-        <path d="${raw}" fill="none" stroke="#D33A2C" stroke-width="2.5" transform="translate(0,40)"/><text x="20" y="140" class="t">real contact</text>
-        <path d="M120 128 L150 128" stroke="#5E6773" stroke-width="1.5"/><text x="156" y="132" class="t">a few ms</text></svg>`;
-      return { el: h('div', { class: 'obcenter', html: s }) };
+      const RAW = [[0, 0], [10, 1], [12, 0], [13.5, 1], [16, 0], [18, 1], [55, 0], [57, 1], [60, 0]], END = 80, SLOW = 50;
+      const rawAt = ms => { let v = 0; for (const [t0, x] of RAW) if (t0 <= ms) v = x; return v; };
+      const idealAt = ms => ms >= 10 && ms < 55 ? 1 : 0;
+      const edges = RAW.slice(1).map(q => q[0]);
+      // arm height above the fixed contact, 0 = touching, 1 = fully open
+      const lift = ms => {
+        if (ms < 4) return 1; if (ms < 10) return 1 - (ms - 4) / 6;
+        if (ms >= 60) return Math.min(1, (ms - 60) / 10 * 0.9 + 0.1);
+        for (let i = 0; i < RAW.length - 1; i++) { const [a, v] = RAW[i], b = RAW[i + 1][0]; if (ms >= a && ms < b && v === 0 && a >= 10) { const u = (ms - a) / (b - a); return 4 * u * (1 - u) * Math.min(0.35, (b - a) * 0.12); } }
+        return 0;
+      };
+      const box = h('figure', { class: 'wlwave dban' }), plot = h('div');
+      const cap = steadyCap(['Switch open. The input reads 0, released.', 'The moving contact closes on the fixed contact.',
+        'Contact. The arm strikes and rebounds: the circuit opens and closes again. Transitions so far: 5.',
+        'Settled closed after about 8 ms of bounce. A program that counts transitions has already counted 3 presses.',
+        'Release. The contacts separate, touch once more, and separate again.', 'Open and settled. One press and one release produced 8 transitions.']);
+      const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let t0 = performance.now(), was = false, paused = reduce, pausedAt = 0;
+      const pb = h('button', { type: 'button', class: 'tqbtn' }, paused ? 'Play' : 'Pause');
+      pb.addEventListener('click', () => { if (paused) { t0 += performance.now() - (pausedAt || performance.now()); paused = false; } else { pausedAt = performance.now(); paused = true; } pb.textContent = paused ? 'Play' : 'Pause'; });
+      const rb = h('button', { type: 'button', class: 'tqbtn' }, 'Replay');
+      rb.addEventListener('click', () => { t0 = performance.now(); pausedAt = 0; paused = false; pb.textContent = 'Pause'; });
+      box.append(h('figcaption', { class: 'vzh' }, 'One press and one release, slowed 50 times'), plot, cap, h('div', { class: 'dbctl' }, rb, pb));
+      const draw = () => {
+        if (!plot.isConnected) { if (was) clearInterval(iv); return; } was = true;
+        const now = paused ? (pausedAt || t0 + SLOW * END) : performance.now();
+        const ms = Math.min(END, ((now - t0) / SLOW) % (END + 25));
+        const W = Math.max(300, plot.clientWidth || 520), SW = W >= 480 ? 150 : 0, L = SW + 92, R = 10, X = m => L + m / END * (W - L - R), HI = 26;
+        const T = (x, y, s, o = '') => `<text x="${x}" y="${y}" class="vzt" ${o}>${s}</text>`;
+        const step = (fn, y0) => { let d = `M${X(0)} ${y0 + HI - fn(0) * HI}`, prev = fn(0); for (const m of edges) { if (m > ms) break; const v = fn(m + 1e-6); if (v !== prev) { d += ` L${X(m)} ${y0 + HI - prev * HI} L${X(m)} ${y0 + HI - v * HI}`; prev = v; } } return d + ` L${X(ms)} ${y0 + HI - prev * HI}`; };
+        const flips = edges.filter(m => m <= ms).length, on = rawAt(ms);
+        let svg = '';
+        if (SW) {
+          // the switch: a fixed contact and a spring arm pivoting at the left
+          const px = 18, py = 70, fx = 118, fy = 98, ang = -lift(ms) * 22 * Math.PI / 180, len = fx - px - 4, tx = px + len * Math.cos(ang), ty = py + 26 + len * Math.sin(ang);
+          svg += `<rect x="${fx - 12}" y="${fy + 2}" width="26" height="8" rx="2" fill="#5E6773"/><circle cx="${fx}" cy="${fy}" r="4" fill="#C98A00"/>
+            <circle cx="${px}" cy="${py + 26}" r="5" fill="#1E2329"/><line x1="${px}" y1="${py + 26}" x2="${tx}" y2="${ty}" stroke="#1E2329" stroke-width="4" stroke-linecap="round"/><circle cx="${tx}" cy="${ty + 1}" r="4" fill="#C98A00"/>
+            ${on ? `<circle cx="${fx}" cy="${fy - 1}" r="9" fill="none" stroke="#1F9D55" stroke-width="2"/>` : ''}
+            ${T(px - 6, 40, on ? 'Closed' : 'Open', `font-weight="600" fill="${on ? '#1F9D55' : '#1E2329'}"`)}${T(px - 6, 140, `transitions ${flips}`, 'font-weight="600" fill="#1E2329"')}`;
+        }
+        svg += T(SW, 52, 'Ideal', 'font-weight="600" fill="#1E2329"') + `<path d="${step(idealAt, 30)}" fill="none" stroke="#1E2329" stroke-width="2.5"/>`;
+        svg += T(SW, 112, 'Real contact', 'font-weight="600" fill="#1E2329"') + `<path d="${step(rawAt, 90)}" fill="none" stroke="#D33A2C" stroke-width="2.5"/>`;
+        svg += `<line x1="${X(ms)}" x2="${X(ms)}" y1="22" y2="124" stroke="#003057" stroke-width="1.5" opacity=".5"/>` + T(L, 146, '0 ms') + T(W - R, 146, END + ' ms', 'text-anchor="end"');
+        if (!SW) svg += T(W - R, 14, `transitions ${flips}`, 'font-weight="600" fill="#1E2329" text-anchor="end"');
+        plot.innerHTML = `<svg viewBox="0 0 ${W} 152" class="vzsvg" role="img" aria-label="A switch contact closing and rebounding. The ideal signal steps once from open to closed and once back. The real contact signal flips several times over a few milliseconds at each change before it settles.">${svg}</svg>`;
+        cap.set(ms < 4 ? 'Switch open. The input reads 0, released.' : ms < 10 ? 'The moving contact closes on the fixed contact.'
+          : ms < 18 ? `Contact. The arm strikes and rebounds: the circuit opens and closes again. Transitions so far: ${flips}.`
+          : ms < 55 ? 'Settled closed after about 8 ms of bounce. A program that counts transitions has already counted 3 presses.'
+          : ms < 62 ? 'Release. The contacts separate, touch once more, and separate again.' : 'Open and settled. One press and one release produced 8 transitions.');
+      };
+      const iv = setInterval(draw, 40); draw();
+      return { el: box, stop() { clearInterval(iv); } };
     },
     bounce() {
       const chart = h('div'), stats = h('div');
@@ -727,7 +775,7 @@
         const pts = ev.map((b, i) => `<circle cx="${30 + i * (W - 40) / 29}" cy="${10 + (Hh - 30) * (1 - b.us / mx)}" r="5" fill="${b.kind === 'CLOSE' ? '#1E2329' : b.kind === 'OPEN' ? '#C98A00' : '#D33A2C'}"/>`).join('');
         chart.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" class="obsvg" role="img" aria-label="Bounce time for each press and release"><line x1="30" x2="${W - 10}" y1="${Hh - 20}" y2="${Hh - 20}" stroke="#E3E6EA"/>${pts}<text x="30" y="${Hh - 4}" class="t">each press (dark) and release (amber), in order</text><text x="${W - 10}" y="14" class="t" text-anchor="end">${(mx / 1000).toFixed(1)} ms</text></svg>`;
         const us = good.map(b => b.us);
-        stats.replaceChildren(us.length ? h('div', { class: 'obstats' }, h('div', null, h('span', null, 'Measured'), h('b', null, String(us.length))), h('div', null, h('span', null, 'Longest'), h('b', null, (Math.max(...us) / 1000).toFixed(2) + ' ms')), h('div', null, h('span', null, 'Typical'), h('b', null, (us.slice().sort((a, b) => a - b)[us.length >> 1] / 1000).toFixed(2) + ' ms'))) : h('p', { class: 'obhint' }, 'Waiting for the first press.'));
+        stats.replaceChildren(us.length ? h('div', { class: 'obstats' }, h('div', null, h('span', null, 'Measured'), h('b', null, String(us.length))), h('div', null, h('span', null, 'Longest'), h('b', null, (Math.max(...us) / 1000).toFixed(2) + ' ms')), h('div', null, h('span', null, 'Typical'), h('b', null, (us.slice().sort((a, b) => a - b)[us.length >> 1] / 1000).toFixed(2) + ' ms')), h('div', null, h('span', null, 'Most transitions'), h('b', null, String(Math.max(...good.map(b => b.flips)))))) : h('p', { class: 'obhint' }, 'Waiting for the first press.'));
       } };
     },
     code(w) { return { el: codeView([].concat(w.text)).el }; },
