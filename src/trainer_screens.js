@@ -55,6 +55,20 @@
     body: ['Close the Arduino IDE Serial Monitor first. Only one program can use the Teensy at a time.'],
     widget: { type: 'connect' }, need: S => S.ready, manual: null });
 
+  // a short wiring lesson before the first wiring diagram
+  add({ id: 'wire1', task: 0, title: 'What the colors mean',
+    body: ['Every screw terminal in the wiring figures has a short colored line. The color tells what that pin does. Tap each pin.'],
+    widget: { type: 'pins' }, need: () => false, manual: null });
+  add({ id: 'wire2', task: 0, title: 'A switch closes a loop',
+    body: ['Electricity only flows around a complete loop. A switch needs two wires: one to a green signal pin, one to GND. Close it and open it.'],
+    widget: { type: 'loop' }, need: () => false, manual: null });
+  add({ id: 'wire3', task: 0, title: 'Quick check',
+    body: ['Three questions before wiring the first part.'],
+    widget: { type: 'quiz', items: [
+      { q: 'A black wire goes to...', opts: [['GND', true, 'Black is ground, the 0 V return path.'], ['3.3V', false, 'Power pins are red. Black is ground.'], ['A green signal pin', false, 'Signal pins are green. Black is ground.']] },
+      { q: 'A switch has two wires. They go to...', opts: [['A green signal pin and GND', true, 'Closing the switch pulls the signal pin to 0 V, and the Teensy reads it as pressed.'], ['3.3V and GND', false, 'Pressing it would join power straight to ground: a short circuit that can blow a fuse.'], ['Two green signal pins', false, 'Neither pin is ground, so closing the switch changes nothing the Teensy can read.']] },
+      { q: 'The potentiometer\'s middle wire goes to A2, drawn purple. Purple means...', opts: [['An analog input, read as 0 to 1023', true, 'Analog pins read any voltage from 0 to 3.3 V, not just on or off.'], ['Power', false, 'Power is red.'], ['A digital on and off signal', false, 'Digital signals are green. Purple pins read the whole range from 0 to 3.3 V.']] },
+    ] }, need: () => false, manual: null });
   add({ id: 'track', task: 0, title: 'Wire a button to the track input', mode: 'KIT', deb: 15,
     body: ['Turn #3 OFF. Connect the pushbutton to **#1**: one lead to **D37**, the other to **GND**.', 'On the competition track this input starts the match and stops it. Every robot reads it with `robot.readButton(1)`.'],
     fig: 'track' });

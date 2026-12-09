@@ -332,3 +332,35 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .vztryl { font-size: 14px; color: var(--ink2); white-space: nowrap; }
 .vztryv { color: #1E2329; font-weight: 600; font-variant-numeric: tabular-nums; }
 .vztry .tqbtn[hidden] { display: none; }
+
+/* Task 0 wiring lesson */
+.wl { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+.wlrow { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+.wlblock { border: 1px solid var(--rule); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 170px; }
+.wlhd { font-size: 14px; color: var(--ink2); }
+.wlhd b { color: #1E2329; }
+.wlpin { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px; border: 1px solid #C9CED6; border-radius: 8px; background: #fff; font: 600 15px "Roboto Mono", ui-monospace, monospace; color: #1E2329; cursor: pointer; text-align: left; }
+.wlpin i { display: block; width: 28px; height: 4px; border-radius: 2px; flex: none; }
+.wlpin:hover { border-color: #1E2329; }
+.wlpin.on { background: #1E2329; color: #fff; border-color: #1E2329; }
+.wlout { min-height: 72px; margin: 0; }
+.wllegend { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.wlchip { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: #9AA2AD; }
+.wlchip i { width: 18px; height: 4px; border-radius: 2px; opacity: .35; }
+.wlchip.seen { color: #1E2329; }
+.wlchip.seen i { opacity: 1; }
+.wlsvg svg { display: block; width: 100%; height: auto; max-width: 520px; margin: 0 auto; font-family: "Roboto Flex", Roboto, system-ui, sans-serif; }
+.wlflow { stroke-dasharray: 10 8; animation: wlflow .8s linear infinite; }
+@keyframes wlflow { to { stroke-dashoffset: -18; } }
+@media (prefers-reduced-motion: reduce) { .wlflow { animation: none; } }
+.wlq { border-top: 1px solid var(--rule); padding-top: 10px; }
+.wlqq { margin: 0 0 8px; font-weight: 600; font-size: 16px; color: #1E2329; }
+.wlopts { display: flex; flex-wrap: wrap; gap: 8px; }
+.wlopt { min-height: 40px; padding: 6px 14px; border: 1px solid #C9CED6; border-radius: 8px; background: #fff; font: 500 15px "Roboto Flex", system-ui, sans-serif; color: #1E2329; cursor: pointer; }
+.wlopt.ok { background: #E9F6EF; border-color: #1F9D55; }
+.wlopt.bad { background: #FBECEA; border-color: #D33A2C; }
+.wlfb { margin: 8px 0 0; }
+.wlfb:empty { display: none; }
+.wl { align-self: stretch; width: 100%; min-width: 0; }
+.wl > * { min-width: 0; max-width: 100%; }
+.wl .obbody { white-space: normal; overflow-wrap: break-word; }
