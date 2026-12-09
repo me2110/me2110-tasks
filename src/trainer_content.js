@@ -202,7 +202,7 @@
             { id: 'near', text: 'A reading under 120 mm', auto: 'lidar:near' },
             { id: 'far', text: 'A reading over 400 mm', auto: 'lidar:far' },
           ],
-          trouble: ['No I²C devices found: check 3.3 V and GND at the sensor and the SDA and SCL wires. The #3 Power Switch must be ON when the Teensy boots: turn it ON and press reset.', 'readLIDAR() returned -1: the board lost 12 V, or SDA and SCL are swapped.'],
+          trouble: ['No I²C devices found: check 3.3 V and GND at the sensor and the SDA and SCL wires. The sensor must have power when the Teensy starts: turn the #3 Power Switch ON, then power cycle the Teensy by unplugging the USB cable and plugging it back in. The Teensy has no reset button.', 'readLIDAR() returned -1: the board lost 12 V, or SDA and SCL are swapped.'],
         },
         {
           id: 't0-us', title: 'Ultrasonic sensor (#9)', level: 'guided',

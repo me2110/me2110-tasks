@@ -21,8 +21,10 @@
 //   DEB <ms>              debounce window for COUNT (and KIT inputs)
 //   M <motor> <dir> <spd> motor 1 or 2, dir 1 forward or 2 reverse, speed 0 to 255
 //   D <n> <0|1>           MOSFET output DO1 to DO4
-//   SENS <us 0|1> <lidar 0|1>   read the ultrasonic and LIDAR (each read can take up to 30 ms)
+//   SENS <us 0|1> <lidar 0|1>   read the ultrasonic and LIDAR (each read can take up to 30 ms;
+//                         every 100 ms in KIT, every 50 ms in BRIDGE)
 //   ZERO                  reset the COUNT counter
+//   RESTART               outputs off, then restart the Teensy (a fresh start for the LIDAR)
 //   HB                    heartbeat, keeps outputs alive
 // Reports:
 //   E <n> <0|1>           input n changed (1 = closed)
@@ -47,6 +49,7 @@ int lineLen = 0;
 
 unsigned long lastCmd = 0;     // millis() of the last command from the browser
 bool outputsLive = false;      // true while any output is on by browser command
+bool toggleState = false;
 int motorDir[3] = {1, 1, 1};
 int motorSpd[3] = {0, 0, 0};
 int dout[5] = {0, 0, 0, 0, 0};
@@ -59,7 +62,6 @@ int lastBtn[10];
 int debounceMs = 0;
 int counter = 0;
 int lastCountReading = 0;
-bool toggleState = false;
 int settled = 0;
 
 void hello() {
@@ -76,6 +78,7 @@ void applyOutputs() {
 void allOff() {
   motorSpd[1] = 0; motorSpd[2] = 0;
   for (int i = 1; i <= 4; i++) dout[i] = 0;
+  toggleState = false;   // COUNT mode: DO1 is off, so the next press turns it on
   applyOutputs();
 }
 
@@ -110,6 +113,13 @@ void command(char *s) {
     Serial.print("OK DEB ");
     Serial.println(debounceMs);
     return;
+  }
+  if (strcmp(s, "RESTART") == 0) {
+    allOff();
+    Serial.flush();
+    delay(50);
+    SCB_AIRCR = 0x05FA0004;   // Teensy 4.x software reset
+    while (1) { }
   }
   if (strcmp(s, "ZERO") == 0) { counter = 0; Serial.println("C 0"); return; }
   if (s[0] == 'M' && s[1] == ' ') {
@@ -148,7 +158,9 @@ void readSerial() {
 }
 
 void readSlowSensors() {
-  if (millis() - lastSlow < 100) return;
+  // BRIDGE runs the student's sketch, which pings every 50 ms: read at that rate so each of its
+  // readings is a fresh one. KIT only displays the value, so 100 ms is enough.
+  if (millis() - lastSlow < (mode == MODE_BRIDGE ? 50UL : 100UL)) return;
   lastSlow = millis();
   if (usOn) lastUs = robot.readUltrasonic();
   if (lidarOn) lastLidar = robot.readLIDAR();
@@ -220,7 +232,8 @@ void loop() {
     if (r != settled) {
       unsigned long start = micros(), lastFlip = start;
       int flips = 1, last = r;
-      while (micros() - lastFlip < 20000) {   // until 20 ms pass with no flip
+      // until 20 ms pass with no flip, or half a second in all (an input that never settles)
+      while (micros() - lastFlip < 20000 && micros() - start < 500000) {
         int x = robot.readButton(1);
         if (x != last) { last = x; flips++; lastFlip = micros(); }
       }
