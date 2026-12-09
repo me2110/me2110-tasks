@@ -279,6 +279,72 @@
       const note = h('p', { class: 'obhint' });
       return { el: h('div', { class: 'obcenter' }, h('div', { class: 'obrow' }, btns), note), tick() { note.textContent = S.ready ? 'Hold to run. Let go to stop.' : 'Connect the Teensy to run the outputs.'; btns.forEach(b => b.disabled = !S.ready); }, stop() { send('M 1 1 0'); send('M 2 1 0'); for (let i = 1; i <= 4; i++) send(`D ${i} 0`); } };
     },
+    // wiring lesson 1: tap each pin of two connectors to learn what its color means
+    pins(w, sc) {
+      const COLOR = { pwr: ['#c0392b', 'Red: power'], gnd: ['#222', 'Black: ground'], sig: ['#27ae60', 'Green: digital signal'], ana: ['#8e44ad', 'Purple: analog signal'] };
+      const INFO = {
+        '3.3V': ['pwr', '**3.3V: power out.** The board supplies 3.3 volts here to run the sensor. Red always marks a positive voltage.'],
+        'GND': ['gnd', '**GND: ground, 0 V.** The return path. Current leaves a power pin, flows through the part and comes back to GND. Every part needs a ground wire.'],
+        'TRIG': ['sig', '**TRIG: digital signal.** The Teensy sends a short pulse here to start a ping. Green pins carry on and off signals between the Teensy and a part.'],
+        'ECHO': ['sig', '**ECHO: digital signal.** The sensor answers on this pin, and the Teensy times how long it stays on.'],
+        'A2': ['ana', '**A2: analog signal.** The Teensy reads any voltage from 0 to 3.3 V here and turns it into a number from 0 to 1023.'],
+      };
+      const seen = new Set(), out = h('p', { class: 'obbody wlout', role: 'status' }, 'Tap a pin.');
+      const legend = h('div', { class: 'wllegend' }, Object.entries(COLOR).map(([k, [c, l]]) => h('span', { class: 'wlchip', 'data-k': k }, h('i', { style: `background:${c}` }), l)));
+      const block = (num, name, pins) => h('div', { class: 'wlblock' }, h('div', { class: 'wlhd' }, h('b', null, num), ' ' + name),
+        pins.map(pn => { const [k] = INFO[pn]; const b = h('button', { type: 'button', class: 'wlpin' }, h('i', { style: `background:${COLOR[k][0]}` }), h('span', null, pn));
+          b.addEventListener('click', () => {
+            box.querySelectorAll('.wlpin').forEach(x => x.classList.toggle('on', x === b));
+            out.innerHTML = md(INFO[pn][1]); seen.add(k);
+            legend.querySelector(`[data-k=${k}]`).classList.add('seen');
+            if (seen.size === 4) { P.res[sc.id] = true; save(); tickOnboard(); }
+          });
+          return b; }));
+      const box = h('div', { class: 'wl' }, h('div', { class: 'wlrow' }, block('#9', 'Ultrasonic', ['3.3V', 'TRIG', 'ECHO', 'GND']), block('#12', 'Potentiometer', ['GND', 'A2', '3.3V'])), out, legend,
+        h('p', { class: 'obhint' }, 'Find all four colors to continue.'));
+      if (P.res[sc.id]) legend.querySelectorAll('.wlchip').forEach(c => c.classList.add('seen'));
+      return { el: box };
+    },
+    // wiring lesson 2: a switch closes a loop between a signal pin and GND
+    loop(w, sc) {
+      let closed = false, flips = 0;
+      const svg = h('div', { class: 'wlsvg' }), code = codeView([{ t: 'int pressed = robot.readButton(4);', v: () => closed ? 1 : 0, on: () => closed }], 'What the sketch reads');
+      const draw = () => {
+        const sig = closed ? '#27ae60' : '#27ae60', live = closed ? 'wlflow' : '';
+        svg.innerHTML = `<svg viewBox="0 0 520 190" role="img" aria-label="Input 4 wired through a switch to GND. The switch is ${closed ? 'closed' : 'open'}.">
+          <rect x="10" y="30" width="150" height="130" rx="10" fill="#14365a"/><text x="85" y="58" text-anchor="middle" fill="#fff" font-size="15" font-weight="600">Driver board</text>
+          <text x="148" y="94" text-anchor="end" fill="#cfe0f0" font-size="14">input 4 (SCK1)</text><text x="148" y="112" text-anchor="end" fill="#9fb6cc" font-size="12">held at 3.3 V inside</text><text x="148" y="143" text-anchor="end" fill="#cfe0f0" font-size="14">GND</text>
+          <path d="M160 98 H330" stroke="${sig}" stroke-width="5" fill="none" class="${live}"/>
+          <path d="M160 138 H330" stroke="#222" stroke-width="5" fill="none" class="${live}"/>
+          <circle cx="330" cy="98" r="6" fill="#1E2329"/><circle cx="330" cy="138" r="6" fill="#1E2329"/>
+          <line x1="330" y1="138" x2="${closed ? 330 : 372}" y2="${closed ? 98 : 106}" stroke="#1E2329" stroke-width="6" stroke-linecap="round"/>
+          <text x="390" y="112" fill="#1E2329" font-size="15" font-weight="600">switch ${closed ? 'closed' : 'open'}</text>
+          <text x="390" y="134" fill="#5E6773" font-size="13">${closed ? 'input pulled to 0 V' : 'input stays at 3.3 V'}</text></svg>`;
+      };
+      const say = h('p', { class: 'obbody', role: 'status' });
+      const btn = h('button', { type: 'button', class: 'tpbtn' });
+      const upd = () => { draw(); code.update(); btn.textContent = closed ? 'Open the switch' : 'Close the switch';
+        say.innerHTML = md(closed ? 'Closed: the switch joins input 4 to GND, so the input drops to 0 V. The library reports that as **1, pressed**.' : 'Open: nothing connects input 4 to anything, so it stays at 3.3 V. The library reports that as **0, released**.'); };
+      btn.addEventListener('click', () => { closed = !closed; flips++; upd(); if (flips >= 2) { P.res[sc.id] = true; save(); tickOnboard(); } });
+      upd();
+      return { el: h('div', { class: 'wl' }, svg, h('div', { class: 'obcenter' }, btn), say, code.el) };
+    },
+    // wiring lesson 3: three quick questions, retry until right
+    quiz(w, sc) {
+      const box = h('div', { class: 'wl wlquiz' }), right = new Set();
+      w.items.forEach((q, qi) => {
+        const fb = h('p', { class: 'obbody wlfb', role: 'status' });
+        const opts = q.opts.map(([txt, ok, why], oi) => { const b = h('button', { type: 'button', class: 'wlopt' }, txt);
+          b.addEventListener('click', () => {
+            [...b.parentElement.children].forEach(x => x.classList.remove('ok', 'bad'));
+            b.classList.add(ok ? 'ok' : 'bad'); fb.className = 'obbody wlfb ' + (ok ? 'ok' : 'bad'); fb.innerHTML = md((ok ? '**Right.** ' : '**Not quite.** ') + why);
+            if (ok) right.add(qi); else right.delete(qi);
+            if (right.size === w.items.length) { P.res[sc.id] = true; save(); tickOnboard(); }
+          }); return b; });
+        box.append(h('div', { class: 'wlq' }, h('p', { class: 'wlqq', html: md(`${qi + 1}. ${q.q}`) }), h('div', { class: 'wlopts' }, opts), fb));
+      });
+      return { el: box };
+    },
     toggles(w) {
       const st = {};
       const btns = w.items.map(n => h('button', { type: 'button', class: 'obtog', 'aria-pressed': 'false', onclick: e => { st[n] = !st[n]; send(`D ${n} ${st[n] ? 1 : 0}`); e.currentTarget.setAttribute('aria-pressed', String(st[n])); e.currentTarget.classList.toggle('on', st[n]); } }, 'DO' + n));
