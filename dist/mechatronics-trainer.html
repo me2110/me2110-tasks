@@ -1464,6 +1464,9 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .wl { align-self: stretch; width: 100%; min-width: 0; }
 .wl > * { min-width: 0; max-width: 100%; }
 .wl .obbody { white-space: normal; overflow-wrap: break-word; }
+.wlfig { display: block; width: 100%; max-width: 560px; height: auto; margin: 0 auto; }
+.wlhit { cursor: pointer; }
+.wlring { fill: rgba(234,170,0,.25); stroke: #EAAA00; stroke-width: 2.5; rx: 4; pointer-events: none; }
 
 </style>
 </head>
@@ -11454,16 +11457,18 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
 
   // a short wiring lesson before the first wiring diagram
   add({ id: 'wire1', task: 0, title: 'What the colors mean',
-    body: ['Every screw terminal in the wiring figures has a short colored line. The color tells what that pin does. Tap each pin.'],
+    body: ['In the wiring figures, every pin on the board has a short colored line. The color tells what that pin does. Tap each pin.', 'The colors belong to the pins in the figures, not to the wires. Kit wires come in any color, and wire color means nothing: always go by the label printed beside each pin.'],
+    warn: 'Never connect 3.3V to a green signal pin: it can destroy the Teensy. Before turning #3 ON, check every wire against the figure, pin by pin.',
     widget: { type: 'pins' }, need: () => false, manual: null });
   add({ id: 'wire2', task: 0, title: 'A switch closes a loop',
-    body: ['Electricity only flows around a complete loop. A switch needs two wires: one to a green signal pin, one to GND. Close it and open it.'],
+    body: ['Electricity only flows around a complete loop. A switch needs two wires: one to a signal pin (green in the figures), one to GND. Close it and open it.'],
     widget: { type: 'loop' }, need: () => false, manual: null });
   add({ id: 'wire3', task: 0, title: 'Quick check',
-    body: ['Three questions before wiring the first part.'],
+    body: ['Four questions before wiring the first part.'],
     widget: { type: 'quiz', items: [
-      { q: 'A black wire goes to...', opts: [['GND', true, 'Black is ground, the 0 V return path.'], ['3.3V', false, 'Power pins are red. Black is ground.'], ['A green signal pin', false, 'Signal pins are green. Black is ground.']] },
-      { q: 'A switch has two wires. They go to...', opts: [['A green signal pin and GND', true, 'Closing the switch pulls the signal pin to 0 V, and the Teensy reads it as pressed.'], ['3.3V and GND', false, 'Pressing it would join power straight to ground: a short circuit that can blow a fuse.'], ['Two green signal pins', false, 'Neither pin is ground, so closing the switch changes nothing the Teensy can read.']] },
+      { q: 'In the figures, a pin drawn black is...', opts: [['GND', true, 'Black pins are ground, the 0 V return path.'], ['3.3V', false, 'Power pins are drawn red. Black pins are ground.'], ['A signal pin', false, 'Signal pins are drawn green or purple. Black pins are ground.']] },
+      { q: 'A red wire from the kit should go to...', opts: [['Whatever pin the figure shows: wire color means nothing', true, 'Kit wires come in any color. Follow the pin labels on the board, not the color of the wire.'], ['A 3.3V pin', false, 'Wire color means nothing. Only the pin colors in the figures carry meaning, and only the label on the board decides where a wire goes.'], ['A GND pin', false, 'Wire color means nothing. Follow the pin labels on the board.']] },
+      { q: 'A switch has two wires. They go to...', opts: [['A green signal pin and GND', true, 'Closing the switch pulls the signal pin to 0 V, and the Teensy reads it as pressed.'], ['3.3V and GND', false, 'Pressing it would join power straight to ground: a short circuit that can blow a fuse.'], ['3.3V and a green signal pin', false, 'Never. 3.3 V on a signal pin can destroy the Teensy.']] },
       { q: 'The potentiometer\'s middle wire goes to A2, drawn purple. Purple means...', opts: [['An analog input, read as 0 to 1023', true, 'Analog pins read any voltage from 0 to 3.3 V, not just on or off.'], ['Power', false, 'Power is red.'], ['A digital on and off signal', false, 'Digital signals are green. Purple pins read the whole range from 0 to 3.3 V.']] },
     ] }, need: () => false, manual: null });
   add({ id: 'track', task: 0, title: 'Wire a button to the track input', mode: 'KIT', deb: 15,
@@ -12005,18 +12010,34 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
         'ECHO': ['sig', '**ECHO: digital signal.** The sensor answers on this pin, and the Teensy times how long it stays on.'],
         'A2': ['ana', '**A2: analog signal.** The Teensy reads any voltage from 0 to 3.3 V here and turns it into a number from 0 to 1023.'],
       };
-      const seen = new Set(), out = h('p', { class: 'obbody wlout', role: 'status' }, 'Tap a pin.');
+      const seen = new Set(), out = h('p', { class: 'obbody wlout', role: 'status' }, 'Tap a pin on the board or in the lists.');
+      // the board with the sensor and the potentiometer wired on, pins tappable
+      const fs = window.TrainerFigs.figs;
+      const fig = window.TrainerFigs.create({ focus: ['#9', '#12'], parts: [...fs.ultrasonic.parts, ...fs.pot.parts], alt: 'The ultrasonic sensor wired to connector 9 and the potentiometer wired to connector 12. Tap a pin to learn what it does.' });
+      fig.classList.add('wlfig');
+      const NS = 'http://www.w3.org/2000/svg', hits = {};
+      const ring = document.createElementNS(NS, 'rect'); ring.setAttribute('class', 'wlring'); ring.setAttribute('visibility', 'hidden'); fig.append(ring);
+      for (const [con, pins] of [['#9', ['3.3V', 'TRIG', 'ECHO', 'GND']], ['#12', ['GND', 'A2', '3.3V']]]) for (const pn of pins) {
+        const P0 = window.TrainerFigs.PINS[con + '.' + pn]; if (!P0) continue;
+        const r = document.createElementNS(NS, 'rect');
+        Object.entries({ x: P0.x - 40, y: P0.y - 8, width: 58, height: 16, fill: 'transparent', class: 'wlhit' }).forEach(([k, v]) => r.setAttribute(k, v));
+        r.addEventListener('click', () => pick(con, pn)); fig.append(r); hits[con + '.' + pn] = r;
+      }
+      const btns = {};
+      const pick = (con, pn) => {
+        const k = INFO[pn][0];
+        Object.entries(btns).forEach(([id, b]) => b.classList.toggle('on', id === con + '.' + pn));
+        const hr = hits[con + '.' + pn]; if (hr) { ['x', 'y', 'width', 'height'].forEach(a => ring.setAttribute(a, hr.getAttribute(a))); ring.setAttribute('visibility', 'visible'); }
+        out.innerHTML = md(INFO[pn][1]); seen.add(k);
+        legend.querySelector(`[data-k=${k}]`).classList.add('seen');
+        if (seen.size === 4) { P.res[sc.id] = true; save(); tickOnboard(); }
+      };
       const legend = h('div', { class: 'wllegend' }, Object.entries(COLOR).map(([k, [c, l]]) => h('span', { class: 'wlchip', 'data-k': k }, h('i', { style: `background:${c}` }), l)));
       const block = (num, name, pins) => h('div', { class: 'wlblock' }, h('div', { class: 'wlhd' }, h('b', null, num), ' ' + name),
         pins.map(pn => { const [k] = INFO[pn]; const b = h('button', { type: 'button', class: 'wlpin' }, h('i', { style: `background:${COLOR[k][0]}` }), h('span', null, pn));
-          b.addEventListener('click', () => {
-            box.querySelectorAll('.wlpin').forEach(x => x.classList.toggle('on', x === b));
-            out.innerHTML = md(INFO[pn][1]); seen.add(k);
-            legend.querySelector(`[data-k=${k}]`).classList.add('seen');
-            if (seen.size === 4) { P.res[sc.id] = true; save(); tickOnboard(); }
-          });
+          b.addEventListener('click', () => pick(num, pn)); btns[num + '.' + pn] = b;
           return b; }));
-      const box = h('div', { class: 'wl' }, h('div', { class: 'wlrow' }, block('#9', 'Ultrasonic', ['3.3V', 'TRIG', 'ECHO', 'GND']), block('#12', 'Potentiometer', ['GND', 'A2', '3.3V'])), out, legend,
+      const box = h('div', { class: 'wl' }, fig, h('div', { class: 'wlrow' }, block('#9', 'Ultrasonic', ['3.3V', 'TRIG', 'ECHO', 'GND']), block('#12', 'Potentiometer', ['GND', 'A2', '3.3V'])), out, legend,
         h('p', { class: 'obhint' }, 'Find all four colors to continue.'));
       if (P.res[sc.id]) legend.querySelectorAll('.wlchip').forEach(c => c.classList.add('seen'));
       return { el: box };

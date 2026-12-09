@@ -289,18 +289,34 @@
         'ECHO': ['sig', '**ECHO: digital signal.** The sensor answers on this pin, and the Teensy times how long it stays on.'],
         'A2': ['ana', '**A2: analog signal.** The Teensy reads any voltage from 0 to 3.3 V here and turns it into a number from 0 to 1023.'],
       };
-      const seen = new Set(), out = h('p', { class: 'obbody wlout', role: 'status' }, 'Tap a pin.');
+      const seen = new Set(), out = h('p', { class: 'obbody wlout', role: 'status' }, 'Tap a pin on the board or in the lists.');
+      // the board with the sensor and the potentiometer wired on, pins tappable
+      const fs = window.TrainerFigs.figs;
+      const fig = window.TrainerFigs.create({ focus: ['#9', '#12'], parts: [...fs.ultrasonic.parts, ...fs.pot.parts], alt: 'The ultrasonic sensor wired to connector 9 and the potentiometer wired to connector 12. Tap a pin to learn what it does.' });
+      fig.classList.add('wlfig');
+      const NS = 'http://www.w3.org/2000/svg', hits = {};
+      const ring = document.createElementNS(NS, 'rect'); ring.setAttribute('class', 'wlring'); ring.setAttribute('visibility', 'hidden'); fig.append(ring);
+      for (const [con, pins] of [['#9', ['3.3V', 'TRIG', 'ECHO', 'GND']], ['#12', ['GND', 'A2', '3.3V']]]) for (const pn of pins) {
+        const P0 = window.TrainerFigs.PINS[con + '.' + pn]; if (!P0) continue;
+        const r = document.createElementNS(NS, 'rect');
+        Object.entries({ x: P0.x - 40, y: P0.y - 8, width: 58, height: 16, fill: 'transparent', class: 'wlhit' }).forEach(([k, v]) => r.setAttribute(k, v));
+        r.addEventListener('click', () => pick(con, pn)); fig.append(r); hits[con + '.' + pn] = r;
+      }
+      const btns = {};
+      const pick = (con, pn) => {
+        const k = INFO[pn][0];
+        Object.entries(btns).forEach(([id, b]) => b.classList.toggle('on', id === con + '.' + pn));
+        const hr = hits[con + '.' + pn]; if (hr) { ['x', 'y', 'width', 'height'].forEach(a => ring.setAttribute(a, hr.getAttribute(a))); ring.setAttribute('visibility', 'visible'); }
+        out.innerHTML = md(INFO[pn][1]); seen.add(k);
+        legend.querySelector(`[data-k=${k}]`).classList.add('seen');
+        if (seen.size === 4) { P.res[sc.id] = true; save(); tickOnboard(); }
+      };
       const legend = h('div', { class: 'wllegend' }, Object.entries(COLOR).map(([k, [c, l]]) => h('span', { class: 'wlchip', 'data-k': k }, h('i', { style: `background:${c}` }), l)));
       const block = (num, name, pins) => h('div', { class: 'wlblock' }, h('div', { class: 'wlhd' }, h('b', null, num), ' ' + name),
         pins.map(pn => { const [k] = INFO[pn]; const b = h('button', { type: 'button', class: 'wlpin' }, h('i', { style: `background:${COLOR[k][0]}` }), h('span', null, pn));
-          b.addEventListener('click', () => {
-            box.querySelectorAll('.wlpin').forEach(x => x.classList.toggle('on', x === b));
-            out.innerHTML = md(INFO[pn][1]); seen.add(k);
-            legend.querySelector(`[data-k=${k}]`).classList.add('seen');
-            if (seen.size === 4) { P.res[sc.id] = true; save(); tickOnboard(); }
-          });
+          b.addEventListener('click', () => pick(num, pn)); btns[num + '.' + pn] = b;
           return b; }));
-      const box = h('div', { class: 'wl' }, h('div', { class: 'wlrow' }, block('#9', 'Ultrasonic', ['3.3V', 'TRIG', 'ECHO', 'GND']), block('#12', 'Potentiometer', ['GND', 'A2', '3.3V'])), out, legend,
+      const box = h('div', { class: 'wl' }, fig, h('div', { class: 'wlrow' }, block('#9', 'Ultrasonic', ['3.3V', 'TRIG', 'ECHO', 'GND']), block('#12', 'Potentiometer', ['GND', 'A2', '3.3V'])), out, legend,
         h('p', { class: 'obhint' }, 'Find all four colors to continue.'));
       if (P.res[sc.id]) legend.querySelectorAll('.wlchip').forEach(c => c.classList.add('seen'));
       return { el: box };
