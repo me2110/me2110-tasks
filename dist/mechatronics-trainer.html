@@ -11814,7 +11814,7 @@ window.TrainerShots = {"boards_manager_win":"data:image/png;base64,iVBORw0KGgoAA
     // ---------------------------------------------------------------- Part 2
     { part: 'button', title: 'Read a switch on input 4', viz: ['path'],
       body: ['Turn the #3 Power Switch OFF. Wire the pushbutton between **SCK1** on #8 and **GND** on #7, then turn the #3 Power Switch ON.', 'This line samples the switch on every pass through `loop()` and stores the result: 1 when pressed, 0 when released.'],
-      fig: 'switch47', op: ['add', 'loop', 'read', '  int pressed = robot.readButton(4);'], watch: 'Input 4 lights in the simulator and on the physical board while the button is held.' },
+      fig: 'switch47', op: ['add', 'loop', 'read', '  int pressed = robot.readButton(4);'], watch: 'Hold the button: the switch in the board drawing closes, which shows the sketch reading 1. The physical board has no indicator light for input 4, and nothing else changes yet, because the sketch stores the reading without using it. The next step puts it to use.' },
     { part: 'button', title: 'Run only while pressed', viz: ['path'],
       body: ['An `if` statement executes its block only when its condition is true. The motor command moves inside the block automatically.'],
       op: ['add', 'read', 'if', '  if (pressed == 1) {'], given: [['remove', 'm1'], ['add', 'if', 'm1', '    robot.moveMotor(1, 1, 150);'], ['add', 'm1', 'ifEnd', '  }']],
