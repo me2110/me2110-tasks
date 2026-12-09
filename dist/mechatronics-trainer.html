@@ -11560,7 +11560,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
   add({ id: 'a2', code: counting(15), codeLabel: 'The counting code on the Teensy',  task: 1, title: 'Count 10 presses again', mode: 'COUNT', deb: 15, zero: true,
     body: ['Same switch, now with the 15 ms filter.'],
     widget: { type: 'counter', target: 10, expectExact: true }, need: (S, P) => P.notes.a2 === 10, log: 'Activity 2, 15 ms debounce', result: (S, P) => `${P.notes.a2} counted for 10 presses` });
-  add({ id: 'a2how', task: 1, title: 'How the filter works', mode: 'IDLE',
+  add({ id: 'a2how', task: 1, title: 'How the filter works', mode: 'IDLE', widget: { type: 'debanim' },
     list: ['Any change in the raw reading restarts a timer.', 'The library keeps sampling rather than blocking: it times with `millis()`, not `delay()`, so the rest of `loop()` keeps running.', 'Only a reading that holds for the full 15 ms becomes the new state.', 'The count increments only on a confirmed open-to-closed transition.'] });
   add({ id: 't1log', task: 1, title: 'Mechatronics Log entry', mode: 'IDLE',
     body: ['Explain the discrepancy between the two counts: the observed symptom and its root cause.'],
@@ -12044,6 +12044,49 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
         h('p', { class: 'obhint' }, 'Identify all four pin types to continue.'));
       if (P.res[sc.id]) legend.querySelectorAll('.wlchip').forEach(c => c.classList.add('seen'));
       return { el: box };
+    },
+    // Task 1: an animated timing diagram of the 15 ms debounce filter, one press and one release,
+    // played at 1/50 speed: raw reading, the timer that restarts on every edge, the filtered state, the count
+    debanim() {
+      const RAW = [[0, 0], [10, 1], [12, 0], [13.5, 1], [16, 0], [18, 1], [55, 0], [57, 1], [60, 0]], WIN = 15, END = 100;
+      const rawAt = ms => { let v = 0; for (const [t0, x] of RAW) if (t0 <= ms) v = x; return v; };
+      const edges = RAW.slice(1).map(e => e[0]);
+      const lastEdge = ms => { let e = null; for (const t0 of edges) if (t0 <= ms) e = t0; return e; };
+      const filtAt = ms => { let s = 0, cnt = 0; for (const t0 of edges) { const settle = t0 + WIN; const nextEdge = edges.find(x => x > t0); if ((nextEdge == null || nextEdge >= settle) && settle <= ms && rawAt(t0) !== s) { s = rawAt(t0); if (s) cnt++; } } return [s, cnt]; };
+      const box = h('figure', { class: 'wlwave dban' }), plot = h('div'), cap = h('p', { class: 'obbody dbcap', role: 'status' });
+      box.append(h('figcaption', { class: 'vzh' }, 'One press and one release, slowed 50 times'), plot, cap);
+      const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let t0 = performance.now(), was = false;
+      const draw = () => {
+        if (!plot.isConnected) { if (was) clearInterval(iv); return; } was = true;
+        const ms = reduce ? END : Math.min(END, ((performance.now() - t0) / 50) % (END + 30));
+        const W = Math.max(300, plot.clientWidth || 520), L = 104, R = 10, X = m => L + m / END * (W - L - R);
+        const rows = { raw: 30, tim: 92, flt: 150 }, HI = 22;
+        const step = (fn, y0, upTo) => { let d = `M${X(0)} ${y0 + HI - fn(0) * HI}`, prev = fn(0); const pts = [...new Set([0, ...edges, ...edges.map(e => e + WIN)].filter(m => m <= upTo))].sort((a, b) => a - b); for (const m of pts) { const v = fn(m + 1e-6); if (v !== prev) { d += ` L${X(m)} ${y0 + HI - prev * HI} L${X(m)} ${y0 + HI - v * HI}`; prev = v; } } return d + ` L${X(upTo)} ${y0 + HI - prev * HI}`; };
+        // timer ramps: from each edge until the next edge or the 15 ms limit
+        let ramps = '';
+        edges.forEach((e, i) => { if (e > ms) return; const nx = edges[i + 1], stop = Math.min(ms, nx != null ? nx : Infinity, e + WIN); const frac = (stop - e) / WIN, full = stop === e + WIN;
+          ramps += `<line x1="${X(e)}" y1="${rows.tim + HI}" x2="${X(stop)}" y2="${rows.tim + HI - frac * HI}" stroke="${full ? '#1F9D55' : '#C98A00'}" stroke-width="2.5"/>`;
+          if (nx != null && nx <= ms && nx < e + WIN) ramps += `<line x1="${X(nx)}" x2="${X(nx)}" y1="${rows.tim + HI - frac * HI}" y2="${rows.tim + HI}" stroke="#C98A00" stroke-width="1.5" stroke-dasharray="3 3"/>`; });
+        const [fs, cnt] = filtAt(ms), le = lastEdge(ms), held = le != null ? ms - le : 0;
+        const T = (x, y, s, o = '') => `<text x="${x}" y="${y}" class="vzt" ${o}>${s}</text>`;
+        plot.innerHTML = `<svg viewBox="0 0 ${W} 200" class="vzsvg" role="img" aria-label="Timing diagram of the debounce filter.">
+          ${T(0, rows.raw + 16, 'Raw reading', 'font-weight="600" fill="#1E2329"')}<path d="${step(rawAt, rows.raw, ms)}" fill="none" stroke="#5E6773" stroke-width="2.5"/>
+          ${T(0, rows.tim + 16, 'Timer', 'font-weight="600" fill="#1E2329"')}<line x1="${L}" x2="${W - R}" y1="${rows.tim}" y2="${rows.tim}" stroke="#9AA2AD" stroke-dasharray="4 4"/>${T(W - R, rows.tim - 4, '15 ms', 'text-anchor="end"')}${ramps}
+          ${T(0, rows.flt + 16, 'Debounced', 'font-weight="600" fill="#1E2329"')}<path d="${step(m => filtAt(m)[0], rows.flt, ms)}" fill="none" stroke="#1E2329" stroke-width="3"/>
+          ${T(W - R, 14, 'count ' + cnt, 'font-weight="600" fill="#1F9D55" text-anchor="end"')}<line x1="${L}" x2="${W - R}" y1="${rows.tim + HI}" y2="${rows.tim + HI}" stroke="#E3E6EA"/>
+          <line x1="${X(ms)}" x2="${X(ms)}" y1="18" y2="182" stroke="#003057" stroke-width="1.5" opacity=".5"/>
+          ${T(L, 196, '0 ms')}${T(W - R, 196 - 0, END + ' ms', 'text-anchor="end"')}</svg>`;
+        cap.textContent = ms < 10 ? 'Switch open. Raw and debounced readings agree: 0.'
+          : ms < 18 ? 'Contacts bouncing. Each raw edge restarts the timer before it reaches 15 ms, so the debounced state does not change.'
+          : ms < 33 ? `Raw reading steady at 1 for ${held.toFixed(1)} ms. The timer runs toward 15 ms.`
+          : ms < 55 ? 'Held for 15 ms: the debounced state becomes 1 and the count increments once, despite five raw edges.'
+          : ms < 60 ? 'Release bounce. Each edge restarts the timer again.'
+          : ms < 75 ? `Raw reading steady at 0 for ${held.toFixed(1)} ms.`
+          : 'Held for 15 ms: the debounced state returns to 0. A release never increments the count.';
+      };
+      const iv = setInterval(draw, 40); draw();
+      return { el: box, stop() { clearInterval(iv); } };
     },
     // wiring lesson 2: a switch closes a loop between a signal pin and GND
     loop(w, sc) {
