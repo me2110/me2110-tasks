@@ -25,7 +25,7 @@
   // A line spec is a string, or { t, v, on }: t is the text (or a function of the live state), v adds
   // a live value as a trailing comment, on lights the line green while it is doing something.
   function codeView(lines, label) {
-    const wrap = h('div', { class: 'bdcodewrap obcodeview', role: 'group', 'aria-label': label || 'Code' });
+    const wrap = h('div', { class: 'bdcodewrap obcodeview', role: 'group', tabindex: '0', 'aria-label': label || 'Code' });
     const rows = lines.map((spec, i) => {
       const s = typeof spec === 'string' ? { t: spec } : spec, txt = h('span', { class: 'bdtxt' });
       const row = h('div', { class: 'bdline' }, h('span', { class: 'bdln' }, String(i + 1)), txt);
@@ -174,7 +174,7 @@
     for (const p of sc.after || []) card.append(h('p', { class: 'obbody', html: md(p) }));
     ob.failBox = h('div', { class: 'obfail', hidden: true });
     card.append(ob.failBox);
-    v.append(h('div', { class: 'obscroll' }, card));
+    v.append(h('div', { class: 'obscroll', tabindex: '0', role: 'region', 'aria-label': sc.title }, card));
     // footer: Back, and either Continue or a yes / no question
     const foot = h('div', { class: 'obfoot' });
     foot.append(i > 0 && !['t1hello'].includes(sc.id) ? h('button', { type: 'button', class: 'tqbtn', onclick: back }, 'Back') : h('span'));
@@ -332,12 +332,15 @@
       const lastEdge = ms => { let e = null; for (const t0 of edges) if (t0 <= ms) e = t0; return e; };
       const filtAt = ms => { let s = 0, cnt = 0; for (const t0 of edges) { const settle = t0 + WIN; const nextEdge = edges.find(x => x > t0); if ((nextEdge == null || nextEdge >= settle) && settle <= ms && rawAt(t0) !== s) { s = rawAt(t0); if (s) cnt++; } } return [s, cnt]; };
       const box = h('figure', { class: 'wlwave dban' }), plot = h('div'), cap = h('p', { class: 'obbody dbcap', role: 'status' });
-      box.append(h('figcaption', { class: 'vzh' }, 'One press and one release, slowed 50 times'), plot, cap);
       const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-      let t0 = performance.now(), was = false;
+      let t0 = performance.now(), was = false, paused = reduce, pausedAt = 0;
+      const pb = h('button', { type: 'button', class: 'tqbtn' }, paused ? 'Play' : 'Pause');
+      pb.addEventListener('click', () => { if (paused) { t0 += performance.now() - pausedAt; paused = false; } else { pausedAt = performance.now(); paused = true; } pb.textContent = paused ? 'Play' : 'Pause'; });
+      box.append(h('figcaption', { class: 'vzh' }, 'One press and one release, slowed 50 times'), plot, cap, h('div', { class: 'dbctl' }, pb));
       const draw = () => {
         if (!plot.isConnected) { if (was) clearInterval(iv); return; } was = true;
-        const ms = reduce ? END : Math.min(END, ((performance.now() - t0) / 50) % (END + 30));
+        const now = paused ? (pausedAt || t0 + 50 * END) : performance.now();
+        const ms = Math.min(END, ((now - t0) / 50) % (END + 30));
         const W = Math.max(300, plot.clientWidth || 520), L = 104, R = 10, X = m => L + m / END * (W - L - R);
         const rows = { raw: 30, tim: 92, flt: 150 }, HI = 22;
         const step = (fn, y0, upTo) => { let d = `M${X(0)} ${y0 + HI - fn(0) * HI}`, prev = fn(0); const pts = [...new Set([0, ...edges, ...edges.map(e => e + WIN)].filter(m => m <= upTo))].sort((a, b) => a - b); for (const m of pts) { const v = fn(m + 1e-6); if (v !== prev) { d += ` L${X(m)} ${y0 + HI - prev * HI} L${X(m)} ${y0 + HI - v * HI}`; prev = v; } } return d + ` L${X(upTo)} ${y0 + HI - prev * HI}`; };
@@ -689,7 +692,7 @@
     vizGather();
     const o = outputs(), P_ = V.parts, t = performance.now() / 1000;
     if (P_.pwm) {
-      const sp = Math.min(255, Math.abs(Math.round(o.M1))), d = sp / 255, W = P_.pwm.fig.clientWidth || 440, per = 56, off = (t * 40) % per, hi = 18, lo = 70;
+      const sp = Math.min(255, Math.abs(Math.round(o.M1))), d = sp / 255, W = P_.pwm.fig.clientWidth || 440, per = 56, off = 0, hi = 18, lo = 70;
       let path = `M0 ${lo}`;
       for (let x0 = -per - off; x0 < W; x0 += per) { const x1 = x0 + d * per; path += ` L${x0} ${lo} L${x0} ${sp ? hi : lo} L${x1} ${sp ? hi : lo} L${x1} ${lo}`; }
       const ay = lo - (lo - hi) * d;
@@ -755,13 +758,15 @@
   // ---------------------------------------------------------------- code editor
   // The Logic Sandbox editor's behavior (autocomplete, parameter hints, auto-indent) in the builder's
   // look. Layers: line bands (highlights), syntax colors, and a transparent textarea on top.
-  const ELH = 24, EPX = 10, EPY = 8;
+  const ELH = 24, EPX = 10, EPY = 8; let hintN = 0;
   function codeEditor(value, opts = {}) {
     const ta = h('textarea', { class: 'bdedit', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', wrap: 'off', 'aria-label': opts.label || 'Sketch' });
     ta.value = value;
     const hl = h('pre', { class: 'bdhl bdtxt', 'aria-hidden': 'true' }), bands = h('div', { class: 'bdbands', 'aria-hidden': 'true' }), gut = h('div', { class: 'bdgut', 'aria-hidden': 'true' });
     const stack = h('div', { class: 'bdstack' }, h('div', { class: 'bdclip', 'aria-hidden': 'true' }, bands, hl), ta), wrap = h('div', { class: 'bdcodewrap bdeditor' }, gut, stack);
     const E = { wrap, ta, bands, ghostAt: -1, ghost: '' };
+    E.hint = h('p', { class: 'bdhint', id: 'bdhint' + (++hintN) }, 'Tab indents. To leave the editor with the keyboard, press Escape, then Tab.');
+    ta.setAttribute('aria-describedby', E.hint.id);
     E.paint = () => {
       const ls = ta.value.split('\n');
       let html = H.highlight(ta.value).replace(/\n+$/, '');
@@ -904,7 +909,7 @@
     });
     if (target) { ed.ghostAt = idx; ed.ghost = 'type the new line here, then press Enter'; ed.paint(); }
     else ta.readOnly = true;
-    left.append(ed.wrap);
+    left.append(ed.wrap, ed.hint);
     if (target) left.append(h('div', { class: 'bdtype' }, h('span', null, 'Line ' + (idx + 1)), h('code', { class: 'bdtxt', html: H.highlight(target.trim()).replace(/\n+$/, '') })));
     if (st.watch) left.append(h('p', { class: 'bdwatch', hidden: true, html: md('**Watch:** ' + st.watch) }));
     left.append(msg);
@@ -1002,7 +1007,7 @@
     } }, 'Check it');
     const hints = h('details', { class: 'bdhints' }, h('summary', null, 'Hints'), h('ol', null, A.hints.map(x => h('li', { html: md(x) }))));
     const fin = h('div', { class: 'obrow', hidden: !P.actPass }, logBtn(2), h('button', { type: 'button', class: 'tpbtn', onclick: () => { P.done.t2 = true; save(); stopSim(); send('MODE IDLE'); setLocked(); render(); } }, 'Finish Task 2 and open the Logic Sandbox'));
-    out.push(ed.wrap, h('div', { class: 'obrow' }, run, chk, h('button', { type: 'button', class: 'tqlink', onclick: () => { P.lesson = LS.steps.length - 1; save(); render(); } }, 'Back to the last step')), msg, hints, fin, h('div', { style: 'height:24px' }));
+    out.push(ed.wrap, ed.hint, h('div', { class: 'obrow' }, run, chk, h('button', { type: 'button', class: 'tqlink', onclick: () => { P.lesson = LS.steps.length - 1; save(); render(); } }, 'Back to the last step')), msg, hints, fin, h('div', { style: 'height:24px' }));
     setTimeout(() => { msg.textContent = startSim(ta.value) ? 'Running. Edit the sketch, then press Run.' : 'Does not compile. ' + B.err; }, 0);
     return out;
   }
