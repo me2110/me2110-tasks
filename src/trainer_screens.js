@@ -28,11 +28,11 @@
   add({ id: 'board', task: 0, title: 'The driver board',
     body: ['The Teensy 4.1 sits in the middle. Every wire goes into a numbered screw terminal around the edge: sensors on the left, outputs and switches on the right, motors and power at the top, the track input at the bottom.'],
     fig: 'board' });
-  add({ id: 'sw3', task: 0, title: 'Switch #3 is the main power',
-    body: ['Turn #3 **OFF** before connecting or disconnecting any wire, every time. That includes motors, solenoids and the USB cable.'],
+  add({ id: 'sw3', task: 0, title: 'The #3 Power Switch',
+    body: ['Turn the #3 Power Switch **OFF** before connecting or disconnecting any wire, every time. That includes motors, solenoids and the USB cable.'],
     fig: 'pw3', warn: 'A wire moved with power on can destroy the Teensy.' });
   add({ id: 'sw5', task: 0, title: 'Switch #5 is not used',
-    body: ['Switch #5, beside the Teensy USB port, is disconnected on these boards. It does nothing, so its position does not matter.', 'The manual and older handouts still describe USB POWER and EXT POWER positions. Ignore them: #3 is the only power switch.'],
+    body: ['Switch #5, beside the Teensy USB port, is disconnected on these boards. It does nothing, so its position does not matter.', 'The manual and older handouts still describe USB POWER and EXT POWER positions. Ignore them: the #3 Power Switch is the only power switch.'],
     fig: 'pw5' });
   add({ id: 'ide', task: 0, title: 'Install the Arduino IDE',
     body: ['Download it from **arduino.cc/en/software** and install it.'], ask: 'Is the Arduino IDE installed?' });
@@ -58,7 +58,7 @@
   // a short wiring lesson before the first wiring diagram
   add({ id: 'wire1', task: 0, title: 'What the colors mean',
     body: ['In the wiring figures, every pin on the board has a short colored line. The color tells what that pin does. Tap each pin.', 'The colors belong to the pins in the figures, not to the wires. Kit wires come in any color, and wire color means nothing: always go by the label printed beside each pin.'],
-    warn: 'Never connect 3.3V to a green signal pin: it can destroy the Teensy. Before turning #3 ON, check every wire against the figure, pin by pin.',
+    warn: 'Never connect 3.3V to a green signal pin: it can destroy the Teensy. Before turning the #3 Power Switch ON, check every wire against the figure, pin by pin.',
     widget: { type: 'pins' }, need: () => false, manual: null });
   add({ id: 'wire2', task: 0, title: 'A switch closes a loop',
     body: ['Electricity only flows around a complete loop. A switch needs two wires: one to a signal pin (green in the figures), one to GND. Close it and open it.'],
@@ -72,12 +72,12 @@
       { q: 'The potentiometer\'s middle wire goes to A2, drawn purple. Purple means...', opts: [['An analog input, read as 0 to 1023', true, 'Analog pins read any voltage from 0 to 3.3 V, not just on or off.'], ['Power', false, 'Power is red.'], ['A digital on and off signal', false, 'Digital signals are green. Purple pins read the whole range from 0 to 3.3 V.']] },
     ] }, need: () => false, manual: null });
   add({ id: 'track', task: 0, title: 'Wire a button to the track input', mode: 'KIT', deb: 15,
-    body: ['Turn #3 OFF. Connect the pushbutton to **#1**: one lead to **D37**, the other to **GND**.', 'On the competition track this input starts the match and stops it. Every robot reads it with `robot.readButton(1)`.'],
+    body: ['Turn the #3 Power Switch OFF. Connect the pushbutton to **#1**: one lead to **D37**, the other to **GND**.', 'On the competition track this input starts the match and stops it. Every robot reads it with `robot.readButton(1)`.'],
     fig: 'track' });
   add({ id: 'track2', code: ['robot.debounceInputs(15);', { t: 'int track = robot.readButton(1);', v: S => S.in[1] ? 1 : 0, on: S => !!S.in[1] }],  task: 0, title: 'Press the button', mode: 'KIT', deb: 15,
     body: ['Press it and let go.'], widget: { type: 'inputs', list: [1] }, need: S => both(S, 1), log: 'Input 1 (track)' });
   add({ id: 'in23', code: [btn(2), btn(3)],  task: 0, title: 'Inputs 2 and 3', mode: 'KIT', deb: 15,
-    body: ['These share the encoder port, **#7**. Move the button to ENCA and GND, press it, then to ENCB and GND and press it again. Turn #3 OFF while moving wires.'],
+    body: ['These share the encoder port, **#7**. Move the button to ENCA and GND, press it, then to ENCB and GND and press it again. Turn the #3 Power Switch OFF while moving wires.'],
     fig: 'switch23', widget: { type: 'inputs', list: [2, 3] }, need: S => both(S, 2) && both(S, 3), log: 'Inputs 2 and 3' });
   add({ id: 'in47', code: [btn(4), btn(5), btn(6), btn(7)],  task: 0, title: 'Inputs 4 to 7', mode: 'KIT', deb: 15,
     body: ['The SPI port, **#8**, takes four switches that return to GND on #7. Try the button on each pin.'],
@@ -90,30 +90,30 @@
     fig: 'switches3', widget: { type: 'inputs', list: [1, 2, 3, 4, 5, 6, 7, 8, 9], compact: true }, ask: 'Did all three switches register?', log: 'Three switch types' });
 
   add({ id: 'lidar', code: [{ t: 'int mm = robot.readLIDAR();', v: S => S.lidar, on: S => S.lidar != null && S.lidar >= 0 && S.lidar < 8190 }],  task: 0, title: 'LIDAR', mode: 'KIT', sens: [0, 1],
-    body: ['Turn #3 OFF and wire the LIDAR to **#13**. Turn #3 ON, then press the Teensy reset button so the sensor starts with power on.', 'Move a hand from close to the sensor out to about half a meter.'],
+    body: ['Turn the #3 Power Switch OFF and wire the LIDAR to **#13**. Turn the #3 Power Switch ON, then press the Teensy reset button so the sensor starts with power on.', 'Move a hand from close to the sensor out to about half a meter.'],
     fig: 'lidar', widget: { type: 'distance', key: 'lidar', unit: 'mm', near: 120, far: 400, none: 8190 }, need: S => S.lidarNear && S.lidarFar, log: 'LIDAR',
-    fail: ['Always -1: SDA and SCL are swapped, or #3 was off when the Teensy started. Turn #3 ON and press reset.', '8190 means nothing is in range, which is normal with nothing in front of it.'] });
+    fail: ['Always -1: SDA and SCL are swapped, or the #3 Power Switch was off when the Teensy started. Turn the #3 Power Switch ON and press reset.', '8190 means nothing is in range, which is normal with nothing in front of it.'] });
   add({ id: 'us', code: [{ t: 'int cm = robot.readUltrasonic();', v: S => S.us, on: S => S.us != null && S.us > 0 }],  task: 0, title: 'Ultrasonic sensor', mode: 'KIT', sens: [1, 0],
-    body: ['Turn #3 OFF and wire the sensor to **#9**, straight across. Turn #3 ON.', 'Point it at a wall, then move a hand from close in to more than half a meter away.'],
+    body: ['Turn the #3 Power Switch OFF and wire the sensor to **#9**, straight across. Turn the #3 Power Switch ON.', 'Point it at a wall, then move a hand from close in to more than half a meter away.'],
     fig: 'ultrasonic', widget: { type: 'distance', key: 'us', unit: 'cm', near: 15, far: 50 }, need: S => S.usNear && S.usFar, log: 'Ultrasonic',
-    fail: ['Always -1: TRIG and ECHO are swapped, or #3 is OFF.', 'Soft or angled targets return -1 sometimes. Use a flat, hard surface.'] });
+    fail: ['Always -1: TRIG and ECHO are swapped, or the #3 Power Switch is OFF.', 'Soft or angled targets return -1 sometimes. Use a flat, hard surface.'] });
   add({ id: 'enc', code: ['void encHandler() {', '  robot.doEncoder();', '}', 'attachInterrupt(digitalPinToInterrupt(2), encHandler, CHANGE);', 'attachInterrupt(digitalPinToInterrupt(3), encHandler, CHANGE);', { t: 'long count = robot.encoderCount();', v: S => S.enc }],  task: 0, title: 'Encoder', mode: 'KIT',
-    body: ['Turn #3 OFF. Remove any switches from **#7** and wire the encoder, GND at the top. Turn the shaft one way, then the other.'],
+    body: ['Turn the #3 Power Switch OFF. Remove any switches from **#7** and wire the encoder, GND at the top. Turn the shaft one way, then the other.'],
     fig: 'encoder', widget: { type: 'encoder' }, need: S => S.encUp && S.encDown, log: 'Encoder' });
   add({ id: 'enc2', code: [{ t: 'long count = robot.encoderCount();', v: S => S.enc }],  task: 0, title: 'Counts per turn', mode: 'KIT',
     body: ['Mark the shaft. Press **Zero**, turn exactly one full turn, and enter the count. A robot that measures distance with the encoder needs this number.'],
     widget: { type: 'turn' }, need: (S, P) => +P.notes.cpt > 0, log: 'Counts per turn', result: (S, P) => P.notes.cpt });
   add({ id: 'pot', code: [{ t: 'int pot = robot.readPOT();', v: S => S.pot }],  task: 0, title: 'Potentiometer', mode: 'KIT',
-    body: ['Turn #3 OFF and wire the potentiometer to **#12**: GND, wiper to A2, 3.3 V. Turn the knob all the way one way, then all the way back.'],
+    body: ['Turn the #3 Power Switch OFF and wire the potentiometer to **#12**: GND, wiper to A2, 3.3 V. Turn the knob all the way one way, then all the way back.'],
     fig: 'pot', widget: { type: 'pot' }, need: S => S.potLo && S.potHi, log: 'Potentiometer', result: S => `${S.potMin} to ${S.potMax}` });
 
   add({ id: 'm1', code: [mot(1)],  task: 0, title: 'Motor output M1', mode: 'KIT',
-    body: ['Turn #3 OFF and connect a motor to **M1** on #4. Hold it so it cannot roll away, then turn #3 ON.', 'Hold each button to run it.'],
+    body: ['Turn the #3 Power Switch OFF and connect a motor to **M1** on #4. Hold it so it cannot roll away, then turn the #3 Power Switch ON.', 'Hold each button to run it.'],
     fig: 'motor', widget: { type: 'hold', items: [['Forward', 'M 1 1 180', 'M 1 1 0'], ['Reverse', 'M 1 2 180', 'M 1 2 0']] },
     ask: 'Did the motor turn both ways?', log: 'Motor output M1',
-    fail: ['Nothing at all: is #3 ON with 12 V at #2? Check fuse F2, then F5 (M1).', 'One way only: a loose wire at M1. Check both screw terminals.'] });
+    fail: ['Nothing at all: is the #3 Power Switch ON with 12 V at #2? Check fuse F2, then F5 (M1).', 'One way only: a loose wire at M1. Check both screw terminals.'] });
   add({ id: 'm2', code: [mot(2)],  task: 0, title: 'Motor output M2', mode: 'KIT',
-    body: ['Turn #3 OFF, move the motor to **M2**, then turn #3 ON.'],
+    body: ['Turn the #3 Power Switch OFF, move the motor to **M2**, then turn the #3 Power Switch ON.'],
     fig: 'motor2', widget: { type: 'hold', items: [['Forward', 'M 2 1 180', 'M 2 1 0'], ['Reverse', 'M 2 2 180', 'M 2 2 0']] },
     ask: 'Did the motor turn both ways on M2?', log: 'Motor output M2', fail: ['Check fuse F6 (M2) and both screw terminals.'] });
   add({ id: 'motor2', code: [mot(2)],  task: 0, title: 'The second motor', mode: 'KIT',
@@ -121,7 +121,7 @@
     widget: { type: 'hold', items: [['Forward', 'M 2 1 180', 'M 2 1 0'], ['Reverse', 'M 2 2 180', 'M 2 2 0']] },
     ask: 'Does the second motor turn both ways?', log: 'Second motor' });
   add({ id: 'sol', code: [dig(1)],  task: 0, title: 'Solenoids', mode: 'KIT',
-    body: ['Turn #3 OFF and connect a solenoid to **DO1** on #6. Turn #3 ON and hold the button. Then try the second solenoid.'],
+    body: ['Turn the #3 Power Switch OFF and connect a solenoid to **DO1** on #6. Turn the #3 Power Switch ON and hold the button. Then try the second solenoid.'],
     fig: 'solenoid', widget: { type: 'hold', items: [['Pull', 'D 1 1', 'D 1 0']] },
     ask: 'Did both solenoids pull and release?', log: 'Solenoids', fail: ['No pull: check fuse F8, the 5 V supply for the MOSFET gates.'] });
   add({ id: 'out', code: [dig(1), dig(2), dig(3), dig(4)],  task: 0, title: 'All four outputs deliver 12 V', mode: 'KIT',
@@ -129,11 +129,11 @@
     fig: 'outputs', widget: { type: 'toggles', items: [1, 2, 3, 4] },
     ask: 'Did DO1 to DO4 each read about 12 V?', log: '12 V on DO1 to DO4' });
   add({ id: 'pneu', code: [dig(1), dig(2)],  task: 0, title: 'Pneumatics', mode: 'KIT',
-    body: ['With #3 OFF, connect the two valves to **DO1** and **DO2**. Connect pump, tank, valves and cylinders with the 6 mm tubing and the tee, then pressurize.'],
+    body: ['With the #3 Power Switch OFF, connect the two valves to **DO1** and **DO2**. Connect pump, tank, valves and cylinders with the 6 mm tubing and the tee, then pressurize.'],
     fig: ['pneumatic', 'valves'], warn: 'Wear safety glasses. Clamp the cylinders away from hands and faces before pressurizing.',
     widget: { type: 'cycle' }, ask: 'Do both valves hold pressure, and do the cylinders extend and retract?', log: 'Pneumatics' });
   add({ id: 'leds', task: 0, title: 'Status lights', mode: 'IDLE',
-    body: ['With #3 ON, every status LED should be lit. A dark one points to a blown fuse. The Mechatronics Manual, Power and Status LEDs, maps each LED to its fuse.'],
+    body: ['With the #3 Power Switch ON, every status LED should be lit. A dark one points to a blown fuse. The Mechatronics Manual, Power and Status LEDs, maps each LED to its fuse.'],
     fig: 'leds', ask: 'Are all the status LEDs lit?', log: 'Status LEDs' });
   add({ id: 't0done', task: 0, title: 'Task 0 complete', mode: 'IDLE', widget: { type: 'summary', task: 0 }, cta: 'Start Task 1' });
 

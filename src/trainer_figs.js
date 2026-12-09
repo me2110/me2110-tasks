@@ -207,10 +207,10 @@
   // ------------------------------------------------------------------ the figures, by key
   const btn = (n, x, y, sig, gnd, col, lanes, face) => ({ kind: 'button', x, y, label: `readButton(${n})`, lx: x + ((face || 'L') === 'L' ? 1 : -1) * 82, ly: y + 5, opts: { face: face || 'L' }, wires: [['COM', sig, col, lanes[0]], ['NO', gnd, 'gnd', lanes[1]]] });
   TF.figs = {
-    board: { alt: 'The ME2110 driver board. Sensor connectors 9 to 13 on the left, outputs 6, encoder 7 and SPI 8 on the right, motors 4, the 12 V input 2 and the main power switch 3 at the top, the track input 1 at the bottom. Switch 5 beside the Teensy USB port is disconnected and not used.', crop: 'board' },
-    pw3: { alt: 'Main power switch number 3 at the top of the board, beside the 12 V input number 2 and the motor outputs number 4.', focus: ['#3'], crop: [180, 0, 440, 112] },
+    board: { alt: 'The ME2110 driver board. Sensor connectors 9 to 13 on the left, outputs 6, encoder 7 and SPI 8 on the right, motors 4, the 12 V input 2 and the #3 Power Switch at the top, the track input 1 at the bottom. Switch 5 beside the Teensy USB port is disconnected and not used.', crop: 'board' },
+    pw3: { alt: 'The #3 Power Switch at the top of the board, beside the 12 V input number 2 and the motor outputs number 4.', focus: ['#3'], crop: [180, 0, 440, 112] },
     pw5: { alt: 'Switch number 5 at the bottom of the board, beside the Teensy USB port. It is disconnected and does nothing.', focus: ['#5'], crop: [280, 380, 500, 472] },
-    power: { alt: 'Main power switch number 3 at the top of the board, and switch number 5 at the bottom beside the Teensy USB port, which is disconnected and not used.', focus: ['#3', '#5'], crop: 'board' },
+    power: { alt: 'The #3 Power Switch at the top of the board, and switch number 5 at the bottom beside the Teensy USB port, which is disconnected and not used.', focus: ['#3', '#5'], crop: 'board' },
     track: { alt: 'A pushbutton on connector 1, the track input: COM to D37, NO to GND.', focus: ['#1'],
       parts: [{ kind: 'button', x: 290, y: 520, label: 'readButton(1)', opts: {}, wires: [['COM', '#1.D37', 'a', 2], ['NO', '#1.GND', 'gnd', 1]] }] },
     plugs: { alt: 'Banana plugs on connector 1, the track input. Touching them together closes the circuit.', focus: ['#1'],

@@ -193,7 +193,7 @@
     const f = ob.failBox; f.hidden = false; f.innerHTML = '';
     f.append(h('p', { class: 'obbody' }, h('b', null, 'Check these, then try again.')));
     if (sc.fail) f.append(h('ul', { class: 'oblist' }, sc.fail.map(x => h('li', { html: md(x) }))));
-    else f.append(h('p', { class: 'obbody' }, 'Check every wire in its screw terminal, and that #3 is ON. If a part still fails, ask a TA for a replacement and note it in the log.'));
+    else f.append(h('p', { class: 'obbody' }, 'Check every wire in its screw terminal, and that the #3 Power Switch is ON. If a part still fails, ask a TA for a replacement and note it in the log.'));
     f.append(h('button', { type: 'button', class: 'tqlink', onclick: () => next() }, 'Continue and log it as not working'));
   }
   function tickOnboard() {
@@ -343,7 +343,27 @@
         say.innerHTML = md(closed ? 'Closed: the switch joins input 4 to GND, so the input drops to 0 V. The library reports that as **1, pressed**.' : 'Open: nothing connects input 4 to anything, so it stays at 3.3 V. The library reports that as **0, released**.'); };
       btn.addEventListener('click', () => { closed = !closed; flips++; upd(); if (flips >= 2) { P.res[sc.id] = true; save(); tickOnboard(); } });
       upd();
-      return { el: h('div', { class: 'wl' }, svg, h('div', { class: 'obcenter' }, btn), say, code.el) };
+      // the voltage at input 4 over the last 6 s, and what readButton(4) returns: one falls as the other rises
+      const wave = h('figure', { class: 'wlwave' }, h('figcaption', { class: 'vzh' }, 'Input 4 over time')), plot = h('div'); wave.append(plot);
+      const hist = [], SPAN = 6000;
+      const drawWave = () => {
+        if (!plot.isConnected) { if (plot._was) clearInterval(wt); return; }
+        plot._was = true;
+        const now = performance.now(); hist.push([now, closed]); while (hist.length && now - hist[0][0] > SPAN + 200) hist.shift();
+        const W = Math.max(280, plot.clientWidth || 520), L = 118, R = 12, X = ts => L + (1 - (now - ts) / SPAN) * (W - L - R);
+        const lane = (y0, hgt, hiWhen) => { let d = '', prev = null; for (const [ts, c] of hist) { const hi = c === hiWhen, y = hi ? y0 : y0 + hgt, x = Math.max(L, X(ts)); d += d ? (prev !== y ? ` L${x.toFixed(1)} ${prev} L${x.toFixed(1)} ${y}` : ` L${x.toFixed(1)} ${y}`) : `M${x.toFixed(1)} ${y}`; prev = y; } return d + (prev != null ? ` L${W - R} ${prev}` : ''); };
+        const t = (x, y, s, o = '') => `<text x="${x}" y="${y}" class="vzt" ${o}>${s}</text>`;
+        plot.innerHTML = `<svg viewBox="0 0 ${W} 150" class="vzsvg" role="img" aria-label="Voltage at input 4 is ${closed ? '0 V' : '3.3 V'} and readButton(4) returns ${closed ? 1 : 0}.">
+          ${t(0, 22, 'Voltage', 'font-weight="600" fill="#1E2329"')}${t(L - 8, 26, '3.3 V', 'text-anchor="end"')}${t(L - 8, 62, '0 V', 'text-anchor="end"')}
+          <line x1="${L}" x2="${W - R}" y1="22" y2="22" stroke="#E3E6EA"/><line x1="${L}" x2="${W - R}" y1="58" y2="58" stroke="#E3E6EA"/>
+          <path d="${lane(22, 36, false)}" fill="none" stroke="#27ae60" stroke-width="3" stroke-linejoin="round"/>
+          ${t(0, 98, 'readButton(4)', 'font-weight="600" fill="#1E2329" font-family="Roboto Mono, monospace"')}${t(L - 8, 102, '1', 'text-anchor="end"')}${t(L - 8, 138, '0', 'text-anchor="end"')}
+          <line x1="${L}" x2="${W - R}" y1="98" y2="98" stroke="#E3E6EA"/><line x1="${L}" x2="${W - R}" y1="134" y2="134" stroke="#E3E6EA"/>
+          <path d="${lane(98, 36, true)}" fill="none" stroke="#1E2329" stroke-width="3" stroke-linejoin="round"/></svg>`;
+      };
+      const wt = setInterval(drawWave, 50); drawWave();
+      const cap = h('p', { class: 'obhint' }, 'Closing the switch pulls the voltage down to 0 V, and the library turns that into 1, pressed. Low voltage means pressed.');
+      return { el: h('div', { class: 'wl' }, svg, h('div', { class: 'obcenter' }, btn), say, wave, cap, code.el), stop() { clearInterval(wt); } };
     },
     // wiring lesson 3: three quick questions, retry until right
     quiz(w, sc) {
@@ -738,7 +758,7 @@
       const say = h('p', { class: 'obbody msrsay', role: 'status' }), act = h('div', { class: 'obrow' }), res = h('div', { class: 'msrres' });
       const draw = () => {
         self.ready = S.ready; act.replaceChildren();
-        if (!S.ready) { say.innerHTML = md('Connect the Teensy, with a motor on **M1** and #3 ON, to measure your motor. Without it, Continue skips this measurement.'); }
+        if (!S.ready) { say.innerHTML = md('Connect the Teensy, with a motor on **M1** and the #3 Power Switch ON, to measure your motor. Without it, Continue skips this measurement.'); }
         else if (phase === 1) { say.innerHTML = md('**1. Speed up from 0.** Raise the speed a little at a time. Press **It started** the moment the shaft begins to turn.'); act.append(h('button', { type: 'button', class: 'tpbtn', onclick: () => { R.start = +sl.value; save(); phase = 2; set(255); draw(); } }, 'It started')); }
         else if (phase === 2) { say.innerHTML = md('**2. Slow down from 255.** Lower the speed a little at a time. Press **It stopped** the moment the shaft stops.'); act.append(h('button', { type: 'button', class: 'tpbtn', onclick: () => { R.stop = +sl.value; save(); phase = 3; set(0); draw(); } }, 'It stopped')); }
         else { say.innerHTML = md(`Your motor starts at **${R.start}** and keeps turning down to **${R.stop}**.`); act.append(h('button', { type: 'button', class: 'tqbtn', onclick: () => { delete R.start; delete R.stop; save(); phase = 1; set(0); draw(); } }, 'Measure again')); }

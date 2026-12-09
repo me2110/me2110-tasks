@@ -367,3 +367,4 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .wlfig { display: block; width: 100%; max-width: 560px; height: auto; margin: 0 auto; }
 .wlhit { cursor: pointer; }
 .wlring { fill: rgba(234,170,0,.25); stroke: #EAAA00; stroke-width: 2.5; rx: 4; pointer-events: none; }
+.wlwave { margin: 0; background: #fff; border: 1px solid var(--rule); border-radius: 14px; padding: 12px 14px 8px; }
