@@ -399,3 +399,6 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .wlctl { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 10px; }
 .wlctl .oblbl { flex: 1; min-width: 220px; font-size: 15px; }
 .wlslv { min-width: 52px; text-align: right; font: 600 14px "Roboto Mono", ui-monospace, monospace; color: #1E2329; }
+.steadycap { display: grid; }
+.steadycap > span { grid-area: 1 / 1; }
+.steadycap .scsz { visibility: hidden; }
