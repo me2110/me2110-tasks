@@ -11182,10 +11182,18 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
   }
   const box = (x, y, w, h, fill, r = 5) => `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${r}" fill="${fill || FILL}" stroke="${INK}" stroke-width="1.6"/>`;
   const PARTS = {
+    // the kit pushbutton: plunger on top, two solder lugs underneath. face says which way the lugs
+    // point: 'B' (default, upright: wires come around from below), or 'L', 'R', 'T' to face the
+    // connector the wires come from, with the plunger pointing away.
     button(x, y, o) {
-      const pr = !!o.closed, face = o.face || 'L';
-      return { svg: box(x, y, 44, 28) + `<rect x="${x - 10}" y="${y - 14 - (pr ? 4 : 10)}" width="20" height="${pr ? 4 : 10}" rx="2" fill="${pr ? GOOD : '#c0392b'}" stroke="${INK}" stroke-width="1.2"/>`,
-        pins: edge(x, y, 22, 14, face, o.order || ['COM', 'NO'], 16), bbox: [x - 26, y - 30, x + 26, y + 18] };
+      const pr = !!o.closed, face = o.face || 'B', ang = { B: 0, L: 90, R: -90, T: 180 }[face] || 0;
+      const lug = lx => `<rect x="${lx - 3.5}" y="${y + 10}" width="7" height="14" rx="1.2" fill="#e9ecef" stroke="${INK}" stroke-width="1.2"/><circle cx="${lx}" cy="${y + 19}" r="1.8" fill="#fff" stroke="${INK}" stroke-width="1"/>`;
+      const body = lug(x - 9) + lug(x + 9) + `<rect x="${x - 22}" y="${y - 11}" width="44" height="22" rx="6" fill="#5f6368" stroke="${INK}" stroke-width="1.6"/>` +
+        `<rect x="${x - 7}" y="${y - 11 - (pr ? 3 : 9)}" width="14" height="${pr ? 3 : 9}" rx="2" fill="${pr ? GOOD : '#c0392b'}" stroke="${INK}" stroke-width="1.2"/>`;
+      const rot = (dx, dy) => { const a = ang * Math.PI / 180, c = Math.round(Math.cos(a)), s = Math.round(Math.sin(a)); return [x + dx * c - dy * s, y + dx * s + dy * c]; };
+      const [l, r] = o.order || ['COM', 'NO'];
+      const bb = face === 'B' ? [x - 26, y - 24, x + 26, y + 26] : face === 'T' ? [x - 26, y - 26, x + 26, y + 24] : face === 'L' ? [x - 26, y - 26, x + 24, y + 26] : [x - 24, y - 26, x + 26, y + 26];
+      return { svg: ang ? `<g transform="rotate(${ang} ${x} ${y})">${body}</g>` : body, pins: { [l]: rot(-9, 24), [r]: rot(9, 24) }, under: face === 'B', bbox: bb };
     },
     limit(x, y, o) {
       const pr = !!o.closed, arm = o.style === 'arm' ? 50 : 30, ty = y - 12 - (pr ? 2 : 13);
@@ -11236,8 +11244,13 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
   };
 
   // ------------------------------------------------------------------ wiring: out from the stub to a lane, across, into the part
-  function route(a, b, lane) {
+  function route(a, b, lane, drop) {
     const out = 8 + lane * 9;
+    if (drop != null) {   // into a solder lug from below
+      const yb = a[1] + drop;
+      if (b.dir === 'L' || b.dir === 'R') { const xm = b.x + (b.dir === 'L' ? -out : out); return `M${b.x} ${b.y} L${xm} ${b.y} L${xm} ${yb} L${a[0]} ${yb} L${a[0]} ${a[1]}`; }
+      return `M${b.x} ${b.y} L${b.x} ${yb} L${a[0]} ${yb} L${a[0]} ${a[1]}`;
+    }
     if (b.dir === 'L' || b.dir === 'R') { const xm = b.x + (b.dir === 'L' ? -out : out); return `M${b.x} ${b.y} L${xm} ${b.y} L${xm} ${a[1]} L${a[0]} ${a[1]}`; }
     const ym = b.y + (b.dir === 'T' ? -out : out); return `M${b.x} ${b.y} L${b.x} ${ym} L${a[0]} ${ym} L${a[0]} ${a[1]}`;
   }
@@ -11271,10 +11284,20 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     (spec.parts || []).forEach(pt => {
       const r = PARTS[pt.kind](pt.x, pt.y, pt.opts || {});
       grow(r.bbox);
-      if (pt.label) { const ly = pt.ly != null ? pt.ly : r.bbox[1] - 7; grow([pt.x - 50, ly - 13, pt.x + 50, ly + 3]); }
+      if (pt.label) { const ly = pt.ly != null ? pt.ly : r.bbox[1] - 7, lx = pt.lx != null ? pt.lx : pt.x; grow([lx - 52, ly - 13, lx + 52, ly + 3]); }
+      // a part with lugs underneath: the wire from the column farther away takes the far lug and
+      // runs lower, so the two wires never cross
+      const drops = {};
+      if (r.under && (pt.wires || []).length) {
+        const ws = pt.wires.map(([pp, ref, col, lane], k) => { const b = PINS[ref], ln = lane == null ? k : lane; const cx = b.dir === 'L' ? b.x - (8 + ln * 9) : b.dir === 'R' ? b.x + (8 + ln * 9) : b.x; return { pp, cx }; });
+        const side = ws.reduce((s, w) => s + w.cx, 0) / ws.length > pt.x ? 1 : -1;
+        const lugs = Object.values(r.pins).sort((p, q) => side * (q[0] - p[0]));   // nearest lug first
+        ws.sort((p, q) => Math.abs(p.cx - pt.x) - Math.abs(q.cx - pt.x)).forEach((w, i) => { r.pins[w.pp] = lugs[Math.min(i, lugs.length - 1)]; drops[w.pp] = 10 + i * 10; });
+      }
       (pt.wires || []).forEach(([pp, ref, col, lane], k) => {
         const a = r.pins[pp], b = PINS[ref]; if (!a || !b) throw new Error('wire ' + pp + ' ' + ref);
-        const d = route(a, b, lane == null ? k : lane);
+        const d = route(a, b, lane == null ? k : lane, drops[pp]);
+        if (drops[pp] != null) grow([a[0] - 4, a[1], a[0] + 4, a[1] + drops[pp] + 4]);
         W2.push(`<path d="${d}" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${W[col] || col}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`);
         grow([Math.min(a[0], b.x) - 4, Math.min(a[1], b.y) - 4, Math.max(a[0], b.x) + 4, Math.max(a[1], b.y) + 4]);
       });
@@ -11306,14 +11329,14 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
   };
 
   // ------------------------------------------------------------------ the figures, by key
-  const btn = (n, x, y, sig, gnd, col, lanes, face) => ({ kind: 'button', x, y, label: `readButton(${n})`, opts: { face: face || 'L' }, wires: [['COM', sig, col, lanes[0]], ['NO', gnd, 'gnd', lanes[1]]] });
+  const btn = (n, x, y, sig, gnd, col, lanes, face) => ({ kind: 'button', x, y, label: `readButton(${n})`, lx: x + ((face || 'L') === 'L' ? 1 : -1) * 82, ly: y + 5, opts: { face: face || 'L' }, wires: [['COM', sig, col, lanes[0]], ['NO', gnd, 'gnd', lanes[1]]] });
   TF.figs = {
     board: { alt: 'The ME2110 driver board. Sensor connectors 9 to 13 on the left, outputs 6, encoder 7 and SPI 8 on the right, motors 4, the 12 V input 2 and the main power switch 3 at the top, the track input 1 at the bottom. Switch 5 beside the Teensy USB port is disconnected and not used.', crop: 'board' },
     pw3: { alt: 'Main power switch number 3 at the top of the board, beside the 12 V input number 2 and the motor outputs number 4.', focus: ['#3'], crop: [180, 0, 440, 112] },
     pw5: { alt: 'Switch number 5 at the bottom of the board, beside the Teensy USB port. It is disconnected and does nothing.', focus: ['#5'], crop: [280, 380, 500, 472] },
     power: { alt: 'Main power switch number 3 at the top of the board, and switch number 5 at the bottom beside the Teensy USB port, which is disconnected and not used.', focus: ['#3', '#5'], crop: 'board' },
     track: { alt: 'A pushbutton on connector 1, the track input: COM to D37, NO to GND.', focus: ['#1'],
-      parts: [{ kind: 'button', x: 199, y: 560, label: 'readButton(1)', ly: 596, opts: { face: 'T', order: ['NO', 'COM'] }, wires: [['COM', '#1.D37', 'a', 2], ['NO', '#1.GND', 'gnd', 1]] }] },
+      parts: [{ kind: 'button', x: 290, y: 520, label: 'readButton(1)', opts: {}, wires: [['COM', '#1.D37', 'a', 2], ['NO', '#1.GND', 'gnd', 1]] }] },
     plugs: { alt: 'Banana plugs on connector 1, the track input. Touching them together closes the circuit.', focus: ['#1'],
       parts: [{ kind: 'plugs', x: 199, y: 540, wires: [['D37', '#1.D37', 'pwr', 2], ['GND', '#1.GND', 'gnd', 1]] }] },
     switch23: { alt: 'Two switches on connector 7, the encoder port. readButton(2) on ENCA, readButton(3) on ENCB, both to GND.', focus: ['#7'],

@@ -2,6 +2,8 @@
 
 ## Mechatronics Trainer v0.4 preview (December 2026)
 
+- The pushbutton in the wiring figures is drawn as the kit part: plunger on top and two solder lugs underneath, wired at the lugs. On the track figure it sits upright with the wires coming around from below; beside a side connector it turns so the lugs face the connector, with readButton(n) labels beside it.
+
 - Task 0 has a short wiring lesson before the first wiring figure: tap the pins of #9 and #12 to learn what red (power), black (ground), green (digital signal) and purple (analog signal) mean; close and open a switch to see the loop it makes between a signal pin and GND; then three quick questions.
 
 - The speed picture in Task 2 Part 1 has a **Try a speed** slider, as on the Learn page: it drives motor 1 on both boards and shows the share of each cycle and the average voltage from the 12 V supply. **Back to the sketch** returns control to the code.
