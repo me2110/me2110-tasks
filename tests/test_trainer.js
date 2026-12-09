@@ -31,6 +31,24 @@ r = T.encoderMotor(rd('T2D_Encoder_Motor_Reference.ino'));
 ok(r.pass, 'encoder reference passes: ' + r.checks.map(c => c.text).join(' | ') + ' ' + JSON.stringify(r.detail));
 r = T.encoderMotor(rd('T2_Ultrasonic_Motor_Control.ino'));
 ok(!r.pass, 'ultrasonic starting sketch fails the encoder check');
+r = T.timedOutputs(rd('T3D_Timed_Outputs_Reference.ino'), 4);
+ok(r.pass, 'Task 3 reference passes the four-output check: ' + r.checks.filter(c => !c.ok).map(c => c.text).join(' | '));
+r = T.timedOutputs(rd('T3D_Timed_Outputs_Reference.ino').replace('ON_TIME = 10000', 'ON_TIME = 4000'), 4);
+ok(!r.pass, 'Task 3 with 4 s timers fails: ' + r.checks.filter(c => !c.ok).map(c => c.text).join(' | '));
+{
+  // the Task 2 Part 5 sketch with a 10 s timer is one working output; as typed (3 s) it is not
+  const win = {}; new Function('window', fs.readFileSync(path.join(__dirname, '../src/trainer_lessons.js'), 'utf8'))(win);
+  let lines = [];
+  const apply = ([k, a, b, c]) => { if (k === 'add') { const i = a === 'top' ? -1 : lines.findIndex(l => l.id === a); lines.splice(i + 1, 0, { id: b, text: c }); } else if (k === 'replace') lines.find(x => x.id === a).text = b; else lines = lines.filter(x => x.id !== a); };
+  for (const st of win.TrainerLessons.steps) { if (st.op) apply(st.op); for (const g of st.given || []) apply(g); }
+  const p5 = lines.map(l => l.text).join('\n') + '\n';
+  r = T.timedOutputs(p5, 1);
+  ok(!r.pass, 'Part 5 sketch as typed (3 s) fails the one-output check: ' + r.checks.filter(c => !c.ok).map(c => c.text).join(' | '));
+  r = T.timedOutputs(p5.replace('3000', '10000'), 1);
+  ok(r.pass, 'Part 5 sketch with 10 s passes the one-output check: ' + r.checks.filter(c => !c.ok).map(c => c.text).join(' | '));
+  r = T.timedOutputs(p5.replace('3000', '10000').replace('robot.digital(1, on)', 'robot.digital(1, above)'), 1);
+  ok(!r.pass, 'a level-triggered output fails: ' + r.checks.filter(c => !c.ok).map(c => c.text).join(' | '));
+}
 // Task 2: the sketch compiles after every lesson step, and the final one runs
 {
   const win = {}; new Function('window', fs.readFileSync(path.join(__dirname, '../src/trainer_lessons.js'), 'utf8'))(win);

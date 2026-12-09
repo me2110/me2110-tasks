@@ -1814,6 +1814,11 @@
     store, highlight, setPage,
     status: (m, k) => setStatus(m, k),
     codeText: () => ta.value,
+    // the sketch the sandbox would run now: the State Builder's generated code, or the Code page
+    source: () => { let code = ta.value, from = 'the Code page'; try { if (isB()) { SB.fresh(); code = SB.generated().code; from = 'the State Builder diagram'; } } catch (_) { } return { code, from }; },
+    stress: code => { const c = compile(code); const cfg = scenarioCfg(C.standardMatch(2), END_US); return C.stressTests(c, [...cfg.script, ...cfg.extra], { ...cfg.inputs }); },
+    G: SG,
+    openDiagram(p, msg) { go('builder'); SB.open(p, msg || `Opened "${p.name}". Restore previous diagram brings back the one that was replaced.`); },
     openSketch(src, title) {
       go('code');
       if (ta.value.trim() && ta.value !== src) { app.undo = { src: ta.value, script: JSON.parse(JSON.stringify(app.script || [])) }; $('#restore').style.display = ''; }

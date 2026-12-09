@@ -2,6 +2,11 @@
 
 ## Mechatronics Trainer v0.4 preview (December 2026)
 
+- Task 2 rebuilt around what Tasks 3 and 4 need. Part 5 is now "A timed output": a pot threshold, a rising edge and a non-blocking `millis()` timer on DO1, with a live threshold, edge and timer panel. It is one output of Task 3. The moving average is shown running with its ring buffer panel but is no longer typed (the Canvas sketch already contains it). "Reverse instead of stopping" is removed. 29 typed lines in all.
+- Task 2 fades its scaffolding: four lines in Part 5 are described, not shown. A hint follows a wrong try, and "Show the line" appears after two.
+- Encoder activity starts from the Part 4 distance-to-speed sketch the student typed, with new hints. The Canvas ultrasonic sketch can be loaded instead.
+- Tasks 3 and 4 keep their assignments unchanged and gain a "Start here" block: an order to work in, a starting point, and a check. Task 3: open the Part 5 sketch or a one-output State Builder starter, "Check one output", then "Check all four outputs" (the check ramps the pot, finds each threshold, times each output, and tests re-trigger, re-arm and the kill switch). Task 4: a three-state starter diagram and "Check the requirements", which maps each requirement to simulator stress tests plus a 40 s match run, a state count and the safety features.
+- Step counts ("7 of 39") beside the task name on every screen.
 - Task 2: the live board is cropped to the region each part of the lesson uses, so the parts, pin labels and LEDs are readable.
 - Add Teensy support and Install the two libraries show the Windows screenshots from the Mechatronics Manual (Fig. 3 and Fig. 6). No macOS screenshots yet.
 - Wide windows (1100 px and up): a screen with a figure and something live (a reading, controls, code) splits into two columns. The figure stays in view on the left while the text, reading and controls scroll on the right.

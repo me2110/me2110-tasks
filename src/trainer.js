@@ -160,7 +160,7 @@
     const sc = screen(), i = SC.indexOf(sc), inTask = SC.filter(s => s.task === sc.task), k = inTask.indexOf(sc);
     const v = h('div', { class: 'ob' });
     v.append(h('div', { class: 'obtop' },
-      h('div', { class: 'obtask' }, h('span', { class: 'obnum' }, String(sc.task)), h('span', null, `Task ${sc.task}: ${TASKS[sc.task]}`)),
+      h('div', { class: 'obtask' }, h('span', { class: 'obnum' }, String(sc.task)), h('span', null, `Task ${sc.task}: ${TASKS[sc.task]}`), h('span', { class: 'obstep' }, `${k + 1} of ${inTask.length}`)),
       h('div', { class: 'obbar', role: 'progressbar', 'aria-label': 'Progress through this task', 'aria-valuemin': 0, 'aria-valuemax': inTask.length, 'aria-valuenow': k + 1 }, h('i', { style: `width:${((k + 1) / inTask.length * 100).toFixed(1)}%` })),
       pill = h('div', { class: 'tpill' }, h('span', { class: 'tpdot off', 'aria-hidden': 'true' }), h('span', { class: 'tptxt', role: 'status' }), h('button', { type: 'button', class: 'tqbtn', onclick: connect }, 'Connect'))));
     const card = h('div', { class: 'obcard', role: 'main', 'aria-labelledby': 'obtitle' });
@@ -867,7 +867,7 @@
       else if (kind === 'replace') { const l = lines.find(x => x.id === a); if (l) l.text = b; }
       else if (kind === 'remove') lines = lines.filter(x => x.id !== a);
     };
-    for (let i = 0; i < n; i++) { const st = LS.steps[i]; if (st.op) apply(st.op); for (const g of st.given || []) apply(g); }
+    for (let i = 0; i < Math.min(n, LS.steps.length); i++) { const st = LS.steps[i]; if (st.op) apply(st.op); for (const g of st.given || []) apply(g); }
     return lines;
   }
   const buildCode = () => programAt(P.lesson).map(l => l.text).join('\n') + '\n';
@@ -875,7 +875,7 @@
   function buildSens() { if (P.lesson >= LS.steps.length) return [0, 0]; const st = LS.steps[P.lesson]; return (LS.parts[st.part] || {}).sens || [0, 0]; }
 
   // ---------------------------------------------------------------- the live simulation, mirrored on the real board
-  const B = { sim: null, code: null, raf: 0, last: 0, sent: {}, manual: { b: Array(10).fill(0), us: 60, enc: 0 }, err: null };
+  const B = { sim: null, code: null, raf: 0, last: 0, sent: {}, manual: { b: Array(10).fill(0), us: 60, enc: 0, pot: 100 }, err: null };
   function startSim(code, ids) {
     stopSim();
     B.code = code; B.err = null; B.ids = ids || null; vizReset();
@@ -918,6 +918,7 @@
       const us = B.noise ? Math.max(3, Math.round(B.manual.us + (Math.random() * 2 - 1) * 4)) : B.manual.us;
       if (force || sim.inputs.us.cm !== us) sim.setAnalog('US', us, 'hw');
       if (!sim.lib || sim.lib.encCount !== B.manual.enc) sim.setEncoderCount(B.manual.enc);
+      if (force || sim.inputs.pot !== B.manual.pot) sim.setAnalog('POT', B.manual.pot, 'hw');
     }
   }
   function outputs() {
@@ -939,6 +940,7 @@
     plugs: { kind: 'plugs', x: 199, y: 540, label: 'Track #1', lx: 272, ly: 566, wires: [['D37', '#1.D37', 'pwr', 2], ['GND', '#1.GND', 'gnd', 1]] },
     ultrasonic: { kind: 'ultrasonic', x: -70, y: 147, wires: [['Vcc', '#9.3.3V', 'pwr', 0], ['TRIG', '#9.TRIG', 'a', 0], ['ECHO', '#9.ECHO', 'd', 0], ['GND', '#9.GND', 'gnd', 0]] },
     encoder: { kind: 'encoder', x: 640, y: 279, label: 'Encoder', wires: [['GND', '#7.GND', 'gnd', 0], ['ENCB', '#7.ENCB', 'b', 0], ['ENCA', '#7.ENCA', 'd', 0]] },
+    pot: { kind: 'pot', x: -40, y: 329, wires: [['GND', '#12.GND', 'gnd', 0], ['A2', '#12.A2', 'c', 0], ['3.3V', '#12.3.3V', 'pwr', 0]] },
     do1: { kind: 'lamp', x: 640, y: 120, label: 'DO1', lx: 676, ly: 124, wires: [['+', '#6.DO1+', 'pwr', 0], ['-', '#6.DO1-', 'gnd', 0]] },
     do2: { kind: 'lamp', x: 640, y: 170, label: 'DO2', lx: 676, ly: 174, wires: [['+', '#6.DO2+', 'pwr', 2], ['-', '#6.DO2-', 'gnd', 1]] },
   };
@@ -946,7 +948,7 @@
   function makeBoard(part) {
     const names = LS.parts[part].parts;
     // show only the region of the board this part of the lesson uses, so its labels are readable
-    const CROPS = { motor: [120, -85, 400, 190], button: [120, -85, 720, 480], safety: [110, -85, 720, 590], sense: [-130, -85, 400, 230], filter: [-130, -85, 400, 230], enc: [120, -85, 720, 340] };
+    const CROPS = { motor: [120, -85, 400, 190], button: [120, -85, 720, 480], safety: [110, -85, 720, 590], sense: [-130, -85, 400, 230], filter: [-130, -85, 400, 230], enc: [120, -85, 720, 340], timer: [-110, 60, 720, 400] };
     boardSvg = FIG.create({ parts: names.map(n => LIVE_PARTS[n]), crop: CROPS[part] || [-140, -80, 700, 600], alt: 'The driver board running the sketch. The motor, switches and sensors show what the sketch sees and does.' });
     boardSvg._names = names; boardPart = part;
     return boardSvg;
@@ -960,6 +962,7 @@
       if (n === 'plugs') st.parts[i] = { closed: sim && sim.buttons[1], note: sim && sim.buttons[1] ? 'closed' : 'open', noteColor: sim && sim.buttons[1] ? '#1F9D55' : '#5E6773' };
       if (n === 'encoder') st.parts[i] = { note: sim && sim.lib ? 'count ' + sim.lib.encCount : '', noteColor: '#003057' };
       if (n === 'do1') st.parts[i] = { on: !!o.D1 };
+      if (n === 'pot') st.parts[i] = { value: sim ? sim.inputs.pot : 0, note: sim ? 'reads ' + Math.round(sim.inputs.pot) : '', noteColor: '#003057' };
       if (n === 'do2') st.parts[i] = { on: !!o.D2 };
       if (n === 'ultrasonic') st.parts[i] = { note: sim ? (sim.inputs.us.noTarget ? 'no echo' : Math.round(sim.inputs.us.cm) + ' cm') : '', noteColor: '#003057' };
     });
@@ -983,7 +986,8 @@
     V.keys = keys || []; V.parts = {};
     const box = h('div', { class: 'vz' }); V.el = box;
     const VZS = { pwm: ['Speed 255 of 255: 100% duty cycle, an average of about 12.0 V from the 12 V supply (dashed green line). Lower average voltage means lower speed and torque.'],
-      map: ['Average 150 cm gives speed 255. The track input is open, so competition mode holds the motor off.'], quad: ['Count -88888. Each edge on A or B is one count (quadrature decoding). B leads A, so the count decreases.'] };
+      map: ['Average 150 cm gives speed 255. The track input is open, so competition mode holds the motor off.'], quad: ['Count -88888. Each edge on A or B is one count (quadrature decoding). B leads A, so the count decreases.'],
+      timer: ['Above the threshold, but the output has timed out. It turns on again only after the knob drops below the threshold and crosses upward once more.'] };
     const make = (k, title, cap) => { const fig = h('div', { class: 'vzfig' }); const c = steadyCap(VZS[k] || [], false); c.className = 'vzcap steadycap'; const p = h('figure', { class: 'vzp', 'data-k': k }, h('figcaption', { class: 'vzh' }, title), fig, c); V.parts[k] = { fig, cap: c }; if (cap) c.set(cap); box.append(p); };
     if (V.keys.includes('pwm')) {
       make('pwm', 'PWM duty cycle');
@@ -1007,6 +1011,7 @@
     if (V.keys.includes('ring')) make('ring', 'Ring buffer: the last 20 readings');
     if (V.keys.includes('trace')) make('trace', 'Ultrasonic readings, last 8 s');
     if (V.keys.includes('quad')) make('quad', 'Encoder quadrature channels A and B');
+    if (V.keys.includes('timer')) make('timer', 'Threshold, edge and timer');
     box.hidden = !box.children.length;
     return box;
   }
@@ -1077,6 +1082,28 @@
       const dot = inp != null && inp >= 0 ? `<line x1="${X(inp)}" x2="${X(inp)}" y1="${Y(sp)}" y2="${H - b}" stroke="${C.good}" stroke-dasharray="4 4"/><line x1="${l}" x2="${X(inp)}" y1="${Y(sp)}" y2="${Y(sp)}" stroke="${C.good}" stroke-dasharray="4 4"/><circle cx="${X(inp)}" cy="${Y(sp)}" r="7" fill="${C.good}" stroke="#fff" stroke-width="2"/>` : '';
       P_.map.fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="vzsvg" role="img" aria-label="Speed against distance: 255 at 15 cm or closer, falling to 50 at 100 cm or farther.">${ticks}${curve}${svgText(X(1), Y(140), '255 at 15 cm or closer')}${svgText(X(150), Y(50) - 10, '50 at 100 cm or farther', { anchor: 'end' })}${dot}${svgText(W - r, H - 2, 'distance, cm', { anchor: 'end', fill: C.ink3 })}</svg>`;
       P_.map.cap.set(inp == null ? 'Waiting for a reading.' : inp < 0 ? 'No echo: this pass is skipped.' : `${usesAvg ? 'Average' : 'Reading'} ${inp} cm gives speed ${sp}.` + (held ? ' The track input is open, so competition mode holds the motor off.' : ''));
+    }
+    if (P_.timer) {
+      const sim = B.sim, g = sim && sim.prog && sim.prog.globals ? sim.prog.globals() : {}, code = B.code || '';
+      const pot = sim ? Math.round(sim.inputs.pot) : 0, th = +((/pot\s*>\s*(\d+)/.exec(code) || [])[1] || 300), lim = +((/>=\s*(\d+)/.exec(code) || [])[1] || 0);
+      const above = pot > th, hasOn = 'on' in g, on = hasOn ? !!g.on : null, el = on && 'startTime' in g ? Math.max(0, sim.now / 1000 - g.startTime) : 0;
+      if (B.tmWas === false && above) B.tmEdge = performance.now();
+      B.tmWas = above;
+      const edge = B.tmEdge && performance.now() - B.tmEdge < 900;
+      const W = P_.timer.fig.clientWidth || 440, l = 8, r = 8, X = v => l + v / 1023 * (W - l - r);
+      let s = `<rect x="${l}" y="26" width="${W - l - r}" height="12" rx="6" fill="${C.rule}"/><rect x="${l}" y="26" width="${Math.max(0, X(pot) - l)}" height="12" rx="6" fill="${above ? C.good : C.ink3}"/>` +
+        `<line x1="${X(th)}" x2="${X(th)}" y1="18" y2="46" stroke="${C.ink}" stroke-width="2"/>${svgText(X(th), 12, 'threshold ' + th, { anchor: 'middle', fill: C.ink, weight: 600 })}` +
+        svgText(l, 60, `pot ${pot}: ${above ? 'above' : 'below'}`, { fill: above ? C.good : C.ink2, weight: 600 }) + (edge ? svgText(W - r, 60, 'rising edge', { anchor: 'end', fill: C.mid, weight: 600 }) : '');
+      if (lim) { const f = on ? Math.min(1, el / lim) : 0;
+        s += `<rect x="${l}" y="78" width="${W - l - r}" height="12" rx="6" fill="${C.rule}"/><rect x="${l}" y="78" width="${f * (W - l - r)}" height="12" rx="6" fill="${C.mid}"/>` + svgText(l, 112, on ? `timer ${(el / 1000).toFixed(1)} of ${(lim / 1000).toFixed(0)} s` : 'timer idle', { fill: C.ink2 }); }
+      s += svgText(W - r, lim ? 112 : 84, 'DO1 ' + (o.D1 ? 'ON' : 'off'), { anchor: 'end', fill: o.D1 ? C.good : C.ink2, weight: 600 });
+      P_.timer.fig.innerHTML = `<svg viewBox="0 0 ${W} ${lim ? 120 : 92}" class="vzsvg" role="img" aria-label="Potentiometer at ${pot}, ${above ? 'above' : 'below'} the threshold of ${th}. DO1 is ${o.D1 ? 'on' : 'off'}.">${s}</svg>`;
+      const lib = sim && sim.lib, held = !!(lib && lib.compMode && !lib.gateOpen);
+      P_.timer.cap.set(held ? 'The track input is open, so competition mode holds DO1 off. Close it to see the output.'
+        : !hasOn ? (above ? 'Above the threshold.' : 'Below the threshold. Turn the knob up.')
+        : on ? (lim ? 'On, and timing.' : 'On. Nothing turns it off yet.')
+        : above && lim ? 'Above the threshold, but the output has timed out. It turns on again only after the knob drops below the threshold and crosses upward once more.'
+        : above ? 'Above the threshold.' : 'Off. Waiting for the knob to cross the threshold upward.');
     }
     if (P_.trace) {
       const W = P_.trace.fig.clientWidth || 440, H = 160, l = 34, r = 74, tp = 10, b = 22, now = performance.now(), X = ts => l + (1 - (now - ts) / 8000) * (W - l - r), Y = cm => H - b - Math.min(150, Math.max(0, cm)) / 150 * (H - tp - b);
@@ -1195,7 +1222,7 @@
         const ticks = [lo, Math.round(N.mean), hi].map(v => `<text x="${X(v)}" y="${Hh - 4}" text-anchor="middle" class="vzt">${v}</text>`).join('');
         fig.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" class="vzsvg" role="img" aria-label="100 readings from ${N.min} to ${N.max} cm"><rect x="${X(N.mean - N.sd)}" y="0" width="${X(N.mean + N.sd) - X(N.mean - N.sd)}" height="${Hh - 16}" fill="#E9F6EF"/><line x1="${X(N.mean)}" x2="${X(N.mean)}" y1="0" y2="${Hh - 16}" stroke="#1F9D55" stroke-width="2"/>${dots}${ticks}</svg>`;
         res.append(h('p', { class: 'obbody', html: md(`100 readings of a stationary target: mean **${N.mean.toFixed(1)} cm**, range ${N.min} to ${N.max} cm, standard deviation **${N.sd.toFixed(1)} cm** (the green band).`) }),
-          h('p', { class: 'obbody', html: md(`For independent noise, averaging N readings reduces the standard deviation by a factor of √N. The 20-reading moving average built next should hold to about **±${(N.sd / Math.sqrt(20)).toFixed(1)} cm**.`) }));
+          h('p', { class: 'obbody', html: md(`For independent noise, averaging N readings reduces the standard deviation by a factor of √N. A moving average of 20 readings, shown next, should hold to about **±${(N.sd / Math.sqrt(20)).toFixed(1)} cm**.`) }));
       };
       const start = () => {
         B.collect = []; act.replaceChildren();
@@ -1226,7 +1253,7 @@
     const v = h('div', { class: 'bd' });
     const st = LS.steps[Math.min(P.lesson, LS.steps.length - 1)];
     v.append(h('div', { class: 'obtop' },
-      h('div', { class: 'obtask' }, h('span', { class: 'obnum' }, '2'), h('span', null, 'Task 2: ' + TASKS[2] + (done ? '' : ', ' + LS.parts[st.part].title))),
+      h('div', { class: 'obtask' }, h('span', { class: 'obnum' }, '2'), h('span', null, 'Task 2: ' + TASKS[2] + (done ? '' : ', ' + LS.parts[st.part].title)), h('span', { class: 'obstep' }, done ? 'Activity' : `${P.lesson + 1} of ${LS.steps.length}`)),
       h('div', { class: 'obbar', role: 'progressbar', 'aria-label': 'Progress through Task 2', 'aria-valuemin': 0, 'aria-valuemax': LS.steps.length + 1, 'aria-valuenow': P.lesson }, h('i', { style: `width:${(P.lesson / (LS.steps.length + 1) * 100).toFixed(1)}%` })),
       pill = h('div', { class: 'tpill' }, h('span', { class: 'tpdot off', 'aria-hidden': 'true' }), h('span', { class: 'tptxt', role: 'status' }), h('button', { type: 'button', class: 'tqbtn', onclick: connect }, 'Connect'))));
     const left = h('section', { class: 'bdleft' }), right = h('section', { class: 'bdright', 'aria-label': 'The board and concept pictures', tabindex: '0' });
@@ -1243,6 +1270,7 @@
     const card = h('div', { class: 'bdcard' });
     card.append(h('h1', { class: 'obtitle', tabindex: '-1' }, st.title));
     for (const p of st.body || []) card.append(h('p', { class: 'obbody', html: md(p) }));
+    if (st.fade) card.append(h('p', { class: 'obbody bdfade', html: md('**Write this line without a model.** ' + st.fade) }));
     if (st.fig) { const f = FIG.node(st.fig); f.classList.add('bdfig'); card.append(f); }
     let meas = null;
     if (st.measure) { meas = curMeas = MEASURE[st.measure](); card.append(meas.el); }
@@ -1267,7 +1295,7 @@
     if (target) { ed.ghostAt = idx; ed.ghost = 'type the new line here, then press Enter'; ed.paint(); }
     else ta.readOnly = true;
     left.append(ed.wrap, ed.hint);
-    if (target) left.append(h('div', { class: 'bdtype' }, h('span', null, 'Line ' + (idx + 1)), h('code', { class: 'bdtxt', html: H.highlight(target.trim()).replace(/\n+$/, '') })));
+    if (target && !st.fade) left.append(h('div', { class: 'bdtype' }, h('span', null, 'Line ' + (idx + 1)), h('code', { class: 'bdtxt', html: H.highlight(target.trim()).replace(/\n+$/, '') })));
     if (st.watch) left.append(h('p', { class: 'bdwatch', hidden: true, html: md('**Watch:** ' + st.watch) }));
     left.append(msg);
     const foot = h('div', { class: 'obfoot bdfoot' });
@@ -1299,13 +1327,14 @@
       let tries = 0;
       const check = () => {
         const val = typed();
-        if (norm(val) === norm(target)) {
+        const altOk = (st.alt || []).some(x => norm(x) === norm(val));
+        if (norm(val) === norm(target) || altOk) {
           P.lesson++; save();
           const code = buildCode();
           ta.value = pre + target + post; ta.readOnly = true; ed.ghostAt = -1; ed.paint();
           ed.bands.children[idx].classList.remove('typing'); ed.bands.children[idx].classList.add('given');
           const runs = /void\s+setup\s*\(/.test(code) && /void\s+loop\s*\(/.test(code);
-          msg.className = 'bdmsg good'; msg.textContent = runs ? 'Running.' : 'Correct.';
+          msg.className = 'bdmsg good'; msg.textContent = (altOk ? 'That works too. The sketch uses the usual form, shown above. ' : '') + (runs ? 'Running.' : 'Correct.');
           if (B.tryPwm != null) { B.tryPwm = null; B.override = null; }
           if (runs) startSim(code, programAt(P.lesson).map(l => l.id));
           const w = left.querySelector('.bdwatch'); if (w) w.hidden = false;
@@ -1320,7 +1349,7 @@
         const a = norm(val), b = norm(target); let k = 0; while (k < a.length && a[k] === b[k]) k++;
         msg.className = 'bdmsg bad';
         msg.textContent = !a ? `Type line ${idx + 1} on the open line in the sketch, then press Enter.` : k >= b.length ? `The line is complete at "${b}". Remove the extra "${a.slice(k)}" after it.` : k >= a.length ? `So far so good. The line continues after "${a}".` : `Check what comes after "${a.slice(0, k) || 'the start'}": expected "${b.slice(k, k + 12)}".`;
-        if (tries >= 3 && !left.querySelector('.bdfill')) msg.after(h('button', { type: 'button', class: 'tqlink bdfill', onclick: () => { ta.value = pre + target + post; check(); } }, 'Type it for me'));
+        if (tries >= (st.fade ? 2 : 3) && !left.querySelector('.bdfill')) msg.after(h('button', { type: 'button', class: 'tqlink bdfill', onclick: () => { ta.value = pre + target + post; check(); } }, st.fade ? 'Show the line' : 'Type it for me'));
       };
       // Enter checks the line, unless the autocomplete list is open (then Enter picks from it)
       ed.wrap.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === ta && !ta.readOnly && !ed.popOpen()) { e.preventDefault(); e.stopPropagation(); check(); } }, true);
@@ -1338,8 +1367,9 @@
     const names = LS.parts[part].parts, box = h('div', { class: 'bdmanual' });
     const holdBtn = (n, label) => { const b = h('button', { type: 'button', class: 'obhold small' }, label); const on = v => { B.manual.b[n] = v; b.classList.toggle('down', !!v); }; b.addEventListener('pointerdown', e => { e.preventDefault(); on(1); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, () => on(0))); return b; };
     if (names.includes('button4')) box.append(holdBtn(4, 'Hold input 4'));
-    if (names.includes('plugs')) { const b = h('button', { type: 'button', class: 'obtog', 'aria-pressed': String(!!B.manual.b[1]), onclick: () => { B.manual.b[1] = B.manual.b[1] ? 0 : 1; b.classList.toggle('on', !!B.manual.b[1]); b.setAttribute('aria-pressed', String(!!B.manual.b[1])); } }, 'Track closed'); b.classList.toggle('on', !!B.manual.b[1]); box.append(b); }
+    if (names.includes('plugs') || LS.parts[part].track) { const b = h('button', { type: 'button', class: 'obtog', 'aria-pressed': String(!!B.manual.b[1]), onclick: () => { B.manual.b[1] = B.manual.b[1] ? 0 : 1; b.classList.toggle('on', !!B.manual.b[1]); b.setAttribute('aria-pressed', String(!!B.manual.b[1])); } }, 'Track closed'); b.classList.toggle('on', !!B.manual.b[1]); box.append(b); }
     if (names.includes('ultrasonic')) { const s = h('input', { type: 'range', min: 5, max: 150, value: B.manual.us, 'aria-label': 'Distance in front of the ultrasonic sensor, cm', oninput: e => { B.manual.us = +e.target.value; } }); box.append(h('label', { class: 'oblbl' }, 'Distance ', s)); }
+    if (names.includes('pot')) { const s = h('input', { type: 'range', min: 0, max: 1023, value: B.manual.pot, 'aria-label': 'Potentiometer position, 0 to 1023', oninput: e => { B.manual.pot = +e.target.value; } }); box.append(h('label', { class: 'oblbl' }, 'Knob ', s)); }
     if (part === 'enc') { box.append(h('button', { type: 'button', class: 'tqbtn', onclick: () => B.manual.enc -= 6 }, 'Turn back'), h('button', { type: 'button', class: 'tqbtn', onclick: () => B.manual.enc += 6 }, 'Turn forward')); }
     const wrap = h('div', { class: 'bdmanualw' }, h('p', { class: 'obhint' }, 'No Teensy connected. Simulated inputs:'), box);
     const upd = () => { wrap.hidden = S.ready; }; upd(); wrap._upd = upd;
@@ -1350,7 +1380,10 @@
     const A = LS.activity, out = [];
     out.push(h('div', { class: 'bdcard' }, h('h1', { class: 'obtitle', tabindex: '-1' }, A.title), ...A.body.map(p => h('p', { class: 'obbody', html: md(p) })),
       h('ul', { class: 'oblist' }, A.requirements.map(r => h('li', { html: md(r) })))));
-    const src = P.activity || (window.TrainerSketches || {}).T2_Ultrasonic_Motor_Control || '';
+    // start from the distance-to-speed sketch the student typed in Part 4 (the Canvas sketch can be loaded instead)
+    const p4 = (() => { const i = LS.steps.findIndex(s => s.op && s.op[2] === 'wait'); return '// Encoder activity. Starting point: the distance-to-speed sketch from Part 4.\n' + programAt(i + 1).map(l => l.text).join('\n') + '\n'; })();
+    const canvasSrc = (window.TrainerSketches || {}).T2_Ultrasonic_Motor_Control || '';
+    const src = P.activity || p4;
     const ed = codeEditor(src, { label: 'Sketch for the encoder activity' }), ta = ed.ta;
     ta.addEventListener('input', () => { P.activity = ta.value; save(); });
     const msg = h('div', { class: 'bdmsg', role: 'status' });
@@ -1364,12 +1397,64 @@
     } }, 'Check it');
     const hints = h('details', { class: 'bdhints' }, h('summary', null, 'Hints'), h('ol', null, A.hints.map(x => h('li', { html: md(x) }))));
     const fin = h('div', { class: 'obrow', hidden: !P.actPass }, logBtn(2), h('button', { type: 'button', class: 'tpbtn', onclick: () => { P.done.t2 = true; save(); stopSim(); send('MODE IDLE'); setLocked(); render(); } }, 'Finish Task 2 and open the Logic Sandbox'));
-    out.push(ed.wrap, ed.hint, h('div', { class: 'obrow' }, run, chk, h('button', { type: 'button', class: 'tqlink', onclick: () => { P.lesson = LS.steps.length - 1; save(); render(); } }, 'Back to the last step')), msg, hints, fin, h('div', { style: 'height:24px' }));
+    out.push(ed.wrap, ed.hint, h('div', { class: 'obrow' }, run, chk, h('button', { type: 'button', class: 'tqlink', onclick: () => { P.lesson = LS.steps.length - 1; save(); render(); } }, 'Back to the last step')),
+      h('div', { class: 'obrow' }, h('span', { class: 'obhint' }, 'Replace the sketch with a starting point:'), h('button', { type: 'button', class: 'tqlink', onclick: () => { ta.value = p4; ta.dispatchEvent(new Event('input')); run.click(); } }, 'Part 4 sketch'), h('button', { type: 'button', class: 'tqlink', onclick: () => { ta.value = canvasSrc; ta.dispatchEvent(new Event('input')); run.click(); } }, 'Canvas ultrasonic sketch')), msg, hints, fin, h('div', { style: 'height:24px' }));
     setTimeout(() => { msg.textContent = startSim(ta.value) ? 'Running. Edit the sketch, then press Run.' : 'Does not compile. ' + B.err; }, 0);
     return out;
   }
 
   // ================================================================== Tasks 3 and 4: the sandbox is open
+  // Support around the two independent tasks. The assignments are unchanged: these add a place to
+  // start, an order to work in, and a check that says when each requirement is met.
+  const checkList = (el, checks) => el.replaceChildren(h('ul', { class: 'obsum trchk' }, checks.map(c => h('li', { class: c.ok === true ? 'ok' : c.ok === false ? 'bad' : 'man' }, h('span', { html: md(c.text) })))));
+  function checkBtn(label, run, key) {
+    const res = h('div', { role: 'status' }), from = h('span', { class: 'obhint' });
+    const b = h('button', { type: 'button', class: 'tpbtn', onclick: () => {
+      const s = H.source(); from.textContent = 'Checked ' + s.from + '.';
+      let r; try { r = run(s.code); } catch (e) { r = { pass: false, checks: [{ ok: false, text: 'The check could not run: ' + e.message }] }; }
+      (P.chk = P.chk || {})[key] = !!r.pass; save();
+      checkList(res, r.checks.concat(r.pass ? [{ ok: true, text: '**All checks pass.**' }] : []));
+    } }, label);
+    return h('div', { class: 'trcheck' }, h('div', { class: 'obrow' }, b, (P.chk || {})[key] ? h('span', { class: 'obtick ok' }, 'Passed earlier') : null, from), res);
+  }
+  const stepsList = items => h('ol', { class: 'trsteps' }, items.map(([title, ...kids]) => h('li', null, h('b', null, title), ...kids)));
+  function supportT3() {
+    const p5 = buildCode();
+    const starter = () => H.G.example('Task 3 starter: one output', 'One machine for DO1. OFF waits for the potentiometer to rise past 250, then ON drives DO1. The 10 s timeout and the way back to OFF are not built yet.', {
+      machines: [{ name: 'Output1', states: [['Off', 40, 60], ['On', 300, 60, [{ k: 'dout', o: 'D1' }]], ['Spent', 560, 60]], trans: [['Off', 'On', [{ k: 'sensor', s: 'pot', op: '>', val: 250 }]]] }] });
+    return h('div', { class: 'trsupport' }, h('h4', null, 'Start here'), stepsList([
+      ['Get one output working.', h('p', { html: md('Part 5 of Task 2 built this exact pattern for DO1: a threshold, a rising edge and a `millis()` timer. Start from that sketch and change the timer to 10 s. Or build it as a diagram: the starter has the three states and the first arrow, and needs the timeout and the way back.') }),
+        h('div', { class: 'obrow' }, h('button', { type: 'button', class: 'tqbtn', onclick: () => H.openSketch('// Task 3, step 1: one timed output. From Task 2, Part 5.\n' + p5, 'Task 3: one timed output') }, 'Open my Part 5 sketch in the Code page'), h('button', { type: 'button', class: 'tqbtn', onclick: () => H.openDiagram(starter()) }, 'Open a one-output starter in the State Builder')),
+        checkBtn('Check one output', code => window.TrainerTests.timedOutputs(code, 1), 't3one')],
+      ['Copy it three times.', h('p', { html: md('Each output gets its own threshold, its own on/off state and its own start time. The four copies run side by side and never refer to each other. In the State Builder, that is four machines.') }),
+        checkBtn('Check all four outputs', code => window.TrainerTests.timedOutputs(code, 4), 't3four')],
+      ['Run it on the kit.', h('p', { html: md('Run **Stress tests** on the Analysis page (contact bounce and a track dropout), then upload the sketch with **Copy for Arduino IDE** and repeat the test by hand: turn the knob up slowly, wait for each timeout, pull a banana plug.') })],
+    ]), h('p', { class: 'obhint' }, 'The checks run in the simulator on whichever is active in the sandbox: the State Builder diagram or the Code page. They ramp the potentiometer and time each output, so any four increasing thresholds pass.'));
+  }
+  function supportT4() {
+    const starter = () => H.G.example('Task 4 starter: three states', 'WAITING until the track holds closed for 0.1 s, then ACTIVE with DO1 on. The way from ACTIVE to RESETTING and back to WAITING is not built yet.', {
+      machines: [{ name: 'Robot', states: [['Waiting', 40, 60], ['Active', 300, 60, [{ k: 'dout', o: 'D1' }]], ['Resetting', 560, 60]], trans: [['Waiting', 'Active', [{ k: 'track', is: 'closed', ms: 100 }]]] }] });
+    const REQ = [['Must not activate unless the circuit is closed', ['Bump before the match', 'Long wait before activation', 'Contact bounce at the start'], 0],
+      ['Must activate, and run for the 40 s match', ['Clean match'], 1], ['Must deactivate immediately when the circuit opens', ['Track dropout mid-match'], 2], ['Must reactivate and run normally again', ['Second match, no reset'], null]];
+    const run = code => {
+      const T = window.TrainerTests, st = T.competitionStatic(code); if (st.checks.length === 1 && !st.checks[0].ok) return st;
+      const one = T.competitionRun(code), stress = H.stress(code), checks = [];
+      for (const [label, names, k] of REQ) {
+        const rs = names.map(n => stress.find(x => x.name === n)).filter(Boolean), own = k != null ? one.checks[k] : null;
+        const bad = rs.filter(x => x.status === 'flag' || x.status === 'error'), ok = !bad.length && (!own || own.ok) && (rs.some(x => x.status === 'pass') || (own && own.ok));
+        checks.push({ ok, text: `**${label}.** ` + (ok ? (own ? own.text + ' ' : '') + `Stress tests passed: ${rs.filter(x => x.status === 'pass').map(x => x.name).join(', ') || 'none applied'}.` : [own && !own.ok ? own.text : '', ...bad.map(x => `${x.name}: ${x.summary}`)].filter(Boolean).join(' ')) });
+      }
+      checks.push({ ok: st.checks[1].ok, text: '**At least three states.** ' + st.checks[1].text }, { ok: st.checks[0].ok && st.checks[2].ok && st.checks[3].ok, text: '**Safety features.** ' + [st.checks[0], st.checks[2], st.checks[3]].map(c => c.text).join(' ') });
+      return { pass: checks.every(c => c.ok), checks };
+    };
+    return h('div', { class: 'trsupport' }, h('h4', null, 'Start here'), stepsList([
+      ['Name the states and what each one drives.', h('p', { html: md('Decide the states first, on paper: what the robot does in each one, and what ends it. The starter diagram has WAITING, ACTIVE and RESETTING and the first arrow. Rename the states, add outputs, and draw the remaining arrows. The diagram is also the state diagram deliverable.') }),
+        h('div', { class: 'obrow' }, h('button', { type: 'button', class: 'tqbtn', onclick: () => H.openDiagram(starter()) }, 'Open a three-state starter in the State Builder'))],
+      ['Check it against the requirements.', h('p', { html: md('Each requirement below is tested in the simulator: a clean 40 s match, a bump before the match, a 3 minute wait, contact bounce, a track dropout and a second match with no reset.') }),
+        checkBtn('Check the requirements', run, 't4')],
+      ['Run the shakedown on a track.', h('p', { html: md('The simulator tests the logic, not the wiring. Follow the shakedown test below with no laptop connected, and record every attempt.') })],
+    ]), h('p', { class: 'obhint' }, 'The check runs on whichever is active in the sandbox: the State Builder diagram or the Code page. It looks for an enum to count states. The graders accept any clear structure.'));
+  }
   function openView() {
     const v = h('div', { class: 'opn' });
     const doc = h('article', { class: 'trdoc' });
@@ -1378,6 +1463,7 @@
       const t = TC.tasks.find(x => x.id === id), b = t.brief;
       const sec = h('section', { class: 'trsec' }, h('h3', null, `Task ${t.num}: ${t.title}`), h('p', { html: md(t.sum) }));
       if (t.warn) sec.append(h('p', { class: 'trwarn', html: md(t.warn) }));
+      sec.append(id === 't3' ? supportT3() : supportT4(), h('h4', { class: 'trasg' }, 'The assignment'));
       const list = (title, items) => h('div', null, h('h4', null, title), h('ul', null, items.map(x => h('li', { html: md(x) }))));
       sec.append(list('Hardware', b.hardware), list('Requirements', b.requirements));
       if (b.think) sec.append(h('details', null, h('summary', null, 'How to think about this problem'), h('ul', null, b.think.map(x => h('li', { html: md(x) })))));

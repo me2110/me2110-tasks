@@ -171,7 +171,8 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .opn { overflow: auto; }
 .obtop { flex: none; display: flex; align-items: center; gap: 16px; padding: 10px 20px; background: var(--sheet); border-bottom: 1px solid var(--rule); }
 .obtask { display: flex; align-items: center; gap: 10px; font: 600 14px var(--tfont); white-space: nowrap; min-width: 0; }
-.obtask > span:last-child { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.obtask > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.obtask > .obstep { flex: none; }
 .obnum { width: 24px; height: 24px; border-radius: 7px; background: var(--ink); color: #fff; display: grid; place-items: center; font: 700 12.5px var(--tfont); }
 .obbar { flex: 1; height: 5px; border-radius: 3px; background: var(--fill); overflow: hidden; min-width: 60px; }
 .obbar i { display: block; height: 100%; background: var(--ink); transition: width .25s; }
@@ -289,7 +290,7 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .vzarrow::after { content: ""; position: absolute; right: -1px; top: -4px; border: 5px solid transparent; border-left: 7px solid #9AA2AD; border-right: 0; }
 .vzring { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; }
 .vzcell { border: 1px solid var(--rule); border-radius: 6px; padding: 2px 0 3px; text-align: center; display: flex; flex-direction: column; transition: background .12s; }
-.vzcell small { font-size: 11px; color: #9AA2AD; line-height: 14px; }
+.vzcell small { font-size: 11px; color: #5E6773; line-height: 14px; }
 .vzcell b { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 18px; }
 .vzcell.new { background: #E9F6EF; }
 .vzcell.slot { border: 2px solid #1E2329; padding: 1px 0 2px; }
@@ -416,3 +417,12 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .obprog { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
 .obshot { margin: 18px 0 0; } .obshot img { display: block; max-width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 10px; }
 .obshot figcaption { margin-top: 6px; font-size: 14px; color: var(--ink2); }
+.bdfade { border-left: 3px solid #EAAA00; padding-left: 10px; }
+.obstep { color: var(--ink2); font-weight: 400; font-size: 13px; white-space: nowrap; margin-left: 6px; }
+.trsupport { border: 1px solid var(--line); border-left: 4px solid #EAAA00; border-radius: 10px; padding: 12px 16px; margin: 12px 0 16px; background: #FFFDF6; }
+.trsupport h4, .trasg { margin: 0 0 6px; }
+.trsteps { margin: 0; padding-left: 22px; } .trsteps > li { margin: 10px 0 14px; } .trsteps > li > b { display: block; margin-bottom: 4px; }
+.trsteps .obrow { justify-content: flex-start; flex-wrap: wrap; margin: 6px 0; }
+.trcheck .obrow { align-items: center; }
+.trchk li span { flex: 1; } .trchk { margin: 8px 0 0; }
+.trsteps { list-style: decimal; } .trsteps > li::marker { font-weight: 700; }
