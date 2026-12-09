@@ -414,3 +414,5 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
   .obcard.split .obfig.two svg { max-height: 34vh; }
 }
 .obprog { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.obshot { margin: 18px 0 0; } .obshot img { display: block; max-width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 10px; }
+.obshot figcaption { margin-top: 6px; font-size: 14px; color: var(--ink2); }

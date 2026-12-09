@@ -26,7 +26,11 @@ const skDir = path.join(__dirname, 'trainer/sketches');
 const sketches = {};
 for (const f of fs.readdirSync(skDir)) if (f.endsWith('.ino') && !/_Reference\.ino$/.test(f)) sketches[f.replace(/\.ino$/, '')] = fs.readFileSync(path.join(skDir, f), 'utf8').replace(/\r\n?/g, '\n');
 const firmware = fs.readFileSync(path.join(__dirname, 'trainer/firmware/ME2110_Trainer/ME2110_Trainer.ino'), 'utf8').replace(/\r\n?/g, '\n');
-const trJs = `window.TrainerSketches = ${JSON.stringify(sketches).replace(/<\//g, '<\\/')};\nwindow.TrainerFirmware = ${JSON.stringify(firmware).replace(/<\//g, '<\\/')};`;
+// screenshots from the Mechatronics Manual, embedded as data URIs
+const shDir = path.join(__dirname, 'trainer/shots');
+const shots = {};
+for (const f of fs.readdirSync(shDir)) if (f.endsWith('.png')) shots[f.replace(/\.png$/, '')] = 'data:image/png;base64,' + fs.readFileSync(path.join(shDir, f)).toString('base64');
+const trJs = `window.TrainerSketches = ${JSON.stringify(sketches).replace(/<\//g, '<\\/')};\nwindow.TrainerFirmware = ${JSON.stringify(firmware).replace(/<\//g, '<\\/')};\nwindow.TrainerShots = ${JSON.stringify(shots)};`;
 const scripts = [R('src/compiler.js'), R('src/runtime.js'), R('src/checks.js'), R('src/board.js'), R('src/autocomplete.js'), R('src/buildergen.js'), R('src/builder.js'), exJs, R('src/learn.js'), R('src/learn_lib.js'), R('src/learn_concepts.js'), R('src/tour.js'), R('src/telemetry.js'), trJs, R('src/trainer_content.js'), R('src/trainer_tests.js'), R('src/trainer_link.js'), R('src/trainer_figs.js'), R('src/trainer_screens.js'), R('src/trainer_lessons.js'), R('src/trainer.js'), R('src/app.js')]
   .map(s => '(function(){\n' + s.replace(/<\/script/gi, '<\\/script') + '\n})();').join('\n');
 const html = R('src/template.html').replace('/*__TRAINER_CSS__*/', () => R('src/trainer.css')).replace('/*__SCRIPTS__*/', () => scripts);

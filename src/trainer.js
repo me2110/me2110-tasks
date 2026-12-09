@@ -187,6 +187,8 @@
     if (sc.widget) { ob.widget = WIDGETS[sc.widget.type](sc.widget, sc); if (warnEl && !figs.length) main.append(warnEl); main.append(ob.widget.el); }
     if (sc.progress) main.append(h('p', { class: 'obhint' }, 'Continuing from another computer? Load the progress file saved there.'), progressBtns());
     for (const p of sc.after || []) main.append(h('p', { class: 'obbody', html: md(typeof p === 'function' ? p(S, P) : p) }));
+    // a screenshot of the step, from the Mechatronics Manual
+    if (sc.shot && (window.TrainerShots || {})[sc.shot.key]) main.append(h('figure', { class: 'obshot' }, h('img', { src: window.TrainerShots[sc.shot.key], alt: sc.shot.alt, loading: 'lazy' }), h('figcaption', null, sc.shot.cap)));
     ob.failBox = h('div', { class: 'obfail', hidden: true });
     main.append(ob.failBox);
     v.append(h('div', { class: 'obscroll', tabindex: '0', role: 'region', 'aria-label': sc.title }, page));
