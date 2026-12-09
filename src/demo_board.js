@@ -13,6 +13,7 @@
     if (cmd === '?') reply('HELLO ME2110-TRAINER 1');
     else if ((m = /^MODE (\w+)/.exec(cmd))) { allOff(); F.mode = m[1]; F.count = 0; reply('OK MODE ' + m[1]); }
     else if ((m = /^DEB (\d+)/.exec(cmd))) { F.deb = +m[1]; reply('OK DEB ' + F.deb); }
+    else if (cmd === 'RESTART') reply('HELLO ME2110-TRAINER 1');
     else if (cmd === 'ZERO') { F.count = 0; reply('C 0'); }
     else if ((m = /^M (\d) (\d) (\d+)/.exec(cmd))) F.out['M' + m[1]] = (m[2] === '2' ? -1 : 1) * +m[3];
     else if ((m = /^D (\d) (\d)/.exec(cmd))) F.out['D' + m[1]] = +m[2];
