@@ -159,7 +159,7 @@
   add({ id: 'a2', code: counting(15), codeLabel: 'The counting code on the Teensy',  task: 1, title: 'Count 10 presses again', mode: 'COUNT', deb: 15, zero: true,
     body: ['Same switch, now with the 15 ms filter.'],
     widget: { type: 'counter', target: 10, expectExact: true }, need: (S, P) => P.notes.a2 === 10, log: 'Activity 2, 15 ms debounce', result: (S, P) => `${P.notes.a2} counted for 10 presses` });
-  add({ id: 'a2how', task: 1, title: 'How the filter works', mode: 'IDLE',
+  add({ id: 'a2how', task: 1, title: 'How the filter works', mode: 'IDLE', widget: { type: 'debanim' },
     list: ['Any change in the raw reading restarts a timer.', 'The library keeps sampling rather than blocking: it times with `millis()`, not `delay()`, so the rest of `loop()` keeps running.', 'Only a reading that holds for the full 15 ms becomes the new state.', 'The count increments only on a confirmed open-to-closed transition.'] });
   add({ id: 't1log', task: 1, title: 'Mechatronics Log entry', mode: 'IDLE',
     body: ['Explain the discrepancy between the two counts: the observed symptom and its root cause.'],
