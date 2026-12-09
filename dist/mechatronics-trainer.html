@@ -1428,6 +1428,10 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .msrsay { margin: 0; }
 .msrres .obbody { margin: 6px 0 0; }
 .msrfig { margin-top: 4px; }
+.vztry { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; margin-top: 6px; }
+.vztryl { font-size: 14px; color: var(--ink2); white-space: nowrap; }
+.vztryv { color: #1E2329; font-weight: 600; font-variant-numeric: tabular-nums; }
+.vztry .tqbtn[hidden] { display: none; }
 
 </style>
 </head>
@@ -12122,7 +12126,23 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     V.keys = keys || []; V.parts = {};
     const box = h('div', { class: 'vz' }); V.el = box;
     const make = (k, title, cap) => { const fig = h('div', { class: 'vzfig' }); const c = h('p', { class: 'vzcap' }); const p = h('figure', { class: 'vzp', 'data-k': k }, h('figcaption', { class: 'vzh' }, title), fig, c); V.parts[k] = { fig, cap: c }; if (cap) c.textContent = cap; box.append(p); };
-    if (V.keys.includes('pwm')) make('pwm', 'Speed is a share of each cycle');
+    if (V.keys.includes('pwm')) {
+      make('pwm', 'Speed is a share of each cycle');
+      // try a speed: the slider drives motor 1 on both boards until "Back to the sketch"
+      if (!V.noTry) {
+        const val = h('output', { class: 'vztryv' }), sl = h('input', { type: 'range', min: 0, max: 255, step: 1, value: 0, class: 'msrsl', 'aria-label': 'Try a motor 1 speed, 0 to 255' });
+        const back = h('button', { type: 'button', class: 'tqbtn', hidden: true }, 'Back to the sketch');
+        const sync = () => { const on = B.tryPwm != null; back.hidden = !on; val.textContent = on ? String(B.tryPwm) : 'from the sketch'; };
+        sl.addEventListener('input', () => {
+          const o = outputs(), sign = B.override && B.override.M1 != null ? Math.sign(B.override.M1) || 1 : Math.sign(last(B.sim && B.sim.tl.sig.M1)) || 1;
+          B.tryPwm = +sl.value; B.override = { M1: sign * B.tryPwm }; sync();
+        });
+        back.addEventListener('click', () => { B.tryPwm = null; B.override = null; sync(); });
+        V.parts.pwm.fig.after(h('div', { class: 'vztry' }, h('label', { class: 'vztryl' }, 'Try a speed ', val), sl, back));
+        V.syncTry = () => { if (B.tryPwm == null) { const v = Math.min(255, Math.abs(Math.round(outputs().M1))); if (+sl.value !== v) sl.value = v; } sync(); };
+        sync();
+      }
+    }
     if (V.keys.includes('gate')) make('gate', 'Competition mode stands between the sketch and the motor');
     if (V.keys.includes('map')) make('map', 'Distance sets the speed');
     if (V.keys.includes('ring')) make('ring', 'The last 20 readings');
@@ -12174,7 +12194,8 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
       for (let x0 = -per - off; x0 < W; x0 += per) { const x1 = x0 + d * per; path += ` L${x0} ${lo} L${x0} ${sp ? hi : lo} L${x1} ${sp ? hi : lo} L${x1} ${lo}`; }
       const ay = lo - (lo - hi) * d;
       P_.pwm.fig.innerHTML = `<svg viewBox="0 0 ${W} 96" class="vzsvg" role="img" aria-label="Motor power switching on and off. On ${Math.round(d * 100)} percent of each cycle."><defs><clipPath id="vzpc"><rect x="44" y="0" width="${W - 44}" height="96"/></clipPath></defs>${svgText(0, hi + 5, 'on')}${svgText(0, lo + 5, 'off')}<line x1="44" x2="${W}" y1="${lo}" y2="${lo}" stroke="${C.rule}"/><path d="${path}" fill="none" stroke="${C.ink}" stroke-width="2.5" clip-path="url(#vzpc)"/>${sp ? `<line x1="44" x2="${W}" y1="${ay}" y2="${ay}" stroke="${C.good}" stroke-width="2" stroke-dasharray="6 5"/>` : ''}</svg>`;
-      P_.pwm.cap.textContent = sp ? `Speed ${sp} of 255: on for ${Math.round(d * 100)}% of each cycle. The dashed green line is the average the motor feels.` : 'Speed 0: the motor is off.';
+      P_.pwm.cap.textContent = sp ? `Speed ${sp} of 255: on for ${Math.round(d * 100)}% of each cycle, so the motor sees about ${(12 * d).toFixed(1)} V on average from the 12 V supply (the dashed green line). Less average voltage, less speed and torque.` : 'Speed 0: the motor is off.';
+      if (V.syncTry) V.syncTry();
     }
     if (P_.gate) {
       const lib = B.sim && B.sim.lib, req = lib ? (lib.reqSpd[1] ? (lib.reqDir[1] === 2 ? 'reverse ' : 'forward ') + lib.reqSpd[1] : 'stop') : 'stop';
@@ -12349,6 +12370,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
     const left = h('section', { class: 'bdleft' }), right = h('section', { class: 'bdright', 'aria-label': 'The board' });
     v.append(h('div', { class: 'bdbody' }, left, right));
     right.append(makeBoard(done ? 'enc' : st.part), boardBox = h('p', { class: 'obhint bdstate', role: 'status' }));
+    B.tryPwm = null; V.syncTry = null; V.noTry = !done && !!st.measure;
     right.append(vizPanel(done ? LS.activity.viz : st.viz));
     right.classList.toggle('hasviz', !V.el.hidden);
     right.append(manualControls(done ? 'enc' : st.part));
@@ -12422,6 +12444,7 @@ window.TrainerFirmware = "// ME2110 Mechatronics Trainer firmware\n// Upload onc
           ed.bands.children[idx].classList.remove('typing'); ed.bands.children[idx].classList.add('given');
           const runs = /void\s+setup\s*\(/.test(code) && /void\s+loop\s*\(/.test(code);
           msg.className = 'bdmsg good'; msg.textContent = runs ? 'Running.' : 'Correct.';
+          if (B.tryPwm != null) { B.tryPwm = null; B.override = null; }
           if (runs) startSim(code, programAt(P.lesson).map(l => l.id));
           const w = left.querySelector('.bdwatch'); if (w) w.hidden = false;
           // stay on this screen to watch; Continue goes on
