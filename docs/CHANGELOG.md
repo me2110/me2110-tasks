@@ -2,6 +2,9 @@
 
 ## Mechatronics Trainer v0.4 preview (December 2026)
 
+- Task 2 measures the student's own hardware at two points. After "Slow it down", a slider takes over motor 1 to find the speed where it starts turning and the speed where it stops. After "One ping every 50 ms", 100 readings of a still target give the ultrasonic sensor's spread and standard deviation, and what a 20-reading average should achieve. Both go into the Task 2 log notes.
+- Code entry works like the Logic Sandbox editor: the sketch is one editor with the Sandbox's autocomplete, parameter hints and auto-indent. In Task 2 the new line opens in place in the sketch, highlighted, with the cursor on it; Enter checks it, and only that line can change. The encoder activity uses the same editor.
+
 - Switch #5 (USB POWER / EXT POWER) is disconnected on current boards. Task 0 now says it does nothing, the Task 4 brief no longer asks for it, and the board drawing reads #5 NOT USED.
 
 - State Builder: switch and track conditions add **just closed (rising edge)** and **just opened (falling edge)**, true for one pass of loop() when the switch changes. Same change as the Logic Sandbox.
