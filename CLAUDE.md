@@ -5,3 +5,4 @@
 - Keep `demo` in sync. After every push to `main`, merge `main` into `demo`, rebuild, run `npm test`, push `demo`, and republish the demo artifact from `dist/mechatronics-trainer-demo.html`. Demo-only changes go on `demo` and never on `main`.
 - Rebuild with `node build.js` before committing, so `dist/` matches `src/`. Run `npm test`.
 - Student-facing text: no en or em dashes, sentence case, the ME1670 Teaching App style. Always call switch #3 "the #3 Power Switch".
+- Served at `https://me2110.martinjacobson.com/me2110-tasks/` through the org site repo `me2110/me2110.github.io`, which owns the custom domain. Never add a `CNAME` file or a custom domain to this repo: every ME2110 tool must stay on that one origin, because the State Builder and Logic Sandbox hand sketches to each other through shared browser storage. Link the other tools at `https://me2110.martinjacobson.com/<repo>/`, never `me2110.github.io`.
