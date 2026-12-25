@@ -36,10 +36,14 @@ const scripts = [R('src/compiler.js'), R('src/runtime.js'), R('src/checks.js'), 
 const html = R('src/template.html').replace('/*__TRAINER_CSS__*/', () => R('src/trainer.css')).replace('/*__SCRIPTS__*/', () => scripts);
 fs.mkdirSync(path.join(__dirname, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(__dirname, 'dist/mechatronics-trainer.html'), html);
+// the page students open at me2110.martinjacobson.com/me2110-tasks/ (on every branch, demo included)
+fs.writeFileSync(path.join(__dirname, 'index.html'), html);
 console.log('built', (html.length / 1024).toFixed(0), 'KB');
 // demo build: a stand-in Teensy and a panel to drive it, for clicking through with no hardware
 const demoJs = '(function(){\n' + R('src/demo_board.js') + '\n})();';
-const demo = html.replace('<title>ME2110 Mechatronics Trainer</title>', '<title>ME2110 Trainer Demo</title>').replace(/<\/body>(?![\s\S]*<\/body>)/, () => '<script>' + demoJs + '</script>\n</body>');
+// the demo keeps the browser storage key it has always used, apart from the student Trainer's (index.html)
+if (!html.includes("const STORE_KEY = 'me2110training:';")) throw new Error('demo build: storage key line not found');
+const demo = html.replace("const STORE_KEY = 'me2110training:';", "const STORE_KEY = 'me2110trainer:';").replace('<title>ME2110 Mechatronics Trainer</title>', '<title>ME2110 Trainer Demo</title>').replace(/<\/body>(?![\s\S]*<\/body>)/, () => '<script>' + demoJs + '</script>\n</body>');
 fs.writeFileSync(path.join(__dirname, 'dist/mechatronics-trainer-demo.html'), demo);
 // on the demo branch the site's main link serves the demo too (the link sent out for review)
 fs.writeFileSync(path.join(__dirname, 'dist/mechatronics-trainer.html'), demo);
