@@ -2,12 +2,12 @@
 
 A guided introduction to the ME2110 mechatronics kit, built on the [ME2110 Logic Sandbox](https://github.com/me2110/me2110-logic-sandbox). It adds a **Training** page that walks students through the Mechatronics Training Tasks one step at a time, then hands them off to the full Logic Sandbox (State Builder, Code and Analysis) for the open-ended tasks.
 
-Current version: **v0.4 preview**, built on Logic Sandbox v0.5. See [docs/CHANGELOG.md](docs/CHANGELOG.md).
+Current version: **v0.4 preview**, built on Logic Sandbox v0.5 with the me2110 library v1.3.0 input and range sensor model. See [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ## Use it
 
-1. Download [dist/mechatronics-trainer.html](dist/mechatronics-trainer.html).
-2. Open it in Chrome or Edge on a computer. Tasks 0 to 2 talk to the Teensy over USB (Web Serial), which other browsers do not support.
+1. Open [me2110.martinjacobson.com/me2110-tasks](https://me2110.martinjacobson.com/me2110-tasks/) in Chrome or Edge on a computer.
+2. To run it offline, download [index.html](index.html) and open that. Tasks 0 to 2 talk to the Teensy over USB (Web Serial), which other browsers do not support.
 
 
 ## How it works
@@ -31,7 +31,7 @@ The wiring figures are drawn on the simulator's own driver board (`src/board.js`
 Requires Node.js 18 or later. No packages to install.
 
 ```
-node build.js     # writes dist/mechatronics-trainer.html
+node build.js     # writes index.html and dist/mechatronics-trainer.html (the same file)
 npm test          # sandbox tests, plus every training sketch and the simulator checks
 npm run report    # findings and stress results for every example sketch
 ```

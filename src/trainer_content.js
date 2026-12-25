@@ -454,14 +454,14 @@
           trouble: [
             'Nothing prints after the header: `setup()` waits until it has 20 good readings. With the sensor unplugged, the #3 Power Switch OFF or nothing in range, it waits forever. Check the wiring and point the sensor at a wall.',
             'Frequent -1 readings: soft, angled or absorbent targets (foam, cloth, an angled wall) reflect sound poorly. The sensor also sees the closest object anywhere in a cone about 15° wide.',
-            'Slow reactions: each `readUltrasonic()` call waits up to 30 ms for the echo. Other slow code in the same loop adds to it.',
+            'Slow reactions: the ultrasonic sensor has a new measurement about every 60 ms, and averaging adds more delay. Other slow code in the same loop adds to it.',
           ],
           note: 'The VL53L0X LIDAR (`robot.readLIDAR()`) also works for this: millimeters, a much narrower beam, faster response, and no trouble with soft surfaces. The control logic carries over. Only the sensor call and the threshold values change.',
         },
         {
           id: 't2-tune', title: 'Tune the filter', level: 'coached', optional: true,
           goal: 'Measure what the averaging window costs in lag, and what it buys in steadiness.',
-          explain: ['A longer window rejects more noise but responds more slowly. The sketch takes a reading roughly every 30 ms, so 20 readings average about the last 0.6 s.'],
+          explain: ['A longer window rejects more noise but responds more slowly. The sensor has a new measurement about every 60 ms, so 20 separate measurements span about 1.2 s.'],
           learn: ['smooth', 'hysteresis'],
           do: [
             'Set `numReadings` to 5, upload, and pick **5** in the panel. Hold the target still for 5 s, then move it.',

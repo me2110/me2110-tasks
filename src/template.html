@@ -1122,7 +1122,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
   <button id="tourbtn" class="tbtn" title="Guided tour: build a small robot program step by step"><svg class="ic" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 5.2-7 13-7 13S5 14.2 5 9a7 7 0 0 1 7-7zm0 4.5A2.5 2.5 0 1 0 12 11.5 2.5 2.5 0 0 0 12 6.5z"/></svg>Tour</button>
   <button id="learnbtn" class="tbtn" title="Library reference and concepts with live demos" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v16H7.5a.5.5 0 0 0 0 1H20v3H7.5A2.5 2.5 0 0 1 5 19.5zm2 0v12.55A2.5 2.5 0 0 1 7.5 17H18V4H7.5a.5.5 0 0 0-.5.5zM9 7h7v2H9z"/></svg>Learn</button>
   <button id="boardbtn" class="tbtn" title="Show or hide the driver board window" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2v10h14V7zm2 2h4v6H7zm6 0h4v2h-4zm0 4h4v2h-4z"/></svg>Board</button>
-  <span class="libver" title="Simulated library and controller">me2110 v1.2.0 · Teensy 4.1</span>
+  <span class="libver" title="Simulated library and controller">me2110 v1.3.0 · Teensy 4.1</span>
   <button id="helpbtn" class="iconbtn" title="How it works" aria-label="How it works"><svg class="ic" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 17h-2v-2h2zm2.1-7.8-.9.9c-.7.7-1.2 1.3-1.2 2.9h-2v-.5c0-1.1.4-2.1 1.2-2.8l1.2-1.3c.4-.4.6-.9.6-1.4a2 2 0 0 0-4 0H8a4 4 0 0 1 8 0c0 .9-.4 1.7-.9 2.2z"/></svg></button>
 </header>
 <section id="trainview" role="tabpanel" aria-labelledby="tab-train"></section>
@@ -1283,7 +1283,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
 </div>
 <div id="help" role="dialog" aria-modal="true" aria-label="How the Logic Sandbox works"><div class="card">
   <h2>How the Logic Sandbox works <span style="font-size:14px;color:var(--md-on-surface-var)">v0.5 preview</span></h2>
-  <p>The sandbox runs a sketch against a virtual ME2110 driver board using the me2110 library v1.1.0. If the robot misbehaves here in the same way it does on the track, the cause is in the code, not the hardware.</p>
+  <p>The sandbox runs a sketch against a virtual ME2110 driver board using the me2110 library v1.3.0. If the robot misbehaves here in the same way it does on the track, the cause is in the code, not the hardware.</p>
   <p><b>New here?</b> The <b>Tour</b> button in the top bar walks through a first robot program in about 10 minutes: inputs and outputs, states and arrows, a deliberate mistake and its fix, the timeline, the input script and contact bounce.</p>
   <h3>Three pages</h3>
   <ul>
@@ -1307,7 +1307,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
   <h3>Simulate</h3>
   <p>On the Analysis page. Runs in real time. Toggle switches, move sliders, and press <b>Start Match</b> on the board to close the track for 40 s. <b>Reset Teensy</b> restarts the sketch as if the reset button were pressed. The simulation keeps running on the other pages, so the diagram or the code can be watched while it runs.</p>
   <h3>Hardware: a real Teensy, live</h3>
-  <p>On the Analysis page, <b>Hardware</b> tab. With the me2110 library v1.2.0, a sketch that calls <code>robot.telemetry(true)</code> streams the running robot over USB: what the code commanded, the competition gate, the track, the inputs the sketch read, the encoder, and the variables named with <code>robot.watch()</code>. The board, timeline, Serial Monitor and the State Builder diagram follow the robot as they do in a simulation.</p>
+  <p>On the Analysis page, <b>Hardware</b> tab. With the me2110 library v1.2.0 or later, a sketch that calls <code>robot.telemetry(true)</code> streams the running robot over USB: what the code commanded, the competition gate, the track, the inputs the sketch read, the encoder, and the variables named with <code>robot.watch()</code>. The board, timeline, Serial Monitor and the State Builder diagram follow the robot as they do in a simulation.</p>
   <ul>
     <li>Upload from the Arduino IDE, close its Serial Monitor, then press <b>Connect Teensy</b>. Chrome or Edge on a computer.</li>
     <li>Enum states show by name when the code on the page picked by the <b>Program</b> switch matches the uploaded sketch. Otherwise, name them in the Hardware tab or paste the enum line.</li>
@@ -1324,7 +1324,7 @@ body.ishw .bwhead .bwtitle::after { content: ' · Teensy'; color: #1e7b44; font-
     <li>All me2110 functions, including debounce, competition mode (20 ms filtered enable gate), motor activity LEDs with reverse blink, and the encoder through attachInterrupt().</li>
     <li>Arduino and Teensy basics: millis(), micros(), delay(), elapsedMillis, IntervalTimer (four timers; competition mode uses one), attachInterrupt(), Serial print/println/printf, String.</li>
     <li>Contact bounce (on by default): every time a contact opens or closes, from the match schedule, the input script or a toggle while simulating, the track chatters for 20 ms and switches 2 to 9 chatter for 3 to 8 ms. Bounce edges are at least 1 ms apart so the sketch sees each one, as it would on the real Teensy.</li>
-    <li>Realistic waits: readUltrasonic() takes about 58 µs per cm, or 30 ms when nothing echoes; readLIDAR() takes about 33 ms per reading. With noise on, ultrasonic reads vary by ±0.5 cm and about 2% return −1 (missed echo); LIDAR reads vary by ±1 mm plus 2% of the distance.</li>
+    <li>Library v1.3.0 timing: readUltrasonic() and readLIDAR() return the latest finished measurement without waiting. A new one arrives about every 60 ms (ultrasonic) or 33 ms (LIDAR), and the first read waits for it. With debounceInputs() set, switches are filtered once per millisecond. With noise on, ultrasonic reads vary by ±0.5 cm and about 2% return −1 (missed echo); LIDAR reads vary by ±1 mm plus 2% of the distance.</li>
   </ul>
   <h3>Limits</h3>
   <ul>
