@@ -36,4 +36,6 @@ const scripts = [R('src/compiler.js'), R('src/runtime.js'), R('src/checks.js'), 
 const html = R('src/template.html').replace('/*__TRAINER_CSS__*/', () => R('src/trainer.css')).replace('/*__SCRIPTS__*/', () => scripts);
 fs.mkdirSync(path.join(__dirname, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(__dirname, 'dist/mechatronics-trainer.html'), html);
+// the page students open at me2110.martinjacobson.com/me2110-tasks/ (on every branch, demo included)
+fs.writeFileSync(path.join(__dirname, 'index.html'), html);
 console.log('built', (html.length / 1024).toFixed(0), 'KB');

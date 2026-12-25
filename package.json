@@ -6,7 +6,7 @@
   "private": true,
   "scripts": {
     "build": "node build.js",
-    "test": "node tests/test_compile.js && node tests/test_builder.js && node tests/test_learn.js && node tests/test_proto.js && node tests/test_trainer.js",
+    "test": "node tests/test_compile.js && node tests/test_builder.js && node tests/test_learn.js && node tests/test_proto.js && node tests/test_trainer.js && node tests/test_inputs.js",
     "report": "node tests/test_checks.js"
   }
 }
