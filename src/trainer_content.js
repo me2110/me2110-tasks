@@ -429,19 +429,19 @@
           goal: 'Run the ultrasonic motor control sketch and see what filtering, trend detection and safety stops do.',
           fig: [{ key: 'ultrasonic', cap: 'Ultrasonic sensor on connector #9.', page: 35 }, { key: 'board', cap: 'Motor 1 on #4. Indicator outputs on DO1 (forward) and DO2 (backward), #6.', page: 3 }],
           explain: [
-            'The sketch samples the ultrasonic sensor and keeps a rolling average of the last 20 readings in a **ring buffer**: an array whose index wraps back to 0 after the last slot (`readIndex = (readIndex + 1) % numReadings`), so the newest reading overwrites the oldest.',
-            'It compares the average with the average from 5 loops earlier to detect a **trend**. Changes smaller than a 2 cm dead band keep the previous direction, which stops the twitching. An approaching object drives Motor 1 backward, a retreating one forward, with speed mapped from distance: closer is faster. DO1 shows forward, DO2 backward.',
+            'The sketch waits for each new ultrasonic reading (`robot.ultrasonicReady()`, about every 60 ms) and keeps a rolling average of the last 20 readings in a **ring buffer**: an array whose index wraps back to 0 after the last slot (`readIndex = (readIndex + 1) % numReadings`), so the newest reading overwrites the oldest.',
+            'It compares the average with the average from 5 readings earlier to detect a **trend**. Changes smaller than a 2 cm dead band keep the previous direction, which stops the twitching. An approaching object drives Motor 1 backward, a retreating one forward, with speed mapped from distance: closer is faster. DO1 shows forward, DO2 backward.',
             'Safety: an average under 10 cm latches a stop that releases only above 15 cm (**hysteresis**), with both indicators blinking. Four missed echoes in a row also stop the motor. A single missed echo is normal and is ignored.',
             '**Low speeds:** PWM switches the motor on and off rapidly. At a low speed command the motor is on for a smaller share of each cycle, so average voltage, current and torque all drop. The motor is not weaker, but it has less average torque to overcome friction, gear losses and load. A robot that runs fine at 80 % can stall or refuse to start at 20 %.',
           ],
-          demo: 'smooth', learn: ['smooth', 'hysteresis', 'readUltrasonic', 'map', 'constrain', 'moveMotor'],
+          demo: 'smooth', learn: ['smooth', 'hysteresis', 'readUltrasonic', 'ultrasonicReady', 'map', 'constrain', 'moveMotor'],
           do: [
             'Turn the #3 Power Switch OFF. Wire the ultrasonic sensor to #9, a motor to M1, and indicators (LEDs, solenoids or valves) to DO1 and DO2.',
             'Turn the #3 Power Switch ON, upload the sketch below and connect. Point the sensor at open space at least 1 m away.',
             'Move a flat target, such as a notebook, slowly toward the sensor and away. Hold it still, then bring it closer than 10 cm.',
             'Watch for the moments the behavior looks wrong. The Canvas page notes the sketch is not perfect.',
           ],
-          sketch: 'T2_Ultrasonic_Motor_Control', sketchNote: 'The Canvas Task 2 starting sketch, unchanged.',
+          sketch: 'T2_Ultrasonic_Motor_Control', sketchNote: 'The Canvas Task 2 starting sketch. It needs library v1.3.0.',
           panel: 'us',
           checks: [
             { id: 'data', text: 'Readings and averages received', auto: 'us2:data' },
@@ -456,7 +456,7 @@
             'Frequent -1 readings: soft, angled or absorbent targets (foam, cloth, an angled wall) reflect sound poorly. The sensor also sees the closest object anywhere in a cone about 15° wide.',
             'Slow reactions: the ultrasonic sensor has a new measurement about every 60 ms, and averaging adds more delay. Other slow code in the same loop adds to it.',
           ],
-          note: 'The VL53L0X LIDAR (`robot.readLIDAR()`) also works for this: millimeters, a much narrower beam, faster response, and no trouble with soft surfaces. The control logic carries over. Only the sensor call and the threshold values change.',
+          note: 'The VL53L0X LIDAR (`robot.readLIDAR()`) also works for this: millimeters, a much narrower beam, faster response, and no trouble with soft surfaces. The control logic carries over. Only the sensor calls (`robot.lidarReady()` and `robot.readLIDAR()`) and the threshold values change.',
         },
         {
           id: 't2-tune', title: 'Tune the filter', level: 'coached', optional: true,
@@ -500,7 +500,7 @@
           hints: [
             'Do not adapt the filtering code. The moving average exists to clean up a noisy distance sensor. The encoder gives a clean, exact count, and filtering it only slows the response.',
             'Remove the whole moving-average system: `numReadings`, `usReadings[]`, `readIndex`, `usTotal`, `usAverage`, the seeding while loop in `setup()`, and the ring-buffer update at the top of `loop()`.',
-            'Remove the no-echo timeout handling. The encoder never times out and has no -1 error.',
+            'Remove the `robot.ultrasonicReady()` line and the no-echo timeout handling. The encoder count is always current, never times out and has no -1 error.',
             'Add the encoder boilerplate: the `encHandler()` wrapper and the two `attachInterrupt()` calls on D2 and D3.',
             'Replace `robot.readUltrasonic()` with `robot.encoderCount()`, and use `robot.encoderDir()` where the sketch checked `wasMovingCloser`.',
             'Re-tune the thresholds. Centimeters and counts are different scales: 10 cm means nothing to an encoder. Decide which count is home, and which counts mean full forward and full backward.',
