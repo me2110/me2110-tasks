@@ -2,6 +2,9 @@
 
 ## Mechatronics Trainer v0.4 preview (December 2026)
 
+- The student Trainer has its own address: [me2110.martinjacobson.com/me2110-tasks](https://me2110.martinjacobson.com/me2110-tasks/), built to `index.html`. The demo link is unchanged. The two keep separate saved progress.
+- The simulator follows me2110 library v1.3.0, as the Logic Sandbox and State Builder do: switches are filtered once per millisecond while a debounce window is set, `readUltrasonic()` and `readLIDAR()` return the latest finished measurement without waiting, and a repeated `competitionMode(true)` is ignored and reported. Learn pages match.
+- State Builder: the debounce default is 15 ms, and a smoothed range sensor adds one reading per measurement. Saved work keeps its own debounce window.
 - Task 2 rebuilt around what Tasks 3 and 4 need. Part 5 is now "A timed output": a pot threshold, a rising edge and a non-blocking `millis()` timer on DO1, with a live threshold, edge and timer panel. It is one output of Task 3. The moving average is shown running with its ring buffer panel but is no longer typed (the Canvas sketch already contains it). "Reverse instead of stopping" is removed. 29 typed lines in all.
 - Task 2 fades its scaffolding: four lines in Part 5 are described, not shown. A hint follows a wrong try, and "Show the line" appears after two.
 - Encoder activity starts from the Part 4 distance-to-speed sketch the student typed, with new hints. The Canvas ultrasonic sketch can be loaded instead.

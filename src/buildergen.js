@@ -68,13 +68,13 @@
   function newTrans(from, to, conds, join) { return { id: nid('t'), from, to, join: join || 'and', conds: conds || [] }; }
   function newMachine(name, states) { const s = states && states.length ? states : [newState('WAIT', 40, 40)]; return { id: nid('m'), name, states: s, trans: [], init: s[0].id }; }
   function newProject(name) {
-    const p = { v: 1, name: name || 'My robot', settings: { compMode: true, debounce: 10, printStates: true, telemetry: true }, vars: [], machines: [] };
+    const p = { v: 1, name: name || 'My robot', settings: { compMode: true, debounce: 15, printStates: true, telemetry: true }, vars: [], machines: [] };
     p.machines.push(newMachine('MAIN'));
     return p;
   }
   // Compact example builder: states by name, transitions by state name, machine conditions by machine and state name.
   function example(name, desc, spec) {
-    const p = { v: 1, name, desc, settings: { compMode: true, debounce: 10, printStates: true, telemetry: true, ...(spec.settings || {}) }, vars: [], machines: [], script: spec.script || [] };
+    const p = { v: 1, name, desc, settings: { compMode: true, debounce: 15, printStates: true, telemetry: true, ...(spec.settings || {}) }, vars: [], machines: [], script: spec.script || [] };
     for (const v of spec.vars || []) p.vars.push({ id: nid('v'), name: v[0], type: v[1], init: v[2] || 0 });
     const varId = n => (p.vars.find(v => v.name === n) || {}).id;
     const pend = [];
@@ -417,7 +417,18 @@
     for (const n of [...u.buttons].sort((a, b) => a - b)) inputs.push(digitalIn('button' + n, 'switch ' + n, `robot.readButton(${n})`, 'b' + n));
     const smooth = p.smooth || {}, smoothN = k => (k === 'pot' || k === 'us' || k === 'lidar') && +smooth[k] > 1 ? Math.min(50, Math.round(+smooth[k])) : 0;
     const smoothFn = k => 'smooth' + SENS[k].v[0].toUpperCase() + SENS[k].v.slice(1);
-    for (const k of Object.keys(SENS)) if (u.sensors.has(k)) inputs.push({ decl: [[`int ${SENS[k].v} = 0;`, SENS[k].note + (smoothN(k) ? `, averaged over ${smoothN(k)} readings` : '')]], read: [`${SENS[k].v} = ${smoothN(k) ? `${smoothFn(k)}(${SENS[k].read})` : SENS[k].read};`] });
+    // Library v1.3.0: a range sensor read returns the latest finished measurement without waiting, and a new
+    // one arrives about every 60 ms (ultrasonic) or 33 ms (LIDAR). An average must take one sample per
+    // measurement, not one per pass of loop(), or it would average copies of the same reading.
+    const SAMPLE_MS = { us: 60, lidar: 35 };
+    for (const k of Object.keys(SENS)) if (u.sensors.has(k)) {
+      const v = SENS[k].v, n = smoothN(k);
+      const decl = [[`int ${v} = 0;`, SENS[k].note + (n ? `, averaged over ${n} readings` : '')]];
+      if (n && SAMPLE_MS[k]) {
+        decl.push([`unsigned long ${v}At = 0;`, `millis() when the last ${v} reading was added to the average`]);
+        inputs.push({ decl, read: [`if (millis() - ${v}At >= ${SAMPLE_MS[k]}) {   // the sensor has a new measurement about every ${SAMPLE_MS[k]} ms`, `  ${v}At = millis();`, `  ${v} = ${smoothFn(k)}(${SENS[k].read});`, '}'] });
+      } else inputs.push({ decl, read: [`${v} = ${n ? `${smoothFn(k)}(${SENS[k].read})` : SENS[k].read};`] });
+    }
     if (inputs.length) {
       E('// ---------- Inputs: read once at the top of every loop() ----------', 'in');
       for (const r of inputs) for (const d of r.decl) C(d[0], d[1], 'in', 38);
