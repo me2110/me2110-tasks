@@ -61,13 +61,13 @@ void setup() {
   // Ignore timeouts during seeding so the average isn't poisoned by -1.
   int seeded = 0;
   while (seeded < numReadings) {
+    if (!robot.ultrasonicReady()) continue;  // wait for the next new reading
     int r = robot.readUltrasonic();
     if (r != noEchoValue) {
       usReadings[seeded] = r;
       usTotal += r;
       seeded++;
     }
-    delay(10);  // Small delay between initial readings
   }
 
   usAverage = usTotal / numReadings;
@@ -81,6 +81,9 @@ void setup() {
 }
 
 void loop() {
+  // The sensor finishes a new reading about every 60 ms. Between readings there
+  // is nothing new to average, and a missed echo must be counted only once.
+  if (!robot.ultrasonicReady()) return;
   int newReading = robot.readUltrasonic();
 
   // Tolerate occasional timeouts — they're normal, not a panic event.

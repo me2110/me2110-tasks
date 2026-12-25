@@ -22,7 +22,7 @@
 //   M <motor> <dir> <spd> motor 1 or 2, dir 1 forward or 2 reverse, speed 0 to 255
 //   D <n> <0|1>           MOSFET output DO1 to DO4
 //   SENS <us 0|1> <lidar 0|1>   read the ultrasonic and LIDAR (the first read can take up to 30 ms;
-//                         every 100 ms in KIT, every 50 ms in BRIDGE)
+//                         every 100 ms in KIT, every 65 ms in BRIDGE)
 //   ZERO                  reset the COUNT counter
 //   RESTART               outputs off, then restart the Teensy (a fresh start for the LIDAR)
 //   HB                    heartbeat, keeps outputs alive
@@ -158,9 +158,9 @@ void readSerial() {
 }
 
 void readSlowSensors() {
-  // BRIDGE runs the student's sketch, which reads every 50 ms, so read at that rate. With library
-  // v1.3.0 a read returns the latest measurement, so some reads repeat the one before. KIT only displays the value, so 100 ms is enough.
-  if (millis() - lastSlow < (mode == MODE_BRIDGE ? 50UL : 100UL)) return;
+  // BRIDGE runs the student's sketch, which needs every new reading. Library v1.3.0 pings about every
+  // 60 ms, so a read every 65 ms gets a new ultrasonic measurement each time. KIT only displays the value, so 100 ms is enough.
+  if (millis() - lastSlow < (mode == MODE_BRIDGE ? 65UL : 100UL)) return;
   lastSlow = millis();
   if (usOn) lastUs = robot.readUltrasonic();
   if (lidarOn) lastLidar = robot.readLIDAR();
