@@ -4,7 +4,7 @@
 me2110 robot;
 
 // Ultrasonic sensor configuration
-const int numReadings = 20;       // Number of readings to average
+const int numReadings = 5;        // Number of readings to average
 int usReadings[numReadings];      // Ring buffer of recent readings (cm)
 int readIndex = 0;                // Current position in array
 long usTotal = 0;                 // Running sum of readings
