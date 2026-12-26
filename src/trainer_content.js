@@ -429,7 +429,7 @@
           goal: 'Run the ultrasonic motor control sketch and see what filtering, trend detection and safety stops do.',
           fig: [{ key: 'ultrasonic', cap: 'Ultrasonic sensor on connector #9.', page: 35 }, { key: 'board', cap: 'Motor 1 on #4. Indicator outputs on DO1 (forward) and DO2 (backward), #6.', page: 3 }],
           explain: [
-            'The sketch waits for each new ultrasonic reading (`robot.ultrasonicReady()`, about every 60 ms) and keeps a rolling average of the last 20 readings in a **ring buffer**: an array whose index wraps back to 0 after the last slot (`readIndex = (readIndex + 1) % numReadings`), so the newest reading overwrites the oldest.',
+            'The sketch waits for each new ultrasonic reading (`robot.ultrasonicReady()`, about every 60 ms) and keeps a rolling average of the last 5 readings in a **ring buffer**: an array whose index wraps back to 0 after the last slot (`readIndex = (readIndex + 1) % numReadings`), so the newest reading overwrites the oldest.',
             'It compares the average with the average from 5 readings earlier to detect a **trend**. Changes smaller than a 2 cm dead band keep the previous direction, which stops the twitching. An approaching object drives Motor 1 backward, a retreating one forward, with speed mapped from distance: closer is faster. DO1 shows forward, DO2 backward.',
             'Safety: an average under 10 cm latches a stop that releases only above 15 cm (**hysteresis**), with both indicators blinking. Four missed echoes in a row also stop the motor. A single missed echo is normal and is ignored.',
             '**Low speeds:** PWM switches the motor on and off rapidly. At a low speed command the motor is on for a smaller share of each cycle, so average voltage, current and torque all drop. The motor is not weaker, but it has less average torque to overcome friction, gear losses and load. A robot that runs fine at 80 % can stall or refuse to start at 20 %.',
@@ -452,7 +452,7 @@
           ],
           record: [{ id: 'imperfect', label: 'What is not perfect about it, and the root cause', kind: 'text' }],
           trouble: [
-            'Nothing prints after the header: `setup()` waits until it has 20 good readings. With the sensor unplugged, the #3 Power Switch OFF or nothing in range, it waits forever. Check the wiring and point the sensor at a wall.',
+            'Nothing prints after the header: `setup()` waits until it has 5 good readings. With the sensor unplugged, the #3 Power Switch OFF or nothing in range, it waits forever. Check the wiring and point the sensor at a wall.',
             'Frequent -1 readings: soft, angled or absorbent targets (foam, cloth, an angled wall) reflect sound poorly. The sensor also sees the closest object anywhere in a cone about 15° wide.',
             'Slow reactions: the ultrasonic sensor has a new measurement about every 60 ms, and averaging adds more delay. Other slow code in the same loop adds to it.',
           ],
@@ -461,11 +461,11 @@
         {
           id: 't2-tune', title: 'Tune the filter', level: 'coached', optional: true,
           goal: 'Measure what the averaging window costs in lag, and what it buys in steadiness.',
-          explain: ['A longer window rejects more noise but responds more slowly. The sensor has a new measurement about every 60 ms, so 20 separate measurements span about 1.2 s.'],
+          explain: ['A longer window rejects more noise but responds more slowly. The sensor has a new measurement about every 60 ms, so 5 readings span about 0.3 s and 20 span about 1.2 s. The starting sketch uses 5.'],
           learn: ['smooth', 'hysteresis'],
           do: [
-            'Set `numReadings` to 5, upload, and pick **5** in the panel. Hold the target still for 5 s, then move it.',
-            'Repeat with 20 and 40.',
+            'Upload the starting sketch, where `numReadings` is 5, and pick **5** in the panel. Hold the target still for 5 s, then move it.',
+            'Set `numReadings` to 20, upload, and pick **20**. Repeat with 40.',
             'Note the lag for each, and try a larger `trendDeadband` to see the direction settle.',
           ],
           panel: 'us', usTable: true,

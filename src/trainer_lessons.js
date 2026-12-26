@@ -96,11 +96,11 @@
     { part: 'sense', title: 'Measure the noise', viz: ['trace'], explain: true, measure: 'noise',
       body: ['Hold a flat target, such as a book, still about 50 cm from the sensor, then record 100 readings (about 6 seconds).', 'With nothing moving, all variation between readings is noise.'] },
     { part: 'filter', title: 'Smooth it with a moving average', viz: ['ring', 'trace'], explain: true,
-      body: ['A moving average suppresses the noise: keep the last 20 readings (1.2 seconds of data) in an array and drive the motor from their mean. The Trainer has added those lines. Nothing to type here: the Canvas Task 2 sketch already contains this code.', '`slot` cycles from 0 to 19 and wraps around, so each new reading overwrites the oldest. This structure is a ring buffer. `total` is updated incrementally, which avoids re-adding all 20 values on every pass.'],
-      given: [['add', 'obj', 'n', 'const int N = 20;'], ['add', 'n', 'arr', 'int readings[N];'], ['add', 'arr', 'slot', 'int slot = 0;'], ['add', 'slot', 'total', 'long total = 0;'],
+      body: ['A moving average suppresses the noise: keep the last 5 readings (0.3 seconds of data) in an array and drive the motor from their mean. The Trainer has added those lines. Nothing to type here: the Canvas Task 2 sketch already contains this code.', '`slot` cycles from 0 to 4 and wraps around, so each new reading overwrites the oldest. This structure is a ring buffer. `total` is updated incrementally, which avoids re-adding all 5 values on every pass.'],
+      given: [['add', 'obj', 'n', 'const int N = 5;'], ['add', 'n', 'arr', 'int readings[N];'], ['add', 'arr', 'slot', 'int slot = 0;'], ['add', 'slot', 'total', 'long total = 0;'],
         ['add', 'skip', 'sub', '  total = total - readings[slot];'], ['add', 'sub', 'store', '  readings[slot] = d;'], ['add', 'store', 'add', '  total = total + d;'], ['add', 'add', 'wrap', '  slot = (slot + 1) % N;'], ['add', 'wrap', 'avg', '  int average = total / N;'],
         ['replace', 'speed', '  int speed = map(constrain(average, 15, 100), 100, 15, 50, 255);']],
-      watch: 'Hold a hand still: the dark average trace stays flat while the gray readings fluctuate. Move it: the average follows with about half a second of lag. Lag is the cost of filtering.' },
+      watch: 'Hold a hand still: the dark average trace fluctuates less than the gray readings. Move it: the average takes about 0.3 seconds to catch up. That lag is the cost of filtering, and a longer average adds more of it.' },
 
     // ---------------------------------------------------------------- Part 5: one timed output, the building block of Task 3
     { part: 'timer', title: 'A new problem: one timed output', explain: true, viz: ['timer'],
