@@ -974,14 +974,15 @@
   // ---------------------------------------------------------------- concept pictures beside the board
   // Each Task 2 step can list pictures in `viz`. They draw from the running sketch every frame:
   // pwm (speed as a share of each cycle), gate (competition mode), map (distance to speed),
-  // trace (raw readings against the moving average), ring (the 20-slot buffer), quad (encoder channels).
+  // trace (raw readings against the moving average), ring (the 5-slot buffer), quad (encoder channels).
   // `path` is not a panel: it lights the lines of the sketch that are running.
   const V = { keys: [], el: null, rows: [], t0: 0 };
   const ns = 'http://www.w3.org/2000/svg';
   const C = { ink: '#1E2329', ink2: '#5E6773', ink3: '#9AA2AD', rule: '#E3E6EA', good: '#1F9D55', bad: '#D33A2C', mid: '#C98A00', navy: '#003057' };
   const has = id => (B.ids || []).includes(id);
   const svgText = (x, y, s, o = {}) => `<text x="${x}" y="${y}" class="vzt" ${o.anchor ? `text-anchor="${o.anchor}"` : ''} ${o.fill ? `fill="${o.fill}"` : ''} ${o.weight ? `font-weight="${o.weight}"` : ''}>${s}</text>`;
-  function vizReset() { Object.assign(B, { readIdx: 0, ring: Array(20).fill(0), k: 0, lastRaw: null, hist: [], encSeq: [], encLast: null, encDir: 0 }); }
+  const RING_N = 5;   // readings in the lesson's moving average: matches N in trainer_lessons.js
+  function vizReset() { Object.assign(B, { readIdx: 0, ring: Array(RING_N).fill(0), k: 0, lastRaw: null, hist: [], encSeq: [], encLast: null, encDir: 0 }); }
   function vizPanel(keys) {
     V.keys = keys || []; V.parts = {};
     const box = h('div', { class: 'vz' }); V.el = box;
@@ -1008,7 +1009,7 @@
     }
     if (V.keys.includes('gate')) make('gate', 'Competition mode gates the motor output');
     if (V.keys.includes('map')) make('map', 'Distance-to-speed mapping');
-    if (V.keys.includes('ring')) make('ring', 'Ring buffer: the last 20 readings');
+    if (V.keys.includes('ring')) make('ring', `Ring buffer: the last ${RING_N} readings`);
     if (V.keys.includes('trace')) make('trace', 'Ultrasonic readings, last 8 s');
     if (V.keys.includes('quad')) make('quad', 'Encoder quadrature channels A and B');
     if (V.keys.includes('timer')) make('timer', 'Threshold, edge and timer');
@@ -1023,13 +1024,13 @@
       const v = reads[i][1]; B.lastRaw = v;
       if (B.collect && v >= 0 && B.collect.length < 100) B.collect.push(v);
       if (v < 0 && has('skip')) continue;
-      if (has('store')) { B.ring[has('wrap') ? B.k % 20 : 0] = v; B.k++; }
+      if (has('store')) { B.ring[has('wrap') ? B.k % RING_N : 0] = v; B.k++; }
     }
     B.readIdx = reads.length;
     if (reads.length > 4000) { reads.length = 0; B.readIdx = 0; }
     const g = sim.prog && sim.prog.globals ? sim.prog.globals() : {};
     B.slot = 'slot' in g ? g.slot : null; B.total = 'total' in g ? g.total : null;
-    B.avg = has('avg') ? Math.trunc((B.total != null ? B.total : B.ring.reduce((a, b) => a + b, 0)) / 20) : null;
+    B.avg = has('avg') ? Math.trunc((B.total != null ? B.total : B.ring.reduce((a, b) => a + b, 0)) / RING_N) : null;
     const now = performance.now();
     if (B.lastRaw != null) B.hist.push([now, B.lastRaw, B.avg]);
     while (B.hist.length && now - B.hist[0][0] > 8000) B.hist.shift();
@@ -1119,13 +1120,13 @@
     if (P_.ring) {
       if (!has('arr')) { P_.ring.fig.replaceChildren(h('p', { class: 'vzempty' }, 'The array appears when it is declared.')); P_.ring.cap.set(''); }
       else {
-        const slot = has('slot') ? (B.slot != null ? B.slot : 0) : null, newest = has('store') && B.k ? (has('wrap') ? (B.k - 1) % 20 : 0) : -1;
+        const slot = has('slot') ? (B.slot != null ? B.slot : 0) : null, newest = has('store') && B.k ? (has('wrap') ? (B.k - 1) % RING_N : 0) : -1;
         const cells = B.ring.map((v, i) => h('div', { class: 'vzcell' + (i === slot ? ' slot' : '') + (i === newest ? ' new' : '') }, h('small', null, String(i)), h('b', null, String(v))));
         P_.ring.fig.replaceChildren(h('div', { class: 'vzring' }, cells));
         const parts = [];
         if (slot != null) parts.push(`slot ${slot}`);
         if (has('total')) parts.push(`total ${B.total != null ? B.total : 0}`);
-        if (B.avg != null) parts.push(`average = total / 20 = ${B.avg}`);
+        if (B.avg != null) parts.push(`average = total / ${RING_N} = ${B.avg}`);
         P_.ring.cap.set(parts.join('   '));
       }
     }
@@ -1222,7 +1223,7 @@
         const ticks = [lo, Math.round(N.mean), hi].map(v => `<text x="${X(v)}" y="${Hh - 4}" text-anchor="middle" class="vzt">${v}</text>`).join('');
         fig.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" class="vzsvg" role="img" aria-label="100 readings from ${N.min} to ${N.max} cm"><rect x="${X(N.mean - N.sd)}" y="0" width="${X(N.mean + N.sd) - X(N.mean - N.sd)}" height="${Hh - 16}" fill="#E9F6EF"/><line x1="${X(N.mean)}" x2="${X(N.mean)}" y1="0" y2="${Hh - 16}" stroke="#1F9D55" stroke-width="2"/>${dots}${ticks}</svg>`;
         res.append(h('p', { class: 'obbody', html: md(`100 readings of a stationary target: mean **${N.mean.toFixed(1)} cm**, range ${N.min} to ${N.max} cm, standard deviation **${N.sd.toFixed(1)} cm** (the green band).`) }),
-          h('p', { class: 'obbody', html: md(`For independent noise, averaging N readings reduces the standard deviation by a factor of √N. A moving average of 20 readings, shown next, should hold to about **±${(N.sd / Math.sqrt(20)).toFixed(1)} cm**.`) }));
+          h('p', { class: 'obbody', html: md(`For independent noise, averaging N readings reduces the standard deviation by a factor of √N. A moving average of ${RING_N} readings, shown next, should hold to about **±${(N.sd / Math.sqrt(RING_N)).toFixed(1)} cm**.`) }));
       };
       const start = () => {
         B.collect = []; act.replaceChildren();
