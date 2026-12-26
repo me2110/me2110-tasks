@@ -288,7 +288,7 @@ body.trlocked #app { grid-template-rows: 52px minmax(0, 1fr) 0; }
 .vzg.bad b { color: #B32A1E; }
 .vzarrow { align-self: center; height: 2px; background: #9AA2AD; position: relative; }
 .vzarrow::after { content: ""; position: absolute; right: -1px; top: -4px; border: 5px solid transparent; border-left: 7px solid #9AA2AD; border-right: 0; }
-.vzring { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; }
+.vzring { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
 .vzcell { border: 1px solid var(--rule); border-radius: 6px; padding: 2px 0 3px; text-align: center; display: flex; flex-direction: column; transition: background .12s; }
 .vzcell small { font-size: 11px; color: #5E6773; line-height: 14px; }
 .vzcell b { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 18px; }
