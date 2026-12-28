@@ -322,6 +322,17 @@
     el.set = m => { if (cur.textContent !== m) cur.textContent = m; };
     return el;
   }
+  // pieces shared by the limit switch animations
+  // a switch arm hinged at (px, py) that rests dx across and dy down from its hinge. dir is the way it
+  // points: 1 right, -1 left. A part whose top is at height top slides in along dir with its leading edge
+  // at lead. Returns the arm's tip, lifted just enough to ride on that part.
+  function armOn(px, py, dx, dy, dir, lead, top) {
+    const L = Math.hypot(dx, dy), rest = Math.atan2(dy, dx), reach = (lead - px) * dir;
+    const th = reach <= 0 ? rest : Math.min(rest, Math.max(Math.asin((top - py) / L), Math.atan2(top - py, reach)));
+    return { x: px + dir * L * Math.cos(th), y: py + L * Math.sin(th) };
+  }
+  const wallSvg = (x, y, ht) => `<rect x="${x}" y="${y}" width="14" height="${ht}" fill="#5E6773"/>${Array.from({ length: Math.floor((ht - 6) / 8) }, (_, i) => `<line x1="${x}" y1="${y + 8 + i * 8}" x2="${x + 14}" y2="${y + 2 + i * 8}" stroke="#E3E6EA" stroke-width="1.5"/>`).join('')}`;
+  const burst = (n, r, col, w) => Array.from({ length: n }, (_, i) => `<line x1="0" y1="${-r}" x2="0" y2="${r}" stroke="${col}" stroke-width="${w}" transform="rotate(${i * 180 / n})"/>`).join('');
   // power and data, drawn on the wiring figure itself. Moving dashes run along a wire in the direction
   // current or data flows: power and ground always, a signal wire only while it carries data.
   function figFlow(fig) {
@@ -575,7 +586,7 @@
       return { el: h('div', { class: 'wl' }, lw.el, q), stop: lw.stop };
     },
     // fail-safe wiring, animated: the same wire breaks on two carts. Wired to NO, the break reads as
-    // idle and the cart drives through its limit switch into the wall. Wired to NC, the break reads as
+    // idle and the cart drives past its limit switch into the wall. Wired to NC, the break reads as
     // actuated and the cart stops at once.
     failanim() {
       const box = h('figure', { class: 'wlwave fsan' }), plot = h('div'), cap = steadyCap(["Both carts drive toward their limit switches. The switch should stop each cart before the wall.", "The signal wire breaks. The NC cart sees an open circuit, the same as an actuated switch, and stops. The NO cart sees no change at all.", "The NO cart presses its switch, but the cut wire cannot carry the signal. readButton(1) still returns 0.", "The NO cart drives into the wall. The NC cart is still stopped where the fault occurred."]);
@@ -586,41 +597,40 @@
       const rb = h('button', { type: 'button', class: 'tqbtn' }, 'Replay');
       rb.addEventListener('click', () => { t0 = performance.now(); pausedAt = 0; paused = false; pb.textContent = 'Pause'; });
       box.append(h('figcaption', { class: 'vzh' }, 'The same broken wire, two ways of wiring the limit switch'), plot, cap, h('div', { class: 'dbctl' }, rb, pb));
-      const CYC = 7.5, BREAK = 1.6, HIT = 3.4, WALL = 3.75;
+      const CYC = 7.5, BREAK = 1.6, WALL = 3.9;
       const draw = () => {
         if (!plot.isConnected) { if (was) clearInterval(iv); return; } was = true;
         const tt = paused ? (pausedAt ? (pausedAt - t0) / 1000 % CYC : CYC - 0.5) : ((performance.now() - t0) / 1000) % CYC;
-        const W = Math.max(300, plot.clientWidth || 560), LH = 118, x0 = 96, xSw = W - 92, xWall = W - 46, cw = 46;
+        // the switch hangs from a beam above the track, and the top of the cart passes under its arm
+        const W = Math.max(300, plot.clientWidth || 560), LH = 122, cw = 46, x0 = 34, xSw = W - 92, xWall = W - 46, xEnd = xWall - 2 - cw / 2;
+        const v = (xEnd - x0) / WALL, TOP = 72, PX = xSw - 12, PY = 62, HIT = (xSw + 4 - cw / 2 - x0) / v;
         const broken = tt >= BREAK;
         const lane = (y, nc) => {
           // cart position: drives at constant speed; NC stops at the break, NO runs into the wall
-          const v = (xSw - cw / 2 - x0) / HIT;
-          let cx = x0 + v * Math.min(tt, nc && broken ? BREAK : WALL), crashed = !nc && tt >= WALL;
-          if (!nc && tt >= WALL) cx = x0 + v * WALL;
-          cx = Math.min(cx, xWall - cw / 2 - 2);
+          const cx = x0 + v * Math.min(tt, nc && broken ? BREAK : WALL), crashed = !nc && tt >= WALL;
           const pressedSw = !nc && tt >= HIT, val = nc ? (broken ? 0 : 1) : 0;
           const state = nc ? (broken ? 'Open circuit read as actuated: stopped' : 'Idle, circuit closed') : crashed ? 'Crashed into the wall' : broken ? (pressedSw ? 'Switch pressed, but the circuit is cut: still reads idle' : 'Wire cut, but it still reads idle: driving') : 'Idle, circuit open: driving';
           const col = nc ? (broken ? '#1F9D55' : '#5E6773') : crashed ? '#D33A2C' : broken ? '#B32A1E' : '#5E6773';
           const shake = crashed && tt < WALL + 0.5 ? Math.sin(tt * 90) * 3 : 0;
-          const wy = y + 92, bx = 20, mid = (bx + 52 + xSw) / 2;
+          const wy = y + 53, mid = (52 + xSw - 14) / 2, arm = armOn(PX, PY, 26, 17, 1, cx + cw / 2, TOP);
           let s = `<text x="0" y="${y + 14}" class="vzt" font-weight="600" fill="#1E2329">Wired to ${nc ? 'NC' : 'NO'}</text>
             <text x="${W}" y="${y + 14}" class="vzt" text-anchor="end" font-family="Roboto Mono, monospace" fill="#1E2329">readButton(1) = ${val}</text>
             <text x="0" y="${y + 32}" class="vzt" fill="${col}" font-weight="600">${state}</text>
-            <line x1="${x0 - 30}" x2="${xWall}" y1="${y + 74}" y2="${y + 74}" stroke="#9AA2AD" stroke-width="3"/>
-            <rect x="${xWall}" y="${y + 40}" width="14" height="36" fill="#5E6773"/>${[0, 1, 2, 3].map(i => `<line x1="${xWall}" y1="${y + 46 + i * 8}" x2="${xWall + 14}" y2="${y + 40 + i * 8}" stroke="#E3E6EA" stroke-width="1.5"/>`).join('')}
-            <rect x="${xSw - 8}" y="${y + 56}" width="16" height="16" rx="3" fill="#5f6368"/><line x1="${xSw}" y1="${y + 56}" x2="${pressedSw ? xSw - 14 : xSw - 18}" y2="${pressedSw ? y + 52 : y + 44}" stroke="#1E2329" stroke-width="2.5" stroke-linecap="round"/>
-            <rect x="${bx}" y="${wy - 12}" width="52" height="22" rx="4" fill="#14365a"/><text x="${bx + 26}" y="${wy + 3}" text-anchor="middle" font-size="11" fill="#fff" font-family="Roboto Mono, monospace">D37</text>`;
+            <line x1="0" x2="${xWall}" y1="${y + 97}" y2="${y + 97}" stroke="#9AA2AD" stroke-width="3"/>
+            ${wallSvg(xWall, y + 40, 58)}<rect x="${xSw - 14}" y="${y + 41}" width="${xWall - xSw + 14}" height="4" fill="#5E6773"/>
+            <rect x="${xSw - 14}" y="${y + 45}" width="28" height="16" rx="3" fill="#5f6368"/><line x1="${PX}" y1="${y + PY}" x2="${arm.x}" y2="${y + arm.y}" stroke="#1E2329" stroke-width="2.5" stroke-linecap="round"/>
+            <rect x="0" y="${wy - 11}" width="52" height="22" rx="4" fill="#14365a"/><text x="26" y="${wy + 4}" text-anchor="middle" font-size="11" fill="#fff" font-family="Roboto Mono, monospace">D37</text>`;
           // the signal wire, cut in the middle once broken
-          if (broken) s += `<path d="M${bx + 52} ${wy} H${mid - 8}" stroke="#2f6db5" stroke-width="2.5" fill="none"/><path d="M${mid + 8} ${wy + 6} L${mid + 8} ${wy} H${xSw} V${y + 72}" stroke="#2f6db5" stroke-width="2.5" fill="none"/>` +
-            (tt < BREAK + 0.6 ? `<g transform="translate(${mid} ${wy})">${[0, 45, 90, 135].map(a => `<line x1="0" y1="-7" x2="0" y2="7" stroke="#EAAA00" stroke-width="2" transform="rotate(${a})"/>`).join('')}</g>` : '');
-          else s += `<path d="M${bx + 52} ${wy} H${xSw} V${y + 72}" stroke="#2f6db5" stroke-width="2.5" fill="none"/>`;
+          if (broken) s += `<path d="M52 ${wy} H${mid - 8} M${mid + 8} ${wy + 6} V${wy} H${xSw - 14}" stroke="#2f6db5" stroke-width="2.5" fill="none"/>` +
+            (tt < BREAK + 0.6 ? `<g transform="translate(${mid} ${wy})">${burst(4, 7, '#EAAA00', 2)}</g>` : '');
+          else s += `<path d="M52 ${wy} H${xSw - 14}" stroke="#2f6db5" stroke-width="2.5" fill="none"/>`;
           // the cart
-          s += `<g transform="translate(${cx + shake} ${y + 52})"><rect x="${-cw / 2}" y="0" width="${cw}" height="16" rx="4" fill="${crashed ? '#D33A2C' : '#1E2329'}"/><circle cx="${-cw / 2 + 10}" cy="19" r="4" fill="#5E6773"/><circle cx="${cw / 2 - 10}" cy="19" r="4" fill="#5E6773"/></g>`;
-          if (crashed) s += `<g transform="translate(${xWall - 4} ${y + 58})">${[0, 30, 60, 90, 120, 150].map(a => `<line x1="0" y1="-14" x2="0" y2="14" stroke="#D33A2C" stroke-width="2.5" transform="rotate(${a})"/>`).join('')}</g><text x="${xWall - 30}" y="${y + 46}" text-anchor="end" font-size="14" font-weight="700" fill="#D33A2C">CRASH</text>`;
-          if (nc && broken) s += `<text x="${cx}" y="${y + 46}" text-anchor="middle" font-size="13" font-weight="700" fill="#1F9D55">STOP</text>`;
+          s += `<g transform="translate(${cx + shake} ${y + TOP})"><rect x="${-cw / 2}" y="0" width="${cw}" height="17" rx="3" fill="${crashed ? '#D33A2C' : '#1E2329'}"/><circle cx="${-cw / 2 + 10}" cy="19.5" r="4" fill="#5E6773"/><circle cx="${cw / 2 - 10}" cy="19.5" r="4" fill="#5E6773"/></g>`;
+          if (crashed) s += `<g transform="translate(${xWall - 2} ${y + 81})">${burst(6, 12, '#D33A2C', 2.5)}</g><text x="${xWall}" y="${y + 113}" text-anchor="end" font-size="14" font-weight="700" fill="#D33A2C">CRASH</text>`;
+          if (nc && broken) s += `<text x="${cx}" y="${y + 113}" text-anchor="middle" font-size="13" font-weight="700" fill="#1F9D55">STOP</text>`;
           return s;
         };
-        plot.innerHTML = `<svg viewBox="0 0 ${W} ${LH * 2 + 10}" class="vzsvg" role="img" aria-label="Two carts drive toward a wall with a limit switch. A wire breaks. The cart wired to NO reads idle, drives through its switch and crashes. The cart wired to NC reads the break as actuated and stops.">${lane(0, false)}<line x1="0" x2="${W}" y1="${LH + 2}" y2="${LH + 2}" stroke="#E3E6EA"/>${lane(LH + 10, true)}</svg>`;
+        plot.innerHTML = `<svg viewBox="0 0 ${W} ${LH * 2 + 10}" class="vzsvg" role="img" aria-label="Two carts drive toward a wall. A limit switch hangs above each track, and the top of the cart presses its arm on the way past. A wire breaks. The cart wired to NO reads idle, passes under its switch and crashes. The cart wired to NC reads the break as actuated and stops.">${lane(0, false)}<line x1="0" x2="${W}" y1="${LH + 2}" y2="${LH + 2}" stroke="#E3E6EA"/>${lane(LH + 10, true)}</svg>`;
         const msg = tt < BREAK ? 'Both carts drive toward their limit switches. The switch should stop each cart before the wall.'
           : tt < HIT ? 'The signal wire breaks. The NC cart sees an open circuit, the same as an actuated switch, and stops. The NO cart sees no change at all.'
           : tt < WALL ? 'The NO cart presses its switch, but the cut wire cannot carry the signal. readButton(1) still returns 0.'
@@ -639,6 +649,73 @@
         h('caption', null, 'What readButton(1) returns'),
         h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Switch state'), h('th', { scope: 'col' }, 'Wired to NO'), h('th', { scope: 'col' }, 'Wired to NC'))),
         h('tbody', null, rows.map((r, i) => h('tr', { class: i === 2 ? 'fault' : '' }, h('th', { scope: 'row' }, r[0]), h('td', null, r[1]), h('td', null, r[2])))))) };
+    },
+    // mounting a limit switch: the same approach to a wall, with the switch as the bumper and with a
+    // sliding bumper whose flag passes under the switch arm until the bumper meets a hard stop
+    bumpanim() {
+      const MSG = ['Both robots drive toward a wall. Each has one limit switch, wired to NC, to detect it.',
+        'The top robot reaches the wall with its switch arm. The bottom robot reaches it with a rigid bumper, which slides back while the robot keeps moving.',
+        'Top: the arm bends and the switch body takes the impact. Bottom: the flag on the bumper rod passes under the switch arm and presses it. The input reads 0 and the motors stop.',
+        'Top: the crushed contacts stay closed, so the input still reads 1 and the motors keep driving. Bottom: the robot coasts until the bumper meets its hard stops. The switch is undamaged.'];
+      const box = h('figure', { class: 'wlwave' }), plot = h('div'), cap = steadyCap(MSG);
+      const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const CYC = 9, HIT = 3;
+      let t0 = performance.now(), paused = reduce, pausedAt = 0, was = false;
+      const pb = h('button', { type: 'button', class: 'tqbtn' }, paused ? 'Play' : 'Pause');
+      pb.addEventListener('click', () => { if (paused) { t0 += performance.now() - (pausedAt || performance.now()); paused = false; } else { pausedAt = performance.now(); paused = true; } pb.textContent = paused ? 'Play' : 'Pause'; });
+      const rb = h('button', { type: 'button', class: 'tqbtn' }, 'Replay');
+      rb.addEventListener('click', () => { t0 = performance.now(); pausedAt = 0; paused = false; pb.textContent = 'Pause'; });
+      box.append(h('figcaption', { class: 'vzh' }, 'The same impact, two ways of mounting the limit switch'), plot, cap, h('div', { class: 'dbctl' }, rb, pb));
+      // robot dimensions, measured from the front edge of the chassis (x = 0, positive toward the wall)
+      const REACH = 36, STROKE = 30, PRESS = 11, CREEP = 26;
+      const draw = () => {
+        if (!plot.isConnected) { if (was) clearInterval(iv); return; } was = true;
+        const tt = paused ? (pausedAt ? (pausedAt - t0) / 1000 % CYC : CYC - 0.5) : ((performance.now() - t0) / 1000) % CYC;
+        const W = Math.max(300, plot.clientWidth || 560), LH = 140, xWall = W - 16, f0 = 104;
+        const v = (xWall - REACH - f0) / HIT;
+        // distance the chassis has moved past first contact, slowed to CREEP px/s so the mechanism can be seen
+        const past = Math.max(0, tt - HIT) * CREEP, base = tt < HIT ? f0 + v * tt : xWall - REACH;
+        const chassis = '<rect x="-100" y="88" width="100" height="12" rx="3" fill="#14365a"/><circle cx="-80" cy="106" r="9" fill="#5E6773"/><circle cx="-20" cy="106" r="9" fill="#5E6773"/>';
+        const frame = (y, title, val, state, col, body, foot) => `<g transform="translate(0 ${y})"><text x="0" y="14" class="vzt" font-weight="600" fill="#1E2329">${title}</text>
+          <text x="${W}" y="14" class="vzt" text-anchor="end" font-family="Roboto Mono, monospace" fill="#1E2329">readButton(1) = ${val}</text>
+          <text x="0" y="32" class="vzt" fill="${col}" font-weight="600">${state}</text>
+          <line x1="0" x2="${xWall}" y1="116.5" y2="116.5" stroke="#9AA2AD" stroke-width="3"/>${wallSvg(xWall, 44, 74)}${body}${foot}</g>`;
+        // top: the switch is on the front and the wall advances into it
+        const aPast = Math.min(past, REACH - 7), gap = REACH - aPast, bent = gap < 32, crush = Math.max(0, Math.min(1, (17 - gap) / 10)), dead = crush >= 1;
+        const jit = dead ? Math.sin(tt * 70) * 1.2 : 0, bw = 15 - 8 * crush;
+        const armA = `M${bw} 72 L${Math.max(bw + 1, Math.min(32, gap))} ${bent ? 80 : 88}${bent ? ` L${Math.max(bw + 1, gap - 1)} 91` : ''}`;
+        const top = frame(0, 'Switch as the bumper', 1, dead ? 'Switch crushed, still reads 1: motors still driving' : tt >= HIT ? 'Impact on the switch' : 'Not actuated: driving', dead ? '#D33A2C' : tt >= HIT ? '#B32A1E' : '#5E6773',
+          `<g transform="translate(${base + aPast + jit} 0)">${chassis}<rect x="-14" y="66" width="14" height="24" fill="#5E6773"/>
+            <rect x="0" y="70" width="${bw}" height="24" rx="${3 - 2 * crush}" fill="${crush > 0 ? '#D33A2C' : '#5f6368'}"/>${crush > 0.4 ? '<path d="M1 76 L5 81 L2 85 L6 91" stroke="#fff" stroke-width="1.5" fill="none"/>' : ''}
+            <path d="${armA}" stroke="#1E2329" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            ${dead ? [-80, -20].map(x => `<path d="M${x - 14} 100 A15 15 0 0 1 ${x - 4} 92" transform="rotate(${tt * 400 % 360} ${x} 106)" stroke="#D33A2C" stroke-width="2" fill="none"/>`).join('') : ''}</g>`,
+          (crush > 0 && past < REACH ? `<g transform="translate(${xWall - 3} 62)">${burst(6, 9, '#D33A2C', 2)}</g>` : '') + (dead ? `<text x="${xWall}" y="133" text-anchor="end" font-size="14" font-weight="700" fill="#D33A2C">CRUSHED</text>` : ''));
+        // bottom: the bumper slides back, its flag presses the switch, and the robot coasts to the hard stop
+        const s = past < PRESS ? past : PRESS + (STROKE - PRESS) * (1 - Math.exp(-(past - PRESS) / (STROKE - PRESS))), hit = past >= PRESS, home = s > STROKE - 1.5;
+        const flag = -40 - s, arm = armOn(-36, 61, 22, 14, -1, flag, 68), bar = STROKE - s;
+        const coil = Array.from({ length: 9 }, (_, i) => `${i ? 'L' : 'M'}${(i * bar / 8).toFixed(1)} ${i === 0 || i === 8 ? 78 : i % 2 ? 73 : 83}`).join(' ');
+        const bot = frame(LH + 10, 'Bumper passes the switch', hit ? 0 : 1, home ? 'Stopped: hard stops carry the load' : hit ? 'Actuated: motors off, coasting' : tt >= HIT ? 'Bumper sliding back' : 'Not actuated: driving', hit ? '#1F9D55' : '#5E6773',
+          `<g transform="translate(${base + s} 0)">${chassis}<rect x="-96" y="70" width="8" height="18" fill="#5E6773"/><rect x="-8" y="70" width="8" height="18" fill="#5E6773"/>
+            <path d="M-26 88 V46 H-62" stroke="#5E6773" stroke-width="4" fill="none"/><rect x="-62" y="46" width="30" height="14" rx="3" fill="#5f6368"/>
+            <g transform="translate(${-s} 0)"><rect x="-76" y="76" width="${76 + STROKE}" height="5" fill="#B3A369"/><path d="M-40 68 H-10 V76 H-40 Z" fill="#8E7B3A"/><rect x="${STROKE}" y="62" width="${REACH - STROKE}" height="40" rx="2" fill="#8E7B3A"/></g>
+            <path d="${coil}" stroke="#1E2329" stroke-width="1.5" fill="none"/>
+            <line x1="-36" y1="61" x2="${arm.x}" y2="${arm.y}" stroke="#1E2329" stroke-width="2.5" stroke-linecap="round"/></g>`,
+          home ? `<text x="${xWall}" y="133" text-anchor="end" font-size="14" font-weight="700" fill="#1F9D55">STOP</text>` : '');
+        plot.innerHTML = `<svg viewBox="0 0 ${W} ${LH * 2 + 10}" class="vzsvg" role="img" aria-label="Two robots drive into a wall. The first has a limit switch on its front, which is crushed and still reads 1 while the motors keep driving. The second has a sliding bumper. Its flag passes under the switch arm, the input reads 0, the motors stop, and hard stops carry the load.">${top}<line x1="0" x2="${W}" y1="${LH + 2}" y2="${LH + 2}" stroke="#E3E6EA"/>${bot}</svg>`;
+        cap.set(tt < HIT ? MSG[0] : !hit ? MSG[1] : !(dead && home) ? MSG[2] : MSG[3]);
+      };
+      const iv = setInterval(draw, 40); draw();
+      return { el: box, stop() { clearInterval(iv); } };
+    },
+    // the animation, then what each mounting does to the switch
+    bumper(w, sc) {
+      const a = WIDGETS.bumpanim(w, sc);
+      const rows = [['What meets the target', 'The switch arm', 'A rigid bumper'], ['Force on the switch', 'The full impact of the robot', 'Only the force that moves the arm'], ['Overtravel', 'Crushes the switch body', 'Taken up by the bumper and a hard stop']];
+      const tb = h('div', { class: 'wltablew', tabindex: '0', role: 'region', 'aria-label': 'Comparison of the two ways of mounting a limit switch' }, h('table', { class: 'wltable' },
+        h('caption', null, 'What each mounting does to the switch'),
+        h('thead', null, h('tr', null, ['At impact', 'Switch as the bumper', 'Bumper passes the switch'].map(x => h('th', { scope: 'col' }, x)))),
+        h('tbody', null, rows.map((r, i) => h('tr', { class: i === 2 ? 'fault' : '' }, h('th', { scope: 'row' }, r[0]), h('td', null, r[1]), h('td', null, r[2]))))));
+      return { el: h('div', { class: 'wl' }, a.el, tb), stop: a.stop };
     },
     // the three switch types: classify each one's action and contacts
     swtypes(w, sc) {
