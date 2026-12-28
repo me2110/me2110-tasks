@@ -92,6 +92,9 @@
     code: ['if (robot.readButton(1) == 0) {', '  robot.moveMotor(1, 1, 0);   // actuated, or a broken circuit: stop', '}'], codeLabel: 'Stop whenever the circuit opens',
     body: ['Wired to NC, a switch carries current whenever it is not actuated. A healthy, idle switch therefore proves itself: the circuit is closed and the input reads 1.', 'Any fault, whether a cut wire, a loose screw terminal or a broken switch, opens the circuit and reads 0, exactly like an actuated switch. A sketch that stops on 0 stops the robot. Wired to NO, the same fault reads exactly like an idle switch, and the robot keeps driving into whatever the limit switch was meant to detect. Use NC wiring for limit switches that stop motion.'],
     widget: { type: 'failsafe' } });
+  add({ id: 'bumper', task: 0, title: 'Protect limit switches from impact', mode: 'KIT', deb: 15,
+    body: ['A limit switch is a sensor, not a bumper. Never mount one so that a target advances straight into it. The arm travels only a few millimeters, and a robot coasts farther than that after its motors stop, so the switch takes the impact. NC wiring does not cover this failure: crushed contacts can stay closed and read 1. The robot then keeps driving and can tangle in rotating parts of the track.', 'Let a rigid bumper meet the target, and mount the switch beside the path of the bumper so that a flag slides past the arm. Make the flag long enough to hold the arm down through the full stroke, and add a hard stop that ends the stroke before anything reaches the switch body.'],
+    widget: { type: 'bumper' } });
   add({ id: 'failcheck', task: 0, title: 'Check', mode: 'KIT', deb: 15,
     body: ['One question on fail-safe wiring.'],
     widget: { type: 'quiz', items: [
