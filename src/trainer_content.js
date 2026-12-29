@@ -299,7 +299,7 @@
           goal: 'Confirm both valves switch, hold pressure and cycle the cylinders.',
           fig: [{ key: 'pneumatic', cap: 'Pump, tank, valve and cylinder connections. 4 mm tube from the pump, 6 mm tube after the tank.', page: 41 }],
           warn: 'Wear safety glasses. Secure the cylinders away from hands, faces and anything fragile before pressurizing. Connect and disconnect valves only with the #3 Power Switch OFF.',
-          explain: ['A pneumatic valve is an on or off switch for air. With power on its coil, air flows from port 1 to port 2 and the cylinder extends. With power off, the spring returns the cylinder and the air vents.', 'G threads on the tank, adapter, distributor, gauge and cylinders seal on a ring and take no tape. The 1/4 NPT ports on the valves take 2 to 3 turns of tape.'],
+          explain: ['A pneumatic valve is an on or off switch for air. With power on its coil, air flows from port 1 to port 2 and the cylinder extends. With power off, the spring returns the cylinder and the air vents.', 'A needle valve slows a cylinder, but it is risky: it vents air to create the proportional drop in pressure, so the tank empties sooner.', 'G threads on the tank, adapter, distributor, gauge and cylinders seal on a ring and take no tape. The 1/4 NPT ports on the valves take 2 to 3 turns of tape.'],
           do: [
             'With the #3 Power Switch OFF, connect both valves to DO1 and DO2 on #6.',
             'Turn the #3 Power Switch ON with the test running and the track input closed. Listen for a soft click or thunk from each valve.',
