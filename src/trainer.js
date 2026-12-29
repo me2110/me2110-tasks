@@ -793,9 +793,23 @@
         wd() { for (const n of w.items) st[n] = false; btns.forEach(b => { b.setAttribute('aria-pressed', 'false'); b.classList.remove('on'); }); } };
     },
     cycle() {
-      let on = false, t = 0, ph = 0;
-      const b = h('button', { type: 'button', class: 'tpbtn', onclick: () => { on = !on; b.textContent = on ? 'Stop cycling' : 'Cycle both valves'; clearInterval(t); if (on) t = setInterval(() => { ph = 1 - ph; send(`D 1 ${ph}`); send(`D 2 ${ph}`); }, 1000); else { send('D 1 0'); send('D 2 0'); } } }, 'Cycle both valves');
-      return { el: h('div', { class: 'obcenter' }, b, h('p', { class: 'obhint' }, 'One second on, one second off.')), tick() { b.disabled = !S.ready; }, stop() { clearInterval(t); send('D 1 0'); send('D 2 0'); } };
+      let on = false, t = 0, ph = 0; const held = [0, 0, 0];
+      const outs = [1, 2].map(n => h('button', { type: 'button', class: 'obtog', 'aria-pressed': 'false', onclick: () => { if (on) stop(); hold(n, !held[n]); } }, `Hold DO${n} on`));
+      const hold = (n, v) => { held[n] = v; send(`D ${n} ${v ? 1 : 0}`); outs[n - 1].setAttribute('aria-pressed', String(!!v)); outs[n - 1].classList.toggle('on', !!v); };
+      const stop = () => { on = false; b.textContent = 'Cycle both valves'; clearInterval(t); hold(1, false); hold(2, false); };
+      const b = h('button', { type: 'button', class: 'tpbtn', onclick: () => { if (on) { stop(); return; } hold(1, false); hold(2, false); on = true; b.textContent = 'Stop cycling'; t = setInterval(() => { ph = 1 - ph; send(`D 1 ${ph}`); send(`D 2 ${ph}`); }, 1000); } }, 'Cycle both valves');
+      return { el: h('div', { class: 'obcenter' }, h('div', { class: 'obrow' }, outs), b, h('p', { class: 'obhint' }, 'Hold keeps one valve on for the leak check. Cycle switches both, one second on and one second off.')), tick() { b.disabled = !S.ready; outs.forEach(x => x.disabled = !S.ready); }, stop, wd() { if (!on) { hold(1, false); hold(2, false); } } };
+    },
+    // the 3D pneumatics model. With pass, Continue unlocks once every part in the condition check is judged correctly
+    pneu3d(w, sc) {
+      const box = h('div', { class: 'pneu3d' });
+      const note = w.pass ? h('p', { class: 'obhint', role: 'status' }, P.res[sc.id] ? 'Condition check complete.' : 'Judge all six parts to continue.') : null;
+      const v = window.Pneumatics3D.mount(box, { views: w.views, onCheck: r => {
+        if (!w.pass) return;
+        const done = r.passed === r.total; note.textContent = done ? 'Condition check complete.' : `${r.passed} of ${r.total} parts judged correctly.`;
+        if (done && !P.res[sc.id]) { P.res[sc.id] = true; save(); tickOnboard(); }
+      } });
+      return { el: h('div', { class: 'obwide' }, box, note), stop() { v.destroy(); } };
     },
     counter(w, sc) {
       const v = h('div'), res = h('div'), key = sc.id;
