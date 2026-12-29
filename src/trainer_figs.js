@@ -268,12 +268,12 @@
     const tube = (d, c) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`;
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 420" role="img" class="tfig" aria-label="Pneumatic system: pump to tank with 4 mm tube, tank to the valve port 1 with 6 mm tube, valve port 2 to the cylinder. The valve's wires go to a DO output.">` +
       `<rect width="1100" height="420" fill="#fff"/>` +
-      box(40, 150, 140, 80, 'Pump') + tube('M180 190 L300 190', '#7dbb52') + T(240, 176, '4 mm', { size: 21, color: GREY, anchor: 'middle' }) +
-      box(300, 140, 220, 100, 'Tank', 'pressurize, then check for leaks') + tube('M520 190 L640 190', '#e08a2e') + T(580, 176, '6 mm', { size: 21, color: GREY, anchor: 'middle' }) +
+      box(40, 150, 140, 80, 'Pump') + tube('M180 190 L300 190', '#23282e') + T(240, 176, '4 mm', { size: 21, color: GREY, anchor: 'middle' }) +
+      box(300, 140, 220, 100, 'Tank', 'pressurize, then check for leaks') + tube('M520 190 L640 190', '#2e8fd6') + T(580, 176, '6 mm', { size: 21, color: GREY, anchor: 'middle' }) +
       `<rect x="640" y="140" width="130" height="100" rx="8" fill="#fff" stroke="${INK}" stroke-width="3.2"/>` + T(670, 200, '1', { size: 28, weight: 700, anchor: 'middle' }) + T(740, 200, '2', { size: 28, weight: 700, anchor: 'middle' }) +
       `<rect x="660" y="80" width="90" height="60" rx="6" fill="${INK}"/>` + T(648, 118, 'Valve', { size: 24, weight: 600, anchor: 'end' }) +
       `<path d="M690 80 L690 40 L900 40" fill="none" stroke="${W.pwr}" stroke-width="5"/><path d="M720 80 L720 52 L900 52" fill="none" stroke="${W.gnd}" stroke-width="5"/>` + T(910, 52, 'to DO1+ and DO1-', { size: 21, color: GREY }) +
-      tube('M770 190 L860 190 L860 320 L800 320', '#e08a2e') +
+      tube('M770 190 L860 190 L860 320 L800 320', '#2e8fd6') +
       `<rect x="420" y="290" width="380" height="60" rx="8" fill="${FILL}" stroke="${INK}" stroke-width="3.2"/><rect x="330" y="312" width="90" height="16" fill="${INK}"/>` + T(610, 328, 'Cylinder', { size: 26, weight: 600, anchor: 'middle' }) +
       T(610, 395, 'Powered: air flows 1 to 2 and the rod extends. Unpowered: the spring returns it.', { size: 21, color: GREY, anchor: 'middle' }) + '</svg>';
   };
