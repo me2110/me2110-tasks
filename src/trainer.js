@@ -201,7 +201,7 @@
         h('button', { type: 'button', class: 'tqbtn', onclick: () => { P.res[sc.id] = 'no'; save(); showFail(sc); } }, 'No'),
         ob.cont = h('button', { type: 'button', class: 'tpbtn', onclick: () => { P.res[sc.id] = true; save(); next(); } }, 'Yes'));
     } else {
-      if (sc.need && sc.manual !== null) right.append(ob.manual = h('button', { type: 'button', class: 'tqlink', hidden: true, onclick: () => { P.res[sc.id] = 'manual'; save(); next(); } }, 'It works, continue without the Trainer'));
+      if (sc.need && sc.manual !== null) right.append(ob.manual = h('button', { type: 'button', class: 'tqlink', hidden: true, onclick: () => { P.res[sc.id] = 'manual'; save(); next(); } }, 'The part operates. Continue without the Trainer'));
       right.append(ob.cont = h('button', { type: 'button', class: 'tpbtn', onclick: () => { if (needMet(sc)) { if (sc.need && !P.res[sc.id]) P.res[sc.id] = true; save(); next(); } } }, sc.cta || 'Continue'));
     }
     foot.append(right);
@@ -352,7 +352,7 @@
   // ultrasonic on #9: a ping drives TRIG toward the sensor, then the sensor holds ECHO high toward the Teensy
   // for the round trip of the sound to a target drawn to the left of the sensor
   function usFlow(fig, onRun) {
-    const F = figFlow(fig), cap = steadyCap(["Current flows out on 3.3V and back on GND to power the sensor, whether or not it is measuring. TRIG and ECHO sit at 0 V: no data moves.", "The Teensy drives TRIG high for 10 µs. Data flows from the Teensy to the sensor: start a ping.", "The sensor emits the ping and raises ECHO. Data now flows the other way, from the sensor to the Teensy.", "ECHO stays high while the sound travels back from the target.", "The echo arrives after 8700 µs and ECHO falls. The library divides the pulse width by 58 µs per cm: 150 cm."]);
+    const F = figFlow(fig), cap = steadyCap(["Current flows out on 3.3V and back on GND to power the sensor, whether or not it is measuring. TRIG and ECHO sit at 0 V: no data moves.", "The Teensy drives TRIG high for 10 µs. Data flows from the Teensy to the sensor: start a ping.", "The sensor emits the ping and raises ECHO. Data now flows from the sensor to the Teensy.", "ECHO stays high while the sound travels back from the target.", "The echo arrives after 8700 µs and ECHO falls. The library divides the pulse width by 58 µs per cm: 150 cm."]);
     const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     // room on the left for the target
     const vb = fig.getAttribute('viewBox').split(' ').map(Number), sxL = -120, room = 150;
@@ -385,7 +385,7 @@
       F.paint(flows, x);
       const msg = ph === 'idle' ? 'Current flows out on 3.3V and back on GND to power the sensor, whether or not it is measuring. TRIG and ECHO sit at 0 V: no data moves.'
         : ph === 'trig' ? 'The Teensy drives TRIG high for 10 µs. Data flows from the Teensy to the sensor: start a ping.'
-        : ph === 'out' ? 'The sensor emits the ping and raises ECHO. Data now flows the other way, from the sensor to the Teensy.'
+        : ph === 'out' ? 'The sensor emits the ping and raises ECHO. Data now flows from the sensor to the Teensy.'
         : ph === 'back' ? 'ECHO stays high while the sound travels back from the target.'
         : `The echo arrives after ${us} µs and ECHO falls. The library divides the pulse width by 58 µs per cm: ${ping.cm} cm.`;
       cap.set(msg);
@@ -402,7 +402,7 @@
     const code = codeView([{ t: 'int pot = robot.readPOT();', v: () => pos }], 'Library call');
     const upd = () => { const v = (pos / 1023 * 3.3).toFixed(2); window.TrainerFigs.update(fig, { parts: { 0: { value: pos, note: `wiper ${v} V`, noteColor: '#6b3483' } } }); code.update(); };
     sl.addEventListener('input', () => { pos = +sl.value; upd(); if (!moved) { moved = true; onRun(); } });
-    cap.textContent = 'Current flows from 3.3V through the full resistive track to GND, at the same rate wherever the knob points. The wiper taps the track partway along. A2 measures the voltage there and draws almost no current, so no data is sent in either direction: the Teensy samples a voltage level.';
+    cap.textContent = 'Current flows from 3.3V through the full resistive track to GND, at the same rate wherever the knob points. The wiper contacts the track between its ends. A2 measures the voltage at that point and draws almost no current, so no data is sent in either direction: the Teensy samples a voltage level.';
     const vb = fig.getAttribute('viewBox').split(' ').map(Number);
     fig.setAttribute('viewBox', `${vb[0] - 20} ${vb[1]} ${vb[2] + 20} ${vb[3] + 16}`);
     const draw = () => { if (!fig.isConnected) { if (was) clearInterval(iv); return; } was = true;
@@ -429,7 +429,7 @@
       const b = h('button', { type: 'button', class: 'tpbtn obbigbtn', onclick: connect }, 'Connect Teensy');
       const t = h('p', { class: 'obbody obstatus', role: 'status' });
       return { el: h('div', { class: 'obcenter' }, sup ? b : null, t), tick() {
-        t.textContent = !sup ? 'This browser cannot open USB ports. Open the Trainer in Chrome or Edge on a computer.' : S.ready ? 'Connected. The trainer sketch answered.' : S.status === 'waiting' ? 'Connected to the port. Waiting for the trainer sketch to answer. If nothing happens, upload it again.' : S.status === 'busy' ? 'The port is in use. Close the Arduino IDE Serial Monitor and try again.' : 'Pick the Teensy in the list that opens.';
+        t.textContent = !sup ? 'This browser cannot open USB ports. Open the Trainer in Chrome or Edge on a computer.' : S.ready ? 'Connected. The trainer sketch answered.' : S.status === 'waiting' ? 'Connected to the port. Waiting for the trainer sketch to answer. If it does not answer, upload it again.' : S.status === 'busy' ? 'The port is in use. Close the Arduino IDE Serial Monitor and try again.' : 'Pick the Teensy in the list that opens.';
         b.hidden = S.ready; } };
     },
     inputs(w) {
@@ -482,7 +482,7 @@
         return b;
       });
       const note = h('p', { class: 'obhint' });
-      return { el: h('div', { class: 'obcenter' }, h('div', { class: 'obrow' }, btns), note), tick() { note.textContent = S.ready ? 'Hold to run. Let go to stop.' : 'Connect the Teensy to run the outputs.'; btns.forEach(b => b.disabled = !S.ready); }, stop() { send('M 1 1 0'); send('M 2 1 0'); for (let i = 1; i <= 4; i++) send(`D ${i} 0`); } };
+      return { el: h('div', { class: 'obcenter' }, h('div', { class: 'obrow' }, btns), note), tick() { note.textContent = S.ready ? 'Hold to run. Release to stop.' : 'Connect the Teensy to run the outputs.'; btns.forEach(b => b.disabled = !S.ready); }, stop() { send('M 1 1 0'); send('M 2 1 0'); for (let i = 1; i <= 4; i++) send(`D ${i} 0`); } };
     },
     // wiring lesson 1: one sensor per screen. Tap each pin to learn its role, then run the
     // sensor in an animated schematic that shows where power flows and where data does (or does not)
@@ -501,7 +501,7 @@
       const seen = new Set(), out = h('p', { class: 'obbody wlout', role: 'status' }, 'Select a pin on the board or in the list.');
       const fs = window.TrainerFigs.figs;
       const fig = window.TrainerFigs.create({ focus: [con], parts: (US ? fs.ultrasonic : fs.pot).parts,
-        alt: US ? 'The ultrasonic sensor wired to connector 9: 3.3V, TRIG, ECHO and GND. Select a pin to learn what it does.' : 'The potentiometer wired to connector 12: GND, the wiper to A2, and 3.3V. Select a pin to learn what it does.' });
+        alt: US ? 'The ultrasonic sensor wired to connector 9: 3.3V, TRIG, ECHO and GND. Select a pin to see its function.' : 'The potentiometer wired to connector 12: GND, the wiper to A2, and 3.3V. Select a pin to see its function.' });
       fig.classList.add('wlfig');
       const NS = 'http://www.w3.org/2000/svg', hits = {};
       const ring = document.createElementNS(NS, 'rect'); ring.setAttribute('class', 'wlring'); ring.setAttribute('visibility', 'hidden'); fig.append(ring);
@@ -582,21 +582,21 @@
     wave1(w) { const lw = liveWave1(); return { el: lw.el, stop: lw.stop }; },
     // the first switch: watch the trace, then classify it as momentary or latching
     sw1(w, sc) {
-      const lw = liveWave1(), q = choice('This switch is', [['momentary', 'Momentary: returns when released'], ['latching', 'Latching: holds until actuated again']], () => (P.cls || {}).sw1, v => { (P.cls = P.cls || {}).sw1 = v; save(); tickOnboard(); });
+      const lw = liveWave1(), q = choice('This switch is', [['momentary', 'Momentary: returns when released'], ['latching', 'Latching: holds until pressed again']], () => (P.cls || {}).sw1, v => { (P.cls = P.cls || {}).sw1 = v; save(); tickOnboard(); });
       return { el: h('div', { class: 'wl' }, lw.el, q), stop: lw.stop };
     },
     // fail-safe wiring, animated: the same wire breaks on two carts. Wired to NO, the break reads as
     // idle and the cart drives past its limit switch into the wall. Wired to NC, the break reads as
     // actuated and the cart stops at once.
     failanim() {
-      const box = h('figure', { class: 'wlwave fsan' }), plot = h('div'), cap = steadyCap(["Both carts drive toward their limit switches. The switch should stop each cart before the wall.", "The signal wire breaks. The NC cart sees an open circuit, the same as an actuated switch, and stops. The NO cart sees no change at all.", "The NO cart presses its switch, but the cut wire cannot carry the signal. readButton(1) still returns 0.", "The NO cart drives into the wall. The NC cart is still stopped where the fault occurred."]);
+      const box = h('figure', { class: 'wlwave fsan' }), plot = h('div'), cap = steadyCap(["Both carts drive toward their limit switches. The switch should stop each cart before the wall.", "The signal wire is cut. The NC input reads 0, the same as a pressed switch, and that cart stops. The NO input reads 0, the same as a released switch, and that cart continues.", "The NO cart presses its switch, but the cut wire cannot carry the signal. readButton(1) still returns 0.", "The NO cart collides with the wall. The NC cart remains stopped at the location of the fault."]);
       const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
       let t0 = performance.now(), paused = reduce, pausedAt = 0, was = false;
       const pb = h('button', { type: 'button', class: 'tqbtn' }, paused ? 'Play' : 'Pause');
       pb.addEventListener('click', () => { if (paused) { t0 += performance.now() - (pausedAt || performance.now()); paused = false; } else { pausedAt = performance.now(); paused = true; } pb.textContent = paused ? 'Play' : 'Pause'; });
       const rb = h('button', { type: 'button', class: 'tqbtn' }, 'Replay');
       rb.addEventListener('click', () => { t0 = performance.now(); pausedAt = 0; paused = false; pb.textContent = 'Pause'; });
-      box.append(h('figcaption', { class: 'vzh' }, 'The same broken wire, two ways of wiring the limit switch'), plot, cap, h('div', { class: 'dbctl' }, rb, pb));
+      box.append(h('figcaption', { class: 'vzh' }, 'Effect of a cut wire on NO and NC limit switch circuits'), plot, cap, h('div', { class: 'dbctl' }, rb, pb));
       const CYC = 7.5, BREAK = 1.6, WALL = 3.9;
       const draw = () => {
         if (!plot.isConnected) { if (was) clearInterval(iv); return; } was = true;
@@ -609,7 +609,7 @@
           // cart position: drives at constant speed; NC stops at the break, NO runs into the wall
           const cx = x0 + v * Math.min(tt, nc && broken ? BREAK : WALL), crashed = !nc && tt >= WALL;
           const pressedSw = !nc && tt >= HIT, val = nc ? (broken ? 0 : 1) : 0;
-          const state = nc ? (broken ? 'Open circuit read as actuated: stopped' : 'Idle, circuit closed') : crashed ? 'Crashed into the wall' : broken ? (pressedSw ? 'Switch pressed, but the circuit is cut: still reads idle' : 'Wire cut, but it still reads idle: driving') : 'Idle, circuit open: driving';
+          const state = nc ? (broken ? 'Open circuit, reads 0, same as pressed: stopped' : 'Released, circuit closed: driving') : crashed ? 'Collision with the wall' : broken ? (pressedSw ? 'Switch pressed, circuit cut: reads 0, same as released' : 'Wire cut, reads 0, same as released: driving') : 'Released, circuit open: driving';
           const col = nc ? (broken ? '#1F9D55' : '#5E6773') : crashed ? '#D33A2C' : broken ? '#B32A1E' : '#5E6773';
           const shake = crashed && tt < WALL + 0.5 ? Math.sin(tt * 90) * 3 : 0;
           const wy = y + 53, mid = (52 + xSw - 14) / 2, arm = armOn(PX, PY, 26, 17, 1, cx + cw / 2, TOP);
@@ -630,11 +630,11 @@
           if (nc && broken) s += `<text x="${cx}" y="${y + 113}" text-anchor="middle" font-size="13" font-weight="700" fill="#1F9D55">STOP</text>`;
           return s;
         };
-        plot.innerHTML = `<svg viewBox="0 0 ${W} ${LH * 2 + 10}" class="vzsvg" role="img" aria-label="Two carts drive toward a wall. A limit switch hangs above each track, and the top of the cart presses its arm on the way past. A wire breaks. The cart wired to NO reads idle, passes under its switch and crashes. The cart wired to NC reads the break as actuated and stops.">${lane(0, false)}<line x1="0" x2="${W}" y1="${LH + 2}" y2="${LH + 2}" stroke="#E3E6EA"/>${lane(LH + 10, true)}</svg>`;
+        plot.innerHTML = `<svg viewBox="0 0 ${W} ${LH * 2 + 10}" class="vzsvg" role="img" aria-label="Two carts drive toward a wall. A limit switch hangs above each track, and the top of the cart presses its arm on the way past. The signal wire is cut. The cart wired to NO still reads released, passes under its switch and collides with the wall. The cart wired to NC reads pressed and stops.">${lane(0, false)}<line x1="0" x2="${W}" y1="${LH + 2}" y2="${LH + 2}" stroke="#E3E6EA"/>${lane(LH + 10, true)}</svg>`;
         const msg = tt < BREAK ? 'Both carts drive toward their limit switches. The switch should stop each cart before the wall.'
-          : tt < HIT ? 'The signal wire breaks. The NC cart sees an open circuit, the same as an actuated switch, and stops. The NO cart sees no change at all.'
+          : tt < HIT ? 'The signal wire is cut. The NC input reads 0, the same as a pressed switch, and that cart stops. The NO input reads 0, the same as a released switch, and that cart continues.'
           : tt < WALL ? 'The NO cart presses its switch, but the cut wire cannot carry the signal. readButton(1) still returns 0.'
-          : 'The NO cart drives into the wall. The NC cart is still stopped where the fault occurred.';
+          : 'The NO cart collides with the wall. The NC cart remains stopped at the location of the fault.';
         cap.set(msg);
       };
       const iv = setInterval(draw, 40); draw();
@@ -644,9 +644,9 @@
     failsafe(w, sc) { const a = WIDGETS.failanim(w, sc), tb = WIDGETS.failtable(w, sc); return { el: h('div', { class: 'wl' }, a.el, tb.el), stop: a.stop }; },
     // fail-safe wiring: what the input reads in each case, NO against NC
     failtable() {
-      const rows = [['Not actuated', '0 (open)', '1 (closed)'], ['Actuated', '1 (closed)', '0 (open)'], ['Wire cut or switch broken', '0: looks idle, robot keeps moving', '0: looks actuated, robot stops']];
+      const rows = [['Released', '0 (open)', '1 (closed)'], ['Pressed', '1 (closed)', '0 (open)'], ['Wire cut or switch broken', '0, same as released: robot keeps moving', '0, same as pressed: robot stops']];
       return { el: h('div', { class: 'wltablew', tabindex: '0', role: 'region', 'aria-label': 'readButton(1) for normally open and normally closed wiring' }, h('table', { class: 'wltable' },
-        h('caption', null, 'What readButton(1) returns'),
+        h('caption', null, 'Value returned by readButton(1)'),
         h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Switch state'), h('th', { scope: 'col' }, 'Wired to NO'), h('th', { scope: 'col' }, 'Wired to NC'))),
         h('tbody', null, rows.map((r, i) => h('tr', { class: i === 2 ? 'fault' : '' }, h('th', { scope: 'row' }, r[0]), h('td', null, r[1]), h('td', null, r[2])))))) };
     },
@@ -665,7 +665,7 @@
       pb.addEventListener('click', () => { if (paused) { t0 += performance.now() - (pausedAt || performance.now()); paused = false; } else { pausedAt = performance.now(); paused = true; } pb.textContent = paused ? 'Play' : 'Pause'; });
       const rb = h('button', { type: 'button', class: 'tqbtn' }, 'Replay');
       rb.addEventListener('click', () => { t0 = performance.now(); pausedAt = 0; paused = false; pb.textContent = 'Pause'; });
-      box.append(h('figcaption', { class: 'vzh' }, 'The same impact, two ways of mounting the limit switch'), plot, cap, h('div', { class: 'dbctl' }, rb, pb));
+      box.append(h('figcaption', { class: 'vzh' }, 'Limit switch mounting and impact load'), plot, cap, h('div', { class: 'dbctl' }, rb, pb));
       // robot dimensions, measured from the front edge of the chassis (x = 0, positive toward the wall)
       const REACH = 36, STROKE = 30, PRESS = 11, CREEP = 26;
       const draw = () => {
@@ -684,7 +684,7 @@
         const aPast = Math.min(past, REACH - 7), gap = REACH - aPast, bent = gap < 32, crush = Math.max(0, Math.min(1, (17 - gap) / 10)), dead = crush >= 1;
         const jit = dead ? Math.sin(tt * 70) * 1.2 : 0, bw = 15 - 8 * crush;
         const armA = `M${bw} 72 L${Math.max(bw + 1, Math.min(32, gap))} ${bent ? 80 : 88}${bent ? ` L${Math.max(bw + 1, gap - 1)} 91` : ''}`;
-        const top = frame(0, 'Switch as the bumper', 1, dead ? 'Switch crushed, still reads 1: motors still driving' : tt >= HIT ? 'Impact on the switch' : 'Not actuated: driving', dead ? '#D33A2C' : tt >= HIT ? '#B32A1E' : '#5E6773',
+        const top = frame(0, 'Switch as the bumper', 1, dead ? 'Switch crushed, still reads 1: motors still driving' : tt >= HIT ? 'Impact on the switch' : 'Released: driving', dead ? '#D33A2C' : tt >= HIT ? '#B32A1E' : '#5E6773',
           `<g transform="translate(${base + aPast + jit} 0)">${chassis}<rect x="-14" y="66" width="14" height="24" fill="#5E6773"/>
             <rect x="0" y="70" width="${bw}" height="24" rx="${3 - 2 * crush}" fill="${crush > 0 ? '#D33A2C' : '#5f6368'}"/>${crush > 0.4 ? '<path d="M1 76 L5 81 L2 85 L6 91" stroke="#fff" stroke-width="1.5" fill="none"/>' : ''}
             <path d="${armA}" stroke="#1E2329" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
@@ -694,7 +694,7 @@
         const s = past < PRESS ? past : PRESS + (STROKE - PRESS) * (1 - Math.exp(-(past - PRESS) / (STROKE - PRESS))), hit = past >= PRESS, home = s > STROKE - 1.5;
         const flag = -40 - s, arm = armOn(-36, 61, 22, 14, -1, flag, 68), bar = STROKE - s;
         const coil = Array.from({ length: 9 }, (_, i) => `${i ? 'L' : 'M'}${(i * bar / 8).toFixed(1)} ${i === 0 || i === 8 ? 78 : i % 2 ? 73 : 83}`).join(' ');
-        const bot = frame(LH + 10, 'Bumper passes the switch', hit ? 0 : 1, home ? 'Stopped: hard stops carry the load' : hit ? 'Actuated: motors off, coasting' : tt >= HIT ? 'Bumper sliding back' : 'Not actuated: driving', hit ? '#1F9D55' : '#5E6773',
+        const bot = frame(LH + 10, 'Bumper passes the switch', hit ? 0 : 1, home ? 'Stopped: hard stops carry the load' : hit ? 'Pressed: motors off, coasting' : tt >= HIT ? 'Bumper sliding back' : 'Released: driving', hit ? '#1F9D55' : '#5E6773',
           `<g transform="translate(${base + s} 0)">${chassis}<rect x="-96" y="70" width="8" height="18" fill="#5E6773"/><rect x="-8" y="70" width="8" height="18" fill="#5E6773"/>
             <path d="M-26 88 V46 H-62" stroke="#5E6773" stroke-width="4" fill="none"/><rect x="-62" y="46" width="30" height="14" rx="3" fill="#5f6368"/>
             <g transform="translate(${-s} 0)"><rect x="-76" y="76" width="${76 + STROKE}" height="5" fill="#B3A369"/><path d="M-40 68 H-10 V76 H-40 Z" fill="#8E7B3A"/><rect x="${STROKE}" y="62" width="${REACH - STROKE}" height="40" rx="2" fill="#8E7B3A"/></g>
@@ -710,9 +710,9 @@
     // the animation, then what each mounting does to the switch
     bumper(w, sc) {
       const a = WIDGETS.bumpanim(w, sc);
-      const rows = [['What meets the target', 'The switch arm', 'A rigid bumper'], ['Force on the switch', 'The full impact of the robot', 'Only the force that moves the arm'], ['Overtravel', 'Crushes the switch body', 'Taken up by the bumper and a hard stop']];
+      const rows = [['Contact point', 'The switch arm', 'A rigid bumper'], ['Force on the switch', 'The full impact of the robot', 'Only the force that moves the arm'], ['Overtravel', 'Crushes the switch body', 'Taken up by the bumper and a hard stop']];
       const tb = h('div', { class: 'wltablew', tabindex: '0', role: 'region', 'aria-label': 'Comparison of the two ways of mounting a limit switch' }, h('table', { class: 'wltable' },
-        h('caption', null, 'What each mounting does to the switch'),
+        h('caption', null, 'Effect of mounting on switch load'),
         h('thead', null, h('tr', null, ['At impact', 'Switch as the bumper', 'Bumper passes the switch'].map(x => h('th', { scope: 'col' }, x)))),
         h('tbody', null, rows.map((r, i) => h('tr', { class: i === 2 ? 'fault' : '' }, h('th', { scope: 'row' }, r[0]), h('td', null, r[1]), h('td', null, r[2]))))));
       return { el: h('div', { class: 'wl' }, a.el, tb), stop: a.stop };
@@ -729,7 +729,7 @@
     // wiring lesson 2: a switch closes a loop between a signal pin and GND
     loop(w, sc) {
       let closed = false, flips = 0;
-      const svg = h('div', { class: 'wlsvg' }), code = codeView([{ t: 'int pressed = robot.readButton(4);', v: () => closed ? 1 : 0, on: () => closed }], 'What the sketch reads');
+      const svg = h('div', { class: 'wlsvg' }), code = codeView([{ t: 'int pressed = robot.readButton(4);', v: () => closed ? 1 : 0, on: () => closed }], 'Value returned by readButton()');
       const draw = () => {
         const sig = closed ? '#27ae60' : '#27ae60', live = closed ? 'wlflow' : '';
         svg.innerHTML = `<svg viewBox="0 0 520 190" role="img" aria-label="Input 4 wired through a switch to GND. The switch is ${closed ? 'closed' : 'open'}.">
@@ -1040,7 +1040,7 @@
     const names = LS.parts[part].parts;
     // show only the region of the board this part of the lesson uses, so its labels are readable
     const CROPS = { motor: [120, -85, 400, 190], button: [120, -85, 720, 480], safety: [110, -85, 720, 590], sense: [-130, -85, 400, 268], filter: [-130, -85, 400, 268], enc: [120, -85, 720, 340], timer: [-110, 60, 720, 400] };
-    boardSvg = FIG.create({ parts: names.map(n => LIVE_PARTS[n]), crop: CROPS[part] || [-140, -80, 700, 600], alt: 'The driver board running the sketch. The motor, switches and sensors show what the sketch sees and does.' });
+    boardSvg = FIG.create({ parts: names.map(n => LIVE_PARTS[n]), crop: CROPS[part] || [-140, -80, 700, 600], alt: 'The driver board running the sketch. The motor, switches and sensors show the inputs the sketch reads and the outputs it commands.' });
     boardSvg._names = names; boardPart = part;
     return boardSvg;
   }
@@ -1193,7 +1193,7 @@
       const lib = sim && sim.lib, held = !!(lib && lib.compMode && !lib.gateOpen);
       P_.timer.cap.set(held ? 'The track input is open, so competition mode holds DO1 off. Close it to see the output.'
         : !hasOn ? (above ? 'Above the threshold.' : 'Below the threshold. Turn the knob up.')
-        : on ? (lim ? 'On, and timing.' : 'On. Nothing turns it off yet.')
+        : on ? (lim ? 'On, and timing.' : 'On. No statement turns it off yet.')
         : above && lim ? 'Above the threshold, but the output has timed out. It turns on again only after the knob drops below the threshold and crosses upward once more.'
         : above ? 'Above the threshold.' : 'Off. Waiting for the knob to cross the threshold upward.');
     }
@@ -1290,7 +1290,7 @@
         else { say.innerHTML = md(`Start threshold **${R.start}**, stop threshold **${R.stop}** (of 255).`); act.append(h('button', { type: 'button', class: 'tqbtn', onclick: () => { delete R.start; delete R.stop; save(); phase = 1; set(0); draw(); } }, 'Measure again')); }
         res.replaceChildren();
         if (R.start != null && R.stop != null) res.append(
-          h('p', { class: 'obbody', html: md(R.stop < R.start ? `Starting the shaft takes more torque than keeping it turning, because static friction exceeds kinetic friction: the start threshold sits ${R.start - R.stop} above the stop threshold.` : 'The start and stop thresholds came out close. Measure again, stepping by 1 near the threshold.') }),
+          h('p', { class: 'obbody', html: md(R.stop < R.start ? `Starting the shaft takes more torque than keeping it turning, because static friction exceeds kinetic friction: the start threshold sits ${R.start - R.stop} above the stop threshold.` : 'The start and stop thresholds are nearly equal. Measure again, stepping by 1 near the threshold.') }),
           h('p', { class: 'obbody', html: md(`Below about **${R.start}**, a stationary motor draws current and hums without turning. Load on the robot raises both thresholds, so design with margin above them.`) }));
         if (self.gate) self.gate();
       };
@@ -1512,19 +1512,19 @@
   const stepsList = items => h('ol', { class: 'trsteps' }, items.map(([title, ...kids]) => h('li', null, h('b', null, title), ...kids)));
   function supportT3() {
     const p5 = buildCode();
-    const starter = () => H.G.example('Task 3 starter: one output', 'One machine for DO1. OFF waits for the potentiometer to rise past 250, then ON drives DO1. The 10 s timeout and the way back to OFF are not built yet.', {
+    const starter = () => H.G.example('Task 3 starter: one output', 'One machine for DO1. OFF waits for the potentiometer to rise past 250, then ON drives DO1. The 10 s timeout and the transition back to OFF are not built yet.', {
       machines: [{ name: 'Output1', states: [['Off', 40, 60], ['On', 300, 60, [{ k: 'dout', o: 'D1' }]], ['Spent', 560, 60]], trans: [['Off', 'On', [{ k: 'sensor', s: 'pot', op: '>', val: 250 }]]] }] });
     return h('div', { class: 'trsupport' }, h('h4', null, 'Start here'), stepsList([
-      ['Get one output working.', h('p', { html: md('Part 5 of Task 2 built this exact pattern for DO1: a threshold, a rising edge and a `millis()` timer. Start from that sketch and change the timer to 10 s. Or build it as a diagram: the starter has the three states and the first arrow, and needs the timeout and the way back.') }),
+      ['Get one output working.', h('p', { html: md('Part 5 of Task 2 built this exact pattern for DO1: a threshold, a rising edge and a `millis()` timer. Start from that sketch and change the timer to 10 s. The alternative is a diagram: the starter has the three states and the first arrow, and requires the timeout and the return transition.') }),
         h('div', { class: 'obrow' }, h('button', { type: 'button', class: 'tqbtn', onclick: () => H.openSketch('// Task 3, step 1: one timed output. From Task 2, Part 5.\n' + p5, 'Task 3: one timed output') }, 'Open my Part 5 sketch in the Code page'), h('button', { type: 'button', class: 'tqbtn', onclick: () => H.openDiagram(starter()) }, 'Open a one-output starter in the State Builder')),
         checkBtn('Check one output', code => window.TrainerTests.timedOutputs(code, 1), 't3one')],
-      ['Copy it three times.', h('p', { html: md('Each output gets its own threshold, its own on/off state and its own start time. The four copies run side by side and never refer to each other. In the State Builder, that is four machines.') }),
+      ['Copy it three times.', h('p', { html: md('Each output gets its own threshold, its own on/off state and its own start time. The four copies run in parallel, and each operates independently. In the State Builder, that is four machines.') }),
         checkBtn('Check all four outputs', code => window.TrainerTests.timedOutputs(code, 4), 't3four')],
       ['Run it on the kit.', h('p', { html: md('Run **Stress tests** on the Analysis page (contact bounce and a track dropout), then upload the sketch with **Copy for Arduino IDE** and repeat the test by hand: turn the knob up slowly, wait for each timeout, pull a banana plug.') })],
     ]), h('p', { class: 'obhint' }, 'The checks run in the simulator on whichever is active in the sandbox: the State Builder diagram or the Code page. They ramp the potentiometer and time each output, so any four increasing thresholds pass.'));
   }
   function supportT4() {
-    const starter = () => H.G.example('Task 4 starter: three states', 'WAITING until the track holds closed for 0.1 s, then ACTIVE with DO1 on. The way from ACTIVE to RESETTING and back to WAITING is not built yet.', {
+    const starter = () => H.G.example('Task 4 starter: three states', 'WAITING until the track holds closed for 0.1 s, then ACTIVE with DO1 on. The transitions from ACTIVE to RESETTING and back to WAITING are not built yet.', {
       machines: [{ name: 'Robot', states: [['Waiting', 40, 60], ['Active', 300, 60, [{ k: 'dout', o: 'D1' }]], ['Resetting', 560, 60]], trans: [['Waiting', 'Active', [{ k: 'track', is: 'closed', ms: 100 }]]] }] });
     const REQ = [['Must not activate unless the circuit is closed', ['Bump before the match', 'Long wait before activation', 'Contact bounce at the start'], 0],
       ['Must activate, and run for the 40 s match', ['Clean match'], 1], ['Must deactivate immediately when the circuit opens', ['Track dropout mid-match'], 2], ['Must reactivate and run normally again', ['Second match, no reset'], null]];
@@ -1540,7 +1540,7 @@
       return { pass: checks.every(c => c.ok), checks };
     };
     return h('div', { class: 'trsupport' }, h('h4', null, 'Start here'), stepsList([
-      ['Name the states and what each one drives.', h('p', { html: md('Decide the states first, on paper: what the robot does in each one, and what ends it. The starter diagram has WAITING, ACTIVE and RESETTING and the first arrow. Rename the states, add outputs, and draw the remaining arrows. The diagram is also the state diagram deliverable.') }),
+      ['Name the states and what each one drives.', h('p', { html: md('Decide the states first, on paper: the outputs in each state and the condition that ends it. The starter diagram has WAITING, ACTIVE and RESETTING and the first arrow. Rename the states, add outputs, and draw the remaining arrows. The diagram is also the state diagram deliverable.') }),
         h('div', { class: 'obrow' }, h('button', { type: 'button', class: 'tqbtn', onclick: () => H.openDiagram(starter()) }, 'Open a three-state starter in the State Builder'))],
       ['Check it against the requirements.', h('p', { html: md('Each requirement below is tested in the simulator: a clean 40 s match, a bump before the match, a 3 minute wait, contact bounce, a track dropout and a second match with no reset.') }),
         checkBtn('Check the requirements', run, 't4')],
