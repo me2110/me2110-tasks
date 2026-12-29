@@ -1029,7 +1029,7 @@
     motor: { kind: 'motor', x: 221, y: -30, wires: [['a', '#4M1.a', 'pwr', 0], ['b', '#4M1.b', 'gnd', 0]] },
     button4: { kind: 'button', x: 640, y: 400, label: 'Input 4', lx: 672, ly: 452, opts: { face: 'L' }, wires: [['NO', '#8.SCK1', 'c', 2], ['COM', '#7.GND', 'gnd', 5]] },
     plugs: { kind: 'plugs', x: 199, y: 540, label: 'Track #1', lx: 272, ly: 566, wires: [['D37', '#1.D37', 'pwr', 2], ['GND', '#1.GND', 'gnd', 1]] },
-    ultrasonic: { kind: 'ultrasonic', x: -70, y: 147, wires: [['Vcc', '#9.3.3V', 'pwr', 0], ['TRIG', '#9.TRIG', 'a', 0], ['ECHO', '#9.ECHO', 'd', 0], ['GND', '#9.GND', 'gnd', 0]] },
+    ultrasonic: { kind: 'ultrasonic', x: -60, y: 147, wires: [['Vcc', '#9.3.3V', 'pwr', 0], ['TRIG', '#9.TRIG', 'a', 0], ['ECHO', '#9.ECHO', 'd', 0], ['GND', '#9.GND', 'gnd', 0]] },
     encoder: { kind: 'encoder', x: 640, y: 279, label: 'Encoder', wires: [['GND', '#7.GND', 'gnd', 0], ['ENCB', '#7.ENCB', 'b', 0], ['ENCA', '#7.ENCA', 'd', 0]] },
     pot: { kind: 'pot', x: -40, y: 329, wires: [['GND', '#12.GND', 'gnd', 0], ['A2', '#12.A2', 'c', 0], ['3.3V', '#12.3.3V', 'pwr', 0]] },
     do1: { kind: 'lamp', x: 640, y: 120, label: 'DO1', lx: 676, ly: 124, wires: [['+', '#6.DO1+', 'pwr', 0], ['-', '#6.DO1-', 'gnd', 0]] },
@@ -1039,7 +1039,7 @@
   function makeBoard(part) {
     const names = LS.parts[part].parts;
     // show only the region of the board this part of the lesson uses, so its labels are readable
-    const CROPS = { motor: [120, -85, 400, 190], button: [120, -85, 720, 480], safety: [110, -85, 720, 590], sense: [-130, -85, 400, 230], filter: [-130, -85, 400, 230], enc: [120, -85, 720, 340], timer: [-110, 60, 720, 400] };
+    const CROPS = { motor: [120, -85, 400, 190], button: [120, -85, 720, 480], safety: [110, -85, 720, 590], sense: [-130, -85, 400, 268], filter: [-130, -85, 400, 268], enc: [120, -85, 720, 340], timer: [-110, 60, 720, 400] };
     boardSvg = FIG.create({ parts: names.map(n => LIVE_PARTS[n]), crop: CROPS[part] || [-140, -80, 700, 600], alt: 'The driver board running the sketch. The motor, switches and sensors show what the sketch sees and does.' });
     boardSvg._names = names; boardPart = part;
     return boardSvg;
