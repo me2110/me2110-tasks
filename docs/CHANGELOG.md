@@ -3,6 +3,7 @@
 ## Mechatronics Trainer v0.4 preview (December 2026)
 
 - **Pneumatics in Task 0 is now six screens** on an interactive 3D model of the kit: the circuit and an exploded view with bill of materials numbers, ring or tape, a condition check of six parts, animated assembly, a leak check, and the valves under power. G (BSPP) threads seal on a ring and take no tape. The 1/4 NPT valve ports take tape. The needle valve text now warns that it vents air.
+- Tank pressure: the text states that the course sets no limit, and that a fitting can fail above 100 psi.
 - Pneumatic valves: a Hold button for DO1 and DO2 keeps one valve on for the leak check past the valves. Cycle starts and stops as before.
 - Task 0 is now listed at about 90 minutes, with the pneumatic tools in What to have ready.
 - The student Trainer has its own address: [me2110.martinjacobson.com/me2110-tasks](https://me2110.martinjacobson.com/me2110-tasks/), built to `index.html`. The demo link is unchanged. The two keep separate saved progress.
