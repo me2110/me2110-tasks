@@ -24,7 +24,7 @@
     body: ['Tasks 0 to 4 take the kit from loose parts to a verified controller for a competition robot.', 'Each screen covers one step. The Trainer reads the board directly and confirms each step as it completes.'],
     fig: 'board', cta: 'Begin', progress: true });
   add({ id: 'need', task: 0, title: 'What to have ready',
-    list: ['The mechatronics kit and the driver board with its Teensy 4.1', 'The 12 V supply', 'A computer running Chrome or Edge, which the Trainer needs for USB serial (Web Serial)', 'About an hour for Task 0'], });
+    list: ['The mechatronics kit and the driver board with its Teensy 4.1', 'The 12 V supply', 'For the pneumatics: safety glasses, PTFE tape, 13, 14 and 17 mm wrenches, a tube cutter and soapy water', 'A computer running Chrome or Edge, which the Trainer needs for USB serial (Web Serial)', 'About 90 minutes for Task 0, including a 12 minute leak test'], });
   add({ id: 'board', task: 0, title: 'The driver board',
     body: ['The Teensy 4.1 microcontroller sits at the center of the driver board. Every external connection lands on a numbered screw terminal: sensors on the left, MOSFET outputs and digital inputs on the right, motors and power along the top, and the track input at the bottom. The numbering matches the Mechatronics Manual, Fig. 2.'],
     fig: 'board' });
@@ -150,10 +150,32 @@
     body: ['Switch each output on and measure it with a voltmeter, + to -. A solenoid can still pull at reduced voltage, so only the meter confirms the full 12 V.'],
     fig: 'outputs', widget: { type: 'toggles', items: [1, 2, 3, 4] },
     ask: 'Did DO1 to DO4 each read about 12 V?', log: '12 V on DO1 to DO4' });
-  add({ id: 'pneu', code: [dig(1), dig(2)],  task: 0, title: 'Pneumatics', mode: 'KIT',
-    body: ['With the #3 Power Switch OFF, connect the two valves to **DO1** and **DO2**. Plumb the pump, tank, valves and cylinders with the 6 mm tubing and the tee, then pressurize.'],
+  // pneumatics: parts, seals, condition check, assembly, leak check, then the valves under power
+  add({ id: 'pnparts', task: 0, title: 'The pneumatic circuit', mode: 'IDLE',
+    body: ['Air is stored in the tank, split by the tee and switched by two valves, one for each cylinder. Turn the model to follow the air, then open **Every part** and lay out the kit against the exploded view.', 'Account for every sealing ring. A missing ring is a leak.'],
+    widget: { type: 'pneu3d', views: ['circuit', 'exploded'] } });
+  add({ id: 'pnseal', task: 0, title: 'Ring or tape?', mode: 'IDLE',
+    body: ['The kit uses two kinds of thread. **G threads** are parallel and seal on a ring, with no tape. **NPT threads** are tapered and seal on taped threads. Tape on a G thread holds the ring off its face and causes a leak.'],
+    widget: { type: 'pneu3d', views: ['seal'] } });
+  add({ id: 'pncheck', task: 0, title: 'Condition check', mode: 'IDLE',
+    body: ['Six parts from a used kit. Decide what each one needs before it goes into the circuit, then inspect the real parts the same way.'],
+    widget: { type: 'pneu3d', views: ['check'], pass: true }, need: () => false, manual: null, log: 'Pneumatic condition check' });
+  add({ id: 'pnbuild', task: 0, title: 'Assemble the circuit', mode: 'IDLE',
+    body: ['Work through the tabs in order and assemble each joint on the kit as it is shown. Start every thread by hand, and tighten only after it turns freely.'],
+    warn: 'Keep the #3 Power Switch OFF and the tank empty during assembly.',
+    widget: { type: 'pneu3d', views: ['gauge', 'outlet', 'cylinder', 'valve', 'tube'] },
+    ask: 'Is every ring closed, both valve ports taped, and every tube pushed in 17 mm?', log: 'Pneumatic assembly',
+    fail: ['A gap under a hex on a G thread: take the joint apart and look for old tape or a crossed thread.', 'A part is missing or worn: get a replacement from a TA. Tape does not replace a ring.'] });
+  add({ id: 'pnleak', task: 0, title: 'Leak check', mode: 'IDLE',
+    body: ['Test the tank side now, with both valves off. The hold test takes 12 minutes, so set a timer and continue with the notes in the Mechatronics Log. **Check past the valves** needs power and comes on the next screen.'],
+    warn: 'Wear safety glasses. Secure the cylinders, pointed away from hands and faces, before pressurizing.',
+    widget: { type: 'pneu3d', views: ['leak'] }, ask: 'Did the gauge drop less than 5 psi in the 10 minutes?', log: 'Tank side holds pressure',
+    fail: ['Brush soapy water on one joint at a time, from the tank toward the valves, and watch for bubbles.', 'Release the pressure before opening or tightening any joint.', 'Bubbles at a G thread: check for old tape, then the ring. Bubbles at a valve port: remove the old tape and wrap 2 to 3 new turns.', 'Bubbles at a tube: cut the end square and push it in 17 mm.'] });
+  add({ id: 'pneu', code: [dig(1), dig(2)],  task: 0, title: 'Pneumatic valves', mode: 'KIT',
+    body: ['With the #3 Power Switch OFF, connect the two valves to **DO1** and **DO2**. Fill the tank to 100 psi, pull out the pump tube, then turn the #3 Power Switch ON.', 'Hold each output on and check port A and the cylinder fitting for leaks. Then cycle both valves.', 'A needle valve slows a cylinder, but it is risky: it vents air to create the proportional drop in pressure, so the tank empties sooner.'],
     fig: ['pneumatic', 'valves'], warn: 'Wear safety glasses. Secure the cylinders, pointed away from hands and faces, before pressurizing.',
-    widget: { type: 'cycle' }, ask: 'Do both valves hold pressure, and do the cylinders extend and retract?', log: 'Pneumatics' });
+    widget: { type: 'cycle' }, ask: 'Do both cylinders extend and retract, with no leak at port A or the cylinder?', log: 'Pneumatic valves and cylinders',
+    fail: ['No click: check the valve wires at DO1 and DO2, then fuse F8.', 'A click but no motion: P and A may be swapped, or the pressure is below about 25 psi.', 'The rod stays out: port R is blocked. Leave it open.', 'Air at port R with the valve off: the valve leaks inside. Swap it with a TA.'] });
   add({ id: 'leds', task: 0, title: 'Status lights', mode: 'IDLE',
     body: ['With the #3 Power Switch ON, every status LED should light. A dark LED indicates a blown fuse; the Mechatronics Manual section Power and Status LEDs maps each LED to its fuse.'],
     fig: 'leds', ask: 'Are all the status LEDs lit?', log: 'Status LEDs' });
