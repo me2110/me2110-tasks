@@ -4,6 +4,7 @@
 
 - **Pneumatics in Task 0 is now six screens** on an interactive 3D model of the kit: the circuit and an exploded view with bill of materials numbers, ring or tape, a condition check of six parts, animated assembly, a leak check, and the valves under power. G (BSPP) threads seal on a ring and take no tape. The 1/4 NPT valve ports take tape. The needle valve text now warns that it vents air.
 - The LIDAR kit test sketch matches the library example again: it now prints "The #3 Power Switch" in its wiring messages.
+- Tubing in the 3D model keeps a 1 in minimum bend radius, like the real tubing. When zoomed in, labels for parts outside the view are hidden.
 - Tank pressure: the text states that the course sets no limit, and that a fitting can fail above 100 psi.
 - Pneumatic valves: a Hold button for DO1 and DO2 keeps one valve on for the leak check past the valves. Cycle starts and stops as before.
 - Task 0 is now listed at about 90 minutes, with the pneumatic tools in What to have ready.
