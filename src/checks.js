@@ -145,7 +145,7 @@ function staticChecks(src, compiled) {
   // while(!Serial)
   lines.forEach((l, i) => {
     if (/while\s*\(\s*!\s*Serial\s*\)/.test(l)) F.push({ sev: 'warn', id: 'serialwait', title: 'while(!Serial) waits for a computer that is never connected', lines: [i + 1],
-      msg: 'This line waits until a computer opens the Serial Monitor. On the track the robot runs from the power supplies with no computer connected, so it waits here forever and never responds to activation.' });
+      msg: 'This line waits until a computer opens the Serial Monitor. On the track the robot runs from the power supplies with no computer connected, so the sketch waits at this line indefinitely and never responds to activation.' });
   });
   // inputs read in setup
   for (const r of info.setupReads) {
@@ -189,7 +189,7 @@ function staticChecks(src, compiled) {
   for (const [name, f] of Object.entries(info.funcs)) {
     if (name === 'setup' || name === 'loop' || called.has(name)) continue;
     if (new RegExp(`\\b${name}\\b\\s*[,)]`).test(src.replace(new RegExp(`\\b${name}\\s*\\(`, 'g'), ''))) continue; // used as ISR/timer callback
-    F.push({ sev: 'info', id: 'uncalled', title: `${name}() is never called`, lines: [f.line], msg: 'This function is defined but nothing calls it.' });
+    F.push({ sev: 'info', id: 'uncalled', title: `${name}() is never called`, lines: [f.line], msg: 'This function is defined, but no line calls it.' });
   }
   return F;
 }
@@ -224,7 +224,7 @@ function runtimeFindings(sim, compiled, matches) {
       const worst = Object.entries(sim.blockByLine).sort((a, b) => b[1].total - a[1].total)[0];
       const minHz = Math.min(...inMatch.map(b => b.n * 10));
       F.push({ sev: 'warn', id: 'slowloop', title: minHz === 0 ? `loop() stalled for ${(slow.length / 10).toFixed(1)} s during the match` : `loop() slowed to ${minHz} Hz during the match`, lines: worst ? [+worst[0]] : [],
-        msg: `A robot loop should run at 100 Hz or faster so inputs are checked often. ${worst ? `The largest wait is ${worst[1].what} on line ${worst[0]}: ${(worst[1].total / S).toFixed(1)} s in total over ${worst[1].count} calls (up to ${(worst[1].max / MS).toFixed(0)} ms each).` : ''}` });
+        msg: `A robot loop must run at 100 Hz or faster, so that every input is read at least every 10 ms. ${worst ? `The largest wait is ${worst[1].what} on line ${worst[0]}: ${(worst[1].total / S).toFixed(1)} s in total over ${worst[1].count} calls (up to ${(worst[1].max / MS).toFixed(0)} ms each).` : ''}` });
     }
   }
   // serial flood
@@ -232,7 +232,7 @@ function runtimeFindings(sim, compiled, matches) {
   for (const [t, , line] of sim.tl.serial) if (t >= m0.start && t <= m0.end) perLine[line] = (perLine[line] || 0) + 1;
   const top = Object.entries(perLine).sort((a, b) => b[1] - a[1])[0];
   if (top && top[1] / 40 > 100) F.push({ sev: 'info', id: 'flood', title: `Serial line ${top[0]} prints ${Math.round(top[1] / 40)} times per second`, lines: [+top[0]],
-    msg: 'Output this fast scrolls past before anyone can read it and hides the messages that matter. Print only when a value changes, or at most every 100 ms.' });
+    msg: 'Output at this rate is too fast to read and obscures other messages. Print only when a value changes, or at most every 100 ms.' });
   // outputs on before match start (after setup) or after match end
   for (const id of OUT_IDS) {
     const ed = sim.tl.sig[id] || [];
@@ -258,7 +258,7 @@ function runtimeFindings(sim, compiled, matches) {
   if (never.length && !sim.error) {
     const rs = ranges(never);
     F.push({ sev: 'info', id: 'coverage', title: `${never.length} line${never.length > 1 ? 's' : ''} never ran`, lines: never,
-      msg: `${never.length === 1 ? 'Line' : 'Lines'} ${rs.map(r => (r[0] === r[1] ? r[0] : `${r[0]}–${r[1]}`)).join(', ')} never executed in this run. They are marked with a red bar and a \u201cnever ran\u201d tag in the editor. That is expected for branches this run did not need, but any timeout, fallback or state that should have happened deserves a look.` });
+      msg: `${never.length === 1 ? 'Line' : 'Lines'} ${rs.map(r => (r[0] === r[1] ? r[0] : `${r[0]}–${r[1]}`)).join(', ')} never executed in this run. They are marked with a red bar and a \u201cnever ran\u201d tag in the editor. That is expected for branches this run did not need, but check any timeout, fallback or state that this run was expected to reach.` });
   }
   return F;
 }
@@ -315,7 +315,7 @@ function stressTests(compiled, script, inputs) {
     if (sim.error) return { status: 'flag', summary: sim.error.message, lines: [sim.error.line] };
     const d = firstDivergence(baseline, M[0].start, sim, M[0].start);
     if (!d) return { status: 'pass', summary: 'The sketch kept its sequence through the dropout. Outputs paused for the dropout only.', lines: [] };
-    return { status: 'flag', summary: `The 50 ms dropout changed the sequence. ${describeDiv(d, 'clean', 'with dropout')} Check what the sketch does when trackCircuit() reads 0 mid-match.`, lines: [d.b && d.b.line].filter(Boolean), sim, at: M[0].start };
+    return { status: 'flag', summary: `The 50 ms dropout changed the sequence. ${describeDiv(d, 'clean', 'with dropout')} Check the response of the sketch when trackCircuit() reads 0 during the match.`, lines: [d.b && d.b.line].filter(Boolean), sim, at: M[0].start };
   });
   add('Bump before the match', 'The banana plugs short for 15 ms while being handled during setup, 10 s before activation.', () => {
     if (freeRunning) return skipFree();
@@ -342,7 +342,7 @@ function stressTests(compiled, script, inputs) {
     if (!d) return { status: 'pass', summary: 'The run was the same after a 3-minute wait.', lines: [] };
     return { status: 'flag', summary: `A 3-minute wait before activation changed the run. ${describeDiv(d, 'short wait', 'long wait')} Check for timers measured from power-up (millis() since setup()) instead of from the moment the track closed.`, lines: [d.b && d.b.line, d.a && d.a.line].filter(Boolean), sim, at: ML[0].start };
   });
-  add('Contact bounce at the start', 'The track contact chatters for 20 ms as the circuit closes.', () => {
+  add('Contact bounce at the start', 'The track contact bounces for 20 ms as the circuit closes.', () => {
     if (freeRunning) return skipFree();
     const sim = runScenario(compiled, { ...base, matches: M, chatterMs: 20, end: M[0].end + 3 * S });
     if (sim.error) return { status: 'flag', summary: sim.error.message, lines: [sim.error.line] };
@@ -372,7 +372,7 @@ function stressTests(compiled, script, inputs) {
     const moved = OUT_IDS.some(id => (sim.tl.cmd[id] || []).some(e => e[0] >= M[0].start && e[1] !== 0));
     const baseMoved = OUT_IDS.some(id => (baseline.tl.cmd[id] || []).some(e => e[0] >= M[0].start && e[1] !== 0));
     const lostMotion = baseMoved && !moved;
-    if (!stuck.length && !lostMotion) return { status: 'pass', summary: skipped.length ? `A fallback kept the sequence going with the sensor returning -1 (${skipped.join('; ')}).` : 'The sketch still worked through its sequence with the sensor returning -1.', lines: [] };
+    if (!stuck.length && !lostMotion) return { status: 'pass', summary: skipped.length ? `A fallback kept the sequence going with the sensor returning -1 (${skipped.join('; ')}).` : 'The sketch completed its sequence with the sensor returning -1.', lines: [] };
     const onlyHere = [...stmtLines(compiled.js)].filter(l => sim.cov[l] && !baseline.cov[l]);
     const rs = ranges(onlyHere).map(r => (r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`));
     return { status: 'flag', summary: `With the sensor returning -1: ${stuck.join(' ')}${lostMotion ? ' No output turned on.' : ''}${rs.length ? ` Lines ${rs.join(', ')} ran only in this case; start there.` : ''} Check that any timeout or fallback can still run when the reading is -1.`, lines: onlyHere, sim, at: M[0].start };
@@ -389,7 +389,7 @@ function stressTests(compiled, script, inputs) {
     }
     if (!out.length) return { status: 'pass', summary: 'Switch positions during setup did not change the match.', lines: [] };
     const sr = info.setupReads.filter(r => r.fn === 'setup').map(r => r.line);
-    return { status: 'flag', summary: out.join(' ') + ' The sketch behaves differently depending on how a switch sat when power was connected during setup.', lines: sr };
+    return { status: 'flag', summary: out.join(' ') + ' The behavior of the sketch depends on the switch position when power was connected during setup.', lines: sr };
   });
   return results;
 }

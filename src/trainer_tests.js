@@ -46,7 +46,7 @@
     if (!key) { out.checks.push({ ok: false, text: 'No global variable named counter. Keep the counter from the starting sketch.' }); return out; }
     const got = g[key];
     out.got = got; out.expected = presses;
-    out.checks.push({ ok: got === presses, text: got === presses ? `${presses} bouncing presses counted as ${got}.` : `${presses} bouncing presses counted as ${got}. ${got > presses ? 'Bounce is still getting through.' : 'Some presses were lost: check that a change counts after it holds for the window.'}` });
+    out.checks.push({ ok: got === presses, text: got === presses ? `${presses} bouncing presses counted as ${got}.` : `${presses} bouncing presses counted as ${got}. ${got > presses ? 'Some bounce is still counted.' : 'Some presses were lost: check that a change counts after it holds for the window.'}` });
     out.pass = out.checks.every(c => c.ok);
     return out;
   }
@@ -95,7 +95,7 @@
     const k = compileOrFail(src); if (k.fail) { out.checks.push({ ok: false, text: k.fail }); return out; }
     const code = codeOnly(src);
     const add = (ok, good, bad) => out.checks.push({ ok, text: ok ? good : bad });
-    add(!/\bdelay\s*\(/.test(code), 'No delay() calls.', 'Uses delay(). A blocked loop cannot watch the kill switch or the other timers. Time with millis().');
+    add(!/\bdelay\s*\(/.test(code), 'No delay() calls.', 'Uses delay(). A blocked loop cannot read the kill switch or update the other timers. Time with millis().');
     // track closed 1 s to 25 s. Pot: 0, ramp to full from 2 s to 6 s, hold, back to 0 at 20 s, full again from 21 s to 23 s.
     const script = [{ ref: 'power', t: 2, input: 'POT', action: 'ramp', value: 1023, dur: 4000 }, { ref: 'power', t: 20, input: 'POT', action: 'set', value: 0 }, { ref: 'power', t: 21, input: 'POT', action: 'ramp', value: 1023, dur: 2000 }];
     let sim;
@@ -168,7 +168,7 @@
     const before = any(0, 4.95), during = any(5.2, 44.9), after = ids.filter(id => at(sim.tl.sig[id], 45.06 * S) !== 0 || (sim.tl.sig[id] || []).some(e => e[0] > 45.06 * S && e[1] !== 0));
     const names = a => a.map(id => NAME[id]).join(', ');
     out.checks.push({ ok: !before.length, text: !before.length ? 'Nothing is driven during 5 s of waiting with the track open.' : `${names(before)} driven before the track closed.` });
-    out.checks.push({ ok: during.length > 0, text: during.length ? `Active during the 40 s match: ${names(during)}.` : 'No output is driven at any time during the 40 s match. The robot must do something while the track is closed.' });
+    out.checks.push({ ok: during.length > 0, text: during.length ? `Active during the 40 s match: ${names(during)}.` : 'No output is driven at any time during the 40 s match. At least one output must operate while the track is closed.' });
     out.checks.push({ ok: !after.length, text: !after.length ? 'Every output is off within 60 ms of the track opening, and stays off.' : `${names(after)} still driven after the track opened.` });
     out.pass = out.checks.every(c => c.ok);
     return out;
