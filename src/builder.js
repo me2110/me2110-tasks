@@ -461,7 +461,7 @@
     let t;
     mut(() => { t = G.newTrans(d.from, tgt.id, []); d.m.trans.push(t); });
     pick('t:' + t.id);
-    hooks.status(`Arrow added. Add a condition in the panel on the right, or leave it empty to move on right away.`);
+    hooks.status(`Arrow added. Add a condition in the panel on the right, or leave it empty to change state on the next pass.`);
   }
   function onDbl(x, y) {
     const ln = laneAt(y); if (!ln) return;
@@ -565,10 +565,10 @@
       const edge = c.is === 'rise' || c.is === 'fall';
       put(f, select([['closed', 'closed'], ['open', 'open'], ['rise', 'just closed (rising edge)'], ['fall', 'just opened (falling edge)']], c.is, v => upd(() => { c.is = v; if (v === 'rise' || v === 'fall') delete c.ms; }, { insp: true }), { class: 'bsel' , 'aria-label': 'Closed, open, or the moment it changes' }));
       if (edge) put(f, el('div', { class: 'bhint' }, c.is === 'rise'
-        ? 'True for one pass of loop(), the moment it changes from open to closed. Holding it closed does not fire again: it must open and close again.'
-        : 'True for one pass of loop(), the moment it changes from closed to open. Holding it open does not fire again: it must close and open again.'));
+        ? 'True for one pass of loop(), the moment it changes from open to closed. Holding it closed does not trigger it again: it must open and close again.'
+        : 'True for one pass of loop(), the moment it changes from closed to open. Holding it open does not trigger it again: it must close and open again.'));
       else put(f, 'for at least', numIn(c.ms || 0, (v, h) => upd(() => c.ms = Math.max(0, Math.round(v)), { hist: h }), { min: 0, step: 10, w: 72, label: 'Held for ms' }), el('span', { class: 'bunit' }, 'ms'),
-        el('div', { class: 'bhint' }, +c.ms > 0 ? `True once it has stayed ${c.is} for ${c.ms} ms without changing. Short bumps do not count.` : '0 ms: true the moment it reads ' + c.is + '. Set a time to ignore short bumps.'));
+        el('div', { class: 'bhint' }, +c.ms > 0 ? `True once it has stayed ${c.is} for ${c.ms} ms without changing. Shorter closures are ignored.` : '0 ms: true the moment it reads ' + c.is + '. Set a time to ignore short closures.'));
     }
     else if (G.SENS[k]) {
       const ints = P.vars.filter(v => v.type !== 'bool');
@@ -765,10 +765,10 @@
       row(el('span', { class: 'tok st bkeytok' }, 'STATE'), [el('b', {}, 'Purple: '), 'a state name, everywhere it appears.']),
       row(el('span', { class: 'tok mc bkeytok' }, 'MACHINE'), [el('b', {}, 'Navy: '), 'a machine name. Names are typed in capitals so they match the code.']),
       row(ic('<circle cx="7" cy="11" r="5" class="initdot"/><path d="M13 11h28" class="initline"/><path d="M36 7l6 4-6 4z" class="bmk"/>'), [el('b', {}, 'Start: '), 'the state each machine is in when the Teensy powers on.']),
-      row(ic('<rect x="2" y="2" width="42" height="18" rx="5" class="stbox"/><path d="M2 9V7a5 5 0 0 1 5-5h32a5 5 0 0 1 5 5v2z" class="sthead"/>'), [el('b', {}, 'State: '), 'one step of the job. Click it to edit. ', el('b', { class: 'kon' }, 'Bold'), ' outputs are on. ', el('i', { class: 'koff' }, 'Gray'), ' outputs are off.']),
+      row(ic('<rect x="2" y="2" width="42" height="18" rx="5" class="stbox"/><path d="M2 9V7a5 5 0 0 1 5-5h32a5 5 0 0 1 5 5v2z" class="sthead"/>'), [el('b', {}, 'State: '), 'one step of the task. Click it to edit. ', el('b', { class: 'kon' }, 'Bold'), ' outputs are on. ', el('i', { class: 'koff' }, 'Gray'), ' outputs are off.']),
       row(ic('<path d="M3 11h36" class="trline"/><path d="M36 7l7 4-7 4z" class="bmk"/>'), [el('b', {}, 'Arrow: '), 'moves to the next state the moment its condition is true. Drag from a state\'s ', el('b', {}, '+'), ' to draw one.']),
       row(ic('<rect x="2" y="3" width="42" height="16" rx="8" class="trlbl always"/>'), [el('b', {}, 'Dashed label: '), 'no condition. The arrow is taken on the next loop().']),
-      row(ic('<rect x="2" y="3" width="42" height="16" rx="8" class="trlbl"/><text x="23" y="15" class="trtxt"><tspan class="trord">1st</tspan></text>'), [el('b', {}, '1st, 2nd: '), 'when several arrows leave one state, the order they are checked. The first true one wins.']),
+      row(ic('<rect x="2" y="3" width="42" height="16" rx="8" class="trlbl"/><text x="23" y="15" class="trtxt"><tspan class="trord">1st</tspan></text>'), [el('b', {}, '1st, 2nd: '), 'the order in which the arrows from one state are checked. The first true condition takes priority.']),
       row(ic('<rect x="2" y="2" width="42" height="18" rx="5" class="stbox anybox"/>'), [el('b', {}, 'ANY_STATE: '), 'a dashed box. Its arrows are checked first, from every state. Add one from a machine\'s editor.']),
       row(ic('<rect x="2" y="2" width="42" height="18" rx="5" class="stbox" style="fill:#fff8e0;stroke:#b88600;stroke-width:2"/><path d="M2 9V7a5 5 0 0 1 5-5h32a5 5 0 0 1 5 5v2z" style="fill:#EAAA00"/>'), [el('b', {}, 'Gold: '), 'the current state during a simulation.']),
     );
@@ -781,7 +781,7 @@
     box.append(field('Name', textIn(m.name, (v, h) => mut(() => m.name = v, { hist: h, insp: h }), { label: 'Machine name', clean: true, cls: 'mcin', max: 32 })));
     box.append(field('Start state', select(m.states.map(s => [s.id, s.name]), m.init || '', v => mut(() => m.init = v), { class: 'bsel selst' , 'aria-label': 'Start state' })));
     const outs = G.ownedOutputs(m);
-    box.append(el('p', { class: 'bexplain' }, 'A machine is one job. ', tokM(m.name), ` has ${m.states.length} state${m.states.length === 1 ? '' : 's'} and ${m.trans.length} arrow${m.trans.length === 1 ? '' : 's'}. ${outs.length ? `It controls ${outs.map(o => G.OUT_LABEL[o]).join(', ')}, and no other machine may use ${outs.length > 1 ? 'them' : 'it'}.` : 'It does not control any outputs yet.'} All machines run side by side, in this order, on every loop().`));
+    box.append(el('p', { class: 'bexplain' }, 'A machine controls one task. ', tokM(m.name), ` has ${m.states.length} state${m.states.length === 1 ? '' : 's'} and ${m.trans.length} arrow${m.trans.length === 1 ? '' : 's'}. ${outs.length ? `It controls ${outs.map(o => G.OUT_LABEL[o]).join(', ')}, and no other machine may use ${outs.length > 1 ? 'them' : 'it'}.` : 'It does not control any outputs yet.'} All machines run in parallel. Each pass of loop() updates them in this order.`));
     box.append(el('div', { class: 'bbar' },
       btn('+ State', () => addState(m)),
       btn(m.any ? 'Edit ANY_STATE' : '+ ANY_STATE', () => addAny(m), '', 'Arrows from ANY_STATE are checked first, whatever state the machine is in'),
@@ -802,7 +802,7 @@
     if (!s.actions.length) al.append(el('div', { class: 'bmuted' }, G.ownedOutputs(m).length ? `Nothing added, so everything ${m.name} controls is off here.` : 'Nothing added yet.'));
     box.append(al, chips('Add', AKINDS, k => mut(() => s.actions.push(defaultAct(k, m, s)), { insp: true })));
     const outs = m.trans.filter(t => t.from === s.id);
-    box.append(H('Arrows out', outs.length > 1 ? 'checked in this order, first true one wins' : ''));
+    box.append(H('Arrows out', outs.length > 1 ? 'checked in this order, the first true condition takes priority' : ''));
     const tl = el('div', { class: 'blist' });
     outs.forEach((t, k) => {
       const to = G.stateById(m, t.to);
@@ -832,8 +832,8 @@
   function inspAny(box, m) {
     setPopHead('ANY_STATE', ' in machine ', tokM(m.name));
     const outs = m.trans.filter(t => t.from === '*');
-    box.append(el('p', { class: 'bexplain' }, 'Arrows from ', tokS('ANY_STATE'), ' are checked first, on every loop(), whatever state machine ', tokM(m.name), ' is in. Use one for anything that must work from every state, such as returning to the start after the match. The arrow is skipped when the machine is already in its target state, so that state\'s timer does not keep restarting.'));
-    box.append(H('Arrows out', outs.length > 1 ? 'checked in this order, first true one wins' : ''));
+    box.append(el('p', { class: 'bexplain' }, 'Arrows from ', tokS('ANY_STATE'), ' are checked first, on every loop(), whatever state machine ', tokM(m.name), ' is in. Use one for a transition that must be available from every state, such as returning to the start after the match. The arrow is skipped when the machine is already in its target state, so that state\'s timer does not keep restarting.'));
+    box.append(H('Arrows out', outs.length > 1 ? 'checked in this order, the first true condition takes priority' : ''));
     const tl = el('div', { class: 'blist' });
     outs.forEach((t, k) => {
       const to = G.stateById(m, t.to);

@@ -94,13 +94,27 @@
       return { svg: box(x, y, 44, 60) + `<circle cx="${x}" cy="${y}" r="9" fill="#fff" stroke="${INK}" stroke-width="1.4"/><path d="M${x - 14} ${y - 16} a 20 20 0 0 1 28 0" fill="none" stroke="${GREY}" stroke-width="1.4" marker-end="url(#tfArr)"/>`,
         pins: edge(x, y, 22, 30, o.face || 'L', ['GND', 'ENCB', 'ENCA']), bbox: [x - 26, y - 34, x + 26, y + 34] };
     },
+    // The two distance sensors are drawn from the front with their printed labels. The header is on the left,
+    // as on the real parts. Rows use the board's 16 unit pin pitch, so the sensors are not to scale with the board.
     ultrasonic(x, y, o) {
-      return { svg: box(x, y, 100, 60, '#dfe8f5') + `<circle cx="${x - 24}" cy="${y}" r="17" fill="#fff" stroke="${INK}" stroke-width="1.4"/><circle cx="${x + 24}" cy="${y}" r="17" fill="#fff" stroke="${INK}" stroke-width="1.4"/>`,
-        pins: edge(x, y, 50, 30, o.face || 'R', ['Vcc', 'TRIG', 'ECHO', 'GND']), bbox: [x - 52, y - 32, x + 52, y + 32] };
+      const N = [['Vcc', 'Vcc', W.pwr], ['TRIG', 'Trig', W.a], ['ECHO', 'Echo', W.d], ['GND', 'GND', W.gnd]], lx = x - 41;
+      const can = cy => `<circle cx="${x + 3}" cy="${cy}" r="31" fill="#d3d8de" stroke="${INK}" stroke-width="1.4"/><circle cx="${x + 3}" cy="${cy}" r="24" fill="#7d858e" stroke="${INK}" stroke-width="1"/><circle cx="${x + 3}" cy="${cy}" r="24" fill="url(#tfMesh)"/><circle cx="${x + 3}" cy="${cy}" r="6" fill="#aab1b9"/>`;
+      const silk = (sx, sy, t, z = 9) => `<text x="${sx}" y="${sy}" font-family="Roboto Mono, monospace" font-size="${z}" font-weight="600" fill="#fff">${t}</text>`;
+      return { svg: `<rect x="${lx}" y="${y - 98}" width="82" height="196" rx="3" fill="#1f5fa8" stroke="${INK}" stroke-width="1.6"/>` +
+          [[-34, -91], [34, -91], [-34, 91], [34, 91]].map(([a, b]) => `<circle cx="${x + a}" cy="${y + b}" r="3.6" fill="#fff" stroke="${INK}" stroke-width="1"/>`).join('') +
+          silk(lx + 4, y - 74, 'T', 11) + silk(lx + 4, y + 82, 'R', 11) + can(y - 60) + can(y + 60) +
+          N.map(([, t, c], i) => { const r = y - 24 + i * 16, e = lx + 13 + t.length * 5.5 + 3; return `<rect x="${lx - 7}" y="${r - 1.5}" width="12" height="3" fill="#c9a227"/><circle cx="${lx + 7}" cy="${r}" r="3.4" fill="#e6c65a" stroke="${INK}" stroke-width=".8"/>` + silk(lx + 13, r + 3.2, t) + `<path d="M${e + 2} ${r} L${x + 41} ${r}" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`; }).join(''),
+        pins: edge(x, y, 41, 98, o.face || 'R', N.map(n => n[0])), bbox: [x - 50, y - 100, x + 43, y + 100] };
     },
     lidar(x, y, o) {
-      return { svg: box(x, y, 56, 70, '#e6dcf2') + `<rect x="${x - 9}" y="${y - 7}" width="18" height="14" rx="2" fill="${INK}"/>`,
-        pins: edge(x, y, 28, 35, o.face || 'R', ['VCC', 'SDA', 'SCL', 'GND']), bbox: [x - 30, y - 37, x + 30, y + 37] };
+      const N = ['VCC', 'GND', 'SCL', 'SDA', 'GPIO1', 'XSHUT'], lx = x - 36, row = i => y - 35 + i * 14, pins = {};
+      N.forEach((n, i) => pins[n] = [lx + 7, row(i)]);
+      const ear = s => `<path d="M${x - 13} ${y + s * 45} L${x - 13} ${y + s * 54} A13 13 0 0 ${s < 0 ? 1 : 0} ${x + 13} ${y + s * 54} L${x + 13} ${y + s * 45}" fill="#5b3a8c" stroke="${INK}" stroke-width="1.6"/><circle cx="${x}" cy="${y + s * 54}" r="6.5" fill="#fff" stroke="#c9a227" stroke-width="2.4"/>`;
+      return { svg: ear(-1) + ear(1) + `<rect x="${lx}" y="${y - 46}" width="72" height="92" rx="2" fill="#5b3a8c" stroke="${INK}" stroke-width="1.6"/><rect x="${x - 12.2}" y="${y - 47.5}" width="24.4" height="4" fill="#5b3a8c"/><rect x="${x - 12.2}" y="${y + 43.5}" width="24.4" height="4" fill="#5b3a8c"/>` +
+          N.map((n, i) => `<circle cx="${lx + 7}" cy="${row(i)}" r="3.6" fill="#e6c65a" stroke="${INK}" stroke-width=".8"/><text x="${lx + 13}" y="${row(i) + 3}" font-family="Roboto Mono, monospace" font-size="8.5" font-weight="600" fill="#fff">${n}</text>`).join('') +
+          `<rect x="${x + 9}" y="${y - 13}" width="13" height="24" rx="1.5" fill="#16181b" stroke="#c9a227" stroke-width="1"/><circle cx="${x + 15.5}" cy="${y - 6}" r="2" fill="#5c636b"/><circle cx="${x + 15.5}" cy="${y + 4}" r="2.8" fill="#5c636b"/>` +
+          `<text transform="translate(${x + 26} ${y}) rotate(90)" text-anchor="middle" font-family="Roboto Mono, monospace" font-size="8" font-weight="600" fill="#fff">CJVL53L0XV2</text>`,
+        pins, bbox: [x - 38, y - 69, x + 38, y + 69] };
     },
     motor(x, y, o) {
       const sp = o.speed || 0;
@@ -169,7 +183,7 @@
       top.appendChild(t);
     });
     svg.append(top);
-    svg.insertAdjacentHTML('afterbegin', `<defs><marker id="tfArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="${GREY}"/></marker><marker id="tfArrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="${GOOD}"/></marker></defs>`);
+    svg.insertAdjacentHTML('afterbegin', `<defs><pattern id="tfMesh" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H4M0 0V4" stroke="#3a4149" stroke-width="1"/></pattern><marker id="tfArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="${GREY}"/></marker><marker id="tfArrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="${GOOD}"/></marker></defs>`);
     const bb = [Infinity, Infinity, -Infinity, -Infinity];
     const grow = (a) => { bb[0] = Math.min(bb[0], a[0]); bb[1] = Math.min(bb[1], a[1]); bb[2] = Math.max(bb[2], a[2]); bb[3] = Math.max(bb[3], a[3]); };
     const W2 = [];
@@ -186,7 +200,9 @@
       }
       (pt.wires || []).forEach(([pp, ref, col, lane], k) => {
         const a = r.pins[pp], b = PINS[ref]; if (!a || !b) throw new Error('wire ' + pp + ' ' + ref);
-        const d = route(a, b, lane == null ? k : lane, drops[pp]);
+        // a list of points in place of a lane number is an exact path from the part to the board
+        const via = Array.isArray(lane) ? lane : null, d = via ? 'M' + [a, ...via, [b.x, b.y]].map(q => q.join(' ')).join(' L') : route(a, b, lane == null ? k : lane, drops[pp]);
+        if (via) via.forEach(q => grow([q[0] - 4, q[1] - 4, q[0] + 4, q[1] + 4]));
         if (drops[pp] != null) grow([a[0] - 4, a[1], a[0] + 4, a[1] + drops[pp] + 4]);
         W2.push(`<path d="${d}" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${W[col] || col}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`);
         grow([Math.min(a[0], b.x) - 4, Math.min(a[1], b.y) - 4, Math.max(a[0], b.x) + 4, Math.max(a[1], b.y) + 4]);
@@ -232,21 +248,23 @@
     plugs: { alt: 'Banana plugs on connector 1, the track input. Touching them together closes the circuit.', focus: ['#1'],
       parts: [{ kind: 'plugs', x: 199, y: 540, wires: [['D37', '#1.D37', 'pwr', 2], ['GND', '#1.GND', 'gnd', 1]] }] },
     switch23: { alt: 'Two switches on connector 7, the encoder port. readButton(2) on ENCA, readButton(3) on ENCB, both to GND.', focus: ['#7'],
-      parts: [btn(2, 740, 232, '#7.ENCA', '#7.GND', 'c', [5, 1]), btn(3, 740, 330, '#7.ENCB', '#7.GND', 'b', [3, 1])] },
+      parts: [btn(2, 740, 232, '#7.ENCA', '#7.GND', 'c', [5, 8]), btn(3, 740, 330, '#7.ENCB', '#7.GND', 'b', [4, 8])] },
     switch47: { alt: 'Four switches on connector 8, the SPI port: SCK1 is input 4, MOSI1 input 5, MISO1 input 6, CS1 input 7. All return to GND on connector 7.', focus: ['#8', '#7'],
       parts: [btn(4, 760, 300, '#8.SCK1', '#7.GND', 'c', [2, 8]), btn(5, 760, 355, '#8.MOSI1', '#7.GND', 'a', [3, 8]), btn(6, 760, 410, '#8.MISO1', '#7.GND', 'b', [4, 8]), btn(7, 760, 465, '#8.CS1', '#7.GND', 'd', [5, 8])] },
     switch89: { alt: 'Two switches on connector 11, the analog port. A0 is input 8, A1 is input 9, both to GND.', focus: ['#11'],
-      parts: [btn(8, -60, 228, '#11.A0', '#11.GND', 'c', [4, 1], 'R'), btn(9, -60, 310, '#11.A1', '#11.GND', 'b', [3, 1], 'R')] },
+      parts: [btn(8, -60, 228, '#11.A0', '#11.GND', 'c', [5, 8], 'R'), btn(9, -60, 310, '#11.A1', '#11.GND', 'b', [6, 8], 'R')] },
     switches3: { alt: 'The three switches in the kit: the pushbutton, the roller limit switch and the long arm limit switch, each with COM, NO and NC terminals.', crop: [40, 590, 330, 680],
       parts: [{ kind: 'button', x: 80, y: 640, label: 'Pushbutton', opts: { face: 'B' } }, { kind: 'limit', x: 175, y: 640, label: 'Roller', ly: 608 }, { kind: 'limit', x: 275, y: 640, label: 'Long arm', ly: 608, opts: { style: 'arm' } }] },
     pot: { alt: 'Potentiometer on connector 12, straight across: GND to GND, the wiper to A2, 3.3 V to 3.3 V.', focus: ['#12'],
       parts: [{ kind: 'pot', x: -40, y: 329, label: 'readPOT()', wires: [['GND', '#12.GND', 'gnd', 0], ['A2', '#12.A2', 'c', 0], ['3.3V', '#12.3.3V', 'pwr', 0]] }] },
     encoder: { alt: 'Rotary encoder on connector 7: GND at the top, then ENCB and ENCA.', focus: ['#7'],
       parts: [{ kind: 'encoder', x: 720, y: 279, label: 'encoderCount()', wires: [['GND', '#7.GND', 'gnd', 0], ['ENCB', '#7.ENCB', 'b', 0], ['ENCA', '#7.ENCA', 'd', 0]] }] },
-    ultrasonic: { alt: 'Ultrasonic sensor on connector 9, straight across: Vcc to 3.3 V, TRIG, ECHO and GND.', focus: ['#9'],
-      parts: [{ kind: 'ultrasonic', x: -70, y: 147, label: 'readUltrasonic()', wires: [['Vcc', '#9.3.3V', 'pwr', 0], ['TRIG', '#9.TRIG', 'a', 0], ['ECHO', '#9.ECHO', 'd', 0], ['GND', '#9.GND', 'gnd', 0]] }] },
-    lidar: { alt: 'VL53L0X LIDAR on connector 13: VCC to 3.3 V, SDA to SDA, SCL to SCL, and GND to any GND, here the one on connector 12.', focus: ['#13', '#12'],
-      parts: [{ kind: 'lidar', x: -40, y: 395, label: 'readLIDAR()', wires: [['VCC', '#13.3.3V', 'pwr', 0], ['SDA', '#13.SDA', 'd', 0], ['SCL', '#13.SCL', 'a', 0], ['GND', '#12.GND', 'gnd', 4]] }] },
+    ultrasonic: { alt: 'RCWL-1601 ultrasonic sensor seen from the front, with its printed labels Vcc, Trig, Echo and GND. They connect straight across to 3.3V, TRIG, ECHO and GND on connector 9.', focus: ['#9'],
+      parts: [{ kind: 'ultrasonic', x: -60, y: 147, label: 'readUltrasonic()', wires: [['Vcc', '#9.3.3V', 'pwr', 0], ['TRIG', '#9.TRIG', 'a', 0], ['ECHO', '#9.ECHO', 'd', 0], ['GND', '#9.GND', 'gnd', 0]] }] },
+    lidar: { alt: 'VL53L0X LIDAR board marked CJVL53L0XV2, with its printed labels VCC, GND, SCL, SDA, GPIO1 and XSHUT. VCC connects to 3.3V, SCL to SCL and SDA to SDA on connector 13. GND connects to any GND, here on connector 12. GPIO1 and XSHUT are not connected.', focus: ['#13', '#12'],
+      parts: [{ kind: 'lidar', x: -60, y: 390, label: 'readLIDAR()', ly: 292, wires: [
+        ['VCC', '#13.3.3V', 'pwr', [[-108, 355], [-108, 314], [-10, 314], [-10, 371]]], ['GND', '#12.GND', 'gnd', [[-118, 369], [-118, 304], [4, 304], [4, 313]]],
+        ['SCL', '#13.SCL', 'a', [[-118, 383], [-118, 476], [0, 476], [0, 403]]], ['SDA', '#13.SDA', 'd', [[-108, 397], [-108, 466], [-10, 466], [-10, 387]]]] }] },
     motor: { alt: 'A DC motor on output M1 of connector 4. Swapping its two leads reverses it.', focus: ['#4'],
       parts: [{ kind: 'motor', x: 221, y: -30, label: 'moveMotor(1, ...)', ly: -58, wires: [['a', '#4M1.a', 'pwr', 0], ['b', '#4M1.b', 'gnd', 0]] }] },
     motor2: { alt: 'A DC motor on output M2 of connector 4.', focus: ['#4'],
@@ -256,8 +274,8 @@
     outputs: { alt: 'Connector 6 with four outputs, DO1 to DO4, each with a plus and a minus terminal. A meter across DO1 reads 12 V while the output is on.', focus: ['#6'],
       parts: [{ kind: 'meter', x: 720, y: 131, wires: [['+', '#6.DO1+', 'pwr', 0], ['-', '#6.DO1-', 'gnd', 0]] }] },
     valves: { alt: 'Two pneumatic valves, one on DO1 and one on DO2 of connector 6.', focus: ['#6'],
-      parts: [{ kind: 'solenoid', x: 700, y: 120, label: 'Valve 1', wires: [['+', '#6.DO1+', 'pwr', 0], ['-', '#6.DO1-', 'gnd', 0]] },
-        { kind: 'solenoid', x: 700, y: 190, label: 'Valve 2', wires: [['+', '#6.DO2+', 'pwr', 2], ['-', '#6.DO2-', 'gnd', 1]] }] },
+      parts: [{ kind: 'solenoid', x: 700, y: 131, label: 'Valve 1', wires: [['+', '#6.DO1+', 'pwr', 0], ['-', '#6.DO1-', 'gnd', 0]] },
+        { kind: 'solenoid', x: 700, y: 200, label: 'Valve 2', wires: [['+', '#6.DO2+', 'pwr', 6], ['-', '#6.DO2-', 'gnd', 5]] }] },
     leds: { alt: 'The board with every status LED lit, as it looks with the main power switch on and every fuse good.', crop: [130, 80, 560, 470], leds: true },
   };
   TF.PARTS = PARTS; TF.PINS = PINS; TF.BLOCKS = BLOCKS;
